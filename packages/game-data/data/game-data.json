@@ -1,7 +1,7 @@
 {
   "fingerprint": "475cb6a2d13043762034ddd6a198bad23e0782eb",
   "gameVersion": "18.0.2",
-  "extractedAt": "2026-12-17T18:33:24.637Z",
+  "extractedAt": "2026-12-17T20:35:55.463Z",
   "items": [
     {
       "id": 1000000,
@@ -3829,7 +3829,7 @@
           "level": 3,
           "cost": [
             {
-              "resource": "gems",
+              "resource": "gold",
               "amount": 4000000
             }
           ],
@@ -3842,7 +3842,7 @@
           "level": 4,
           "cost": [
             {
-              "resource": "gems",
+              "resource": "gold",
               "amount": 6000000
             }
           ],
@@ -3855,7 +3855,7 @@
           "level": 5,
           "cost": [
             {
-              "resource": "gems",
+              "resource": "gold",
               "amount": 7000000
             }
           ],
@@ -3868,7 +3868,7 @@
           "level": 6,
           "cost": [
             {
-              "resource": "gems",
+              "resource": "gold",
               "amount": 8000000
             }
           ],
@@ -3881,7 +3881,7 @@
           "level": 7,
           "cost": [
             {
-              "resource": "gems",
+              "resource": "gold",
               "amount": 15500000
             }
           ],

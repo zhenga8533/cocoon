@@ -26,6 +26,9 @@ export const rawFiles: Record<keyof Tables, string> = {
     ",,,,2,,,6000,3,,,,15,,750,",
     "Star Laboratory,TID_STAR_LAB,Army,1,1,Gold2,,1000,,,,,1,3,500,",
     "Cannon2,TID_CANNON,Defense,1,1,Gold2,,500,,,,,1,2,300,10",
+    "Worker Building,TID_WORKER,Worker,,1,Diamonds,,250,,,,,1,2,250,",
+    ",,,,2,Gold,,1000,,,,,2,,300,",
+    ",,,,3,,,2000,,,,,3,,350,",
   ),
   characters: csv(
     "Name,TID,VillageType,ProductionBuilding,BarrackLevel,UpgradeResource,LaboratoryLevel,UpgradeCost,UpgradeTimeH,Hitpoints,DPS,DisableProduction,EnabledBySuperLicence",
@@ -93,6 +96,7 @@ export const texts = new Map([
   ["TID_SMITHY", "Blacksmith"],
   ["TID_PET_HOUSE", "Pet House"],
   ["TID_STAR_LAB", "Star Laboratory"],
+  ["TID_WORKER", "Builder's Hut"],
   ["TID_BARBARIAN", "Barbarian"],
   ["TID_BOMB", "Bomb"],
   ["TID_LIGHTNING", "Lightning Spell"],

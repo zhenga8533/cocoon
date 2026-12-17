@@ -3,20 +3,20 @@ export interface UpgradeTask {
   durationSeconds: number;
 }
 
-export interface ScheduledUpgrade extends UpgradeTask {
+export type ScheduledUpgrade<T extends UpgradeTask = UpgradeTask> = T & {
   builder: number;
   startSeconds: number;
   endSeconds: number;
-}
+};
 
-export interface BuilderSchedule {
+export interface BuilderSchedule<T extends UpgradeTask = UpgradeTask> {
   builder: number;
-  upgrades: ScheduledUpgrade[];
+  upgrades: ScheduledUpgrade<T>[];
   freeAtSeconds: number;
 }
 
-export interface Schedule {
-  builders: BuilderSchedule[];
+export interface Schedule<T extends UpgradeTask = UpgradeTask> {
+  builders: BuilderSchedule<T>[];
   /** When the last builder finishes, in seconds from now. */
   makespanSeconds: number;
 }
@@ -35,10 +35,10 @@ export interface ScheduleOptions {
  * This is the baseline. Resource income, boosts and upgrade prerequisites come later as extra
  * constraints on the same interface.
  */
-export function scheduleUpgrades(
-  tasks: readonly UpgradeTask[],
+export function scheduleUpgrades<T extends UpgradeTask>(
+  tasks: readonly T[],
   { builders, busyUntilSeconds = [] }: ScheduleOptions,
-): Schedule {
+): Schedule<T> {
   if (!Number.isInteger(builders) || builders < 1) {
     throw new RangeError(`builders must be a positive integer, got ${builders}`);
   }
@@ -48,7 +48,7 @@ export function scheduleUpgrades(
     }
   }
 
-  const schedule: BuilderSchedule[] = Array.from({ length: builders }, (_, builder) => ({
+  const schedule: BuilderSchedule<T>[] = Array.from({ length: builders }, (_, builder) => ({
     builder,
     upgrades: [],
     freeAtSeconds: Math.max(0, busyUntilSeconds[builder] ?? 0),
@@ -60,7 +60,7 @@ export function scheduleUpgrades(
   );
 
   for (const task of ordered) {
-    let next = schedule[0] as BuilderSchedule;
+    let next = schedule[0] as BuilderSchedule<T>;
     for (const candidate of schedule) {
       if (candidate.freeAtSeconds < next.freeAtSeconds) next = candidate;
     }

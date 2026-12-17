@@ -12,9 +12,10 @@ research planning, builder scheduling, calculators and, later, base layout tools
 
 Early scaffold. Working today:
 
+- **Planner:** import your village export (or try a made-up sample at any Town Hall) and see
+  progress per category, resources still to spend, a builder / Laboratory / Pet House timeline
+  and every upgrade left at your current Town Hall. Villages are saved in your browser only.
 - Player lookup by tag through the official API (via the Worker proxy)
-- Pasting the in-game village export and validating it
-- The builder scheduler in `@cocoon/core` (not wired into the UI yet)
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle of 208 items
   extracted from game 18.0.2 (December 2025; to be refreshed with the current version)
 
@@ -33,7 +34,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ```
 apps/cocoon/          Deployable Worker: src/worker (API), src/client (SPA), src/shared, test/
-packages/core/        Pure domain logic: tags, durations, builder scheduler, village export parser
+packages/core/        Pure domain logic: planner, builder scheduler, village export parser, tags
 packages/coc-api/     Typed client for the official Clash of Clans API
 packages/game-data/   Static game data: schemas, extraction pipeline, generated bundle
 packages/assets/      Icon manifest and lookup; art pipeline and licensing notes

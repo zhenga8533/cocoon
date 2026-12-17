@@ -40,7 +40,8 @@ bundle them, so there is no per-package build step.
 
 ## Planned additions
 
-- **Persistence:** IndexedDB (Dexie) for villages and plans; D1 for optional sync.
+- **Persistence:** villages are in localStorage today (Zustand `persist`, validated on load);
+  move to IndexedDB if saved data outgrows it, and D1 for optional sync.
 - **Routing:** TanStack Router once there is more than one page.
 - **Clan tools:** Cron Triggers polling wars and raids into D1.
 - **Layout engine:** a separate package run in a Web Worker; Rust → WASM if it needs the speed.

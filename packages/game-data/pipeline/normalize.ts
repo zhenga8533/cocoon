@@ -183,14 +183,16 @@ export function buildBundle(input: BundleInput): BundleResult {
   // Buildings and traps: each row is the cost to build or reach that level.
   const placed = (table: "buildings" | "traps", entry: CsvEntry, village: Village) => {
     const context = `${table}/${entry.name}`;
-    const entryResource = entryValue(entry, "BuildResource");
+    // A blank resource cell means "same as the level above" (Builder's Huts switch from gems to
+    // gold at level 2 and leave later rows blank).
+    let resourceName = entryValue(entry, "BuildResource");
     const levels = entry.rows.map((row, i): UpgradeLevel => {
       const level = i + 1;
       const stated = int(row, "BuildingLevel");
       if (stated !== undefined && stated !== level) {
         throw new PipelineError(context, `row ${level} says it is level ${stated}`);
       }
-      const resourceName = row.BuildResource ?? entryResource;
+      resourceName = row.BuildResource ?? resourceName;
       const alternative = row.AltBuildResource;
       return {
         level,

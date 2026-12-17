@@ -1,0 +1,112 @@
+import { CATEGORIES, type Category, formatDuration, type ItemPlan, type Plan } from "@cocoon/core";
+import { useState } from "react";
+import { Card } from "../components/Card";
+import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
+import { CATEGORY_LABELS } from "./categories";
+
+const levelRange = (plan: ItemPlan) => {
+  const levels = plan.copies.map((c) => (c.inProgressSeconds ? c.level + 1 : c.level));
+  const low = Math.min(...levels);
+  const high = Math.max(...levels);
+  return `${low === high ? low : `${low}–${high}`} → ${plan.maxLevel}`;
+};
+
+const copiesLeft = (plan: ItemPlan) => {
+  const total = plan.copies.reduce((sum, c) => sum + c.count, 0);
+  const left = plan.copies
+    .filter((c) => (c.inProgressSeconds ? c.level + 1 : c.level) < plan.maxLevel)
+    .reduce((sum, c) => sum + c.count, 0);
+  return total === 1 ? "" : `${left} of ${total}`;
+};
+
+const costText = (plan: ItemPlan) =>
+  RESOURCE_ORDER.filter((r) => plan.remaining.cost[r])
+    .map((r) => `${formatAmount(plan.remaining.cost[r] ?? 0)} ${RESOURCE_LABELS[r].toLowerCase()}`)
+    .join(", ");
+
+export function UpgradeTable({ plan }: { plan: Plan }) {
+  const available = CATEGORIES.filter((c) => plan.items.some((i) => i.category === c));
+  const [category, setCategory] = useState<Category>(available[0] ?? "buildings");
+  const inCategory = plan.items.filter((i) => i.category === category);
+  const todo = inCategory
+    .filter((i) => i.remaining.upgrades > 0)
+    .sort(
+      (a, b) =>
+        b.remaining.durationSeconds - a.remaining.durationSeconds ||
+        b.remaining.total - b.remaining.done - (a.remaining.total - a.remaining.done),
+    );
+  const maxed = inCategory.length - todo.length;
+  const showCopies = todo.some((i) => i.copies.reduce((sum, c) => sum + c.count, 0) > 1);
+
+  return (
+    <Card title="Upgrades left">
+      <div role="tablist" aria-label="Category" className="flex flex-wrap gap-2">
+        {available.map((c) => {
+          const count = plan.items.filter(
+            (i) => i.category === c && i.remaining.upgrades > 0,
+          ).length;
+          return (
+            <button
+              key={c}
+              type="button"
+              role="tab"
+              aria-selected={c === category}
+              onClick={() => setCategory(c)}
+              className={`rounded-lg px-3 py-1.5 text-sm ${
+                c === category
+                  ? "bg-accent text-accent-fg"
+                  : "bg-surface-2 text-muted hover:text-fg"
+              }`}
+            >
+              {CATEGORY_LABELS[c]} <span className="opacity-70">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {todo.length === 0 ? (
+        <p className="text-muted">Everything here is maxed for Town Hall {plan.townHallLevel}.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr className="border-line border-b">
+                <th className="py-2 pr-4 font-normal">Item</th>
+                {showCopies && <th className="py-2 pr-4 font-normal">Copies left</th>}
+                <th className="py-2 pr-4 font-normal">Level</th>
+                <th className="py-2 pr-4 font-normal">Cost</th>
+                <th className="py-2 text-right font-normal">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {todo.map((item) => (
+                <tr key={item.item.key} className="border-line border-b last:border-0">
+                  <td className="py-2 pr-4">
+                    {item.item.name}
+                    {item.copies.some((c) => c.level === 0) && (
+                      <span className="ml-2 text-muted text-xs">not all built</span>
+                    )}
+                  </td>
+                  {showCopies && <td className="py-2 pr-4 tabular-nums">{copiesLeft(item)}</td>}
+                  <td className="py-2 pr-4 tabular-nums">{levelRange(item)}</td>
+                  <td className="py-2 pr-4">{costText(item) || "Free"}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    {item.remaining.durationSeconds
+                      ? formatDuration(item.remaining.durationSeconds)
+                      : "Instant"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {maxed > 0 && (
+        <p className="text-muted text-xs">
+          {maxed} more {maxed === 1 ? "item is" : "items are"} already maxed for Town Hall{" "}
+          {plan.townHallLevel}.
+        </p>
+      )}
+    </Card>
+  );
+}
