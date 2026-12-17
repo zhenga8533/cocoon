@@ -1,9 +1,11 @@
 import { parseVillageExport, summarizeVillageExport } from "@cocoon/core";
 import { useId, useMemo, useState } from "react";
-import { Card, inputClass } from "./Card";
+import { useVillages } from "../villages";
+import { buttonClass, Card, inputClass } from "./Card";
 
-export function VillageImport() {
+export function VillageImport({ onDone }: { onDone?: () => void }) {
   const textareaId = useId();
+  const save = useVillages((state) => state.save);
   const [text, setText] = useState("");
   const result = useMemo(() => (text.trim() ? parseVillageExport(text) : null), [text]);
   const summary = result?.ok ? summarizeVillageExport(result.value) : null;
@@ -23,12 +25,25 @@ export function VillageImport() {
         spellCheck={false}
       />
       {result && !result.ok && <p className="text-danger text-sm">{result.error}</p>}
-      {summary && (
-        <dl className="grid grid-cols-3 gap-2 text-center text-sm">
-          <Stat label="Buildings" value={summary.buildings} />
-          <Stat label="Traps" value={summary.traps} />
-          <Stat label="Upgrading" value={summary.upgradesInProgress} />
-        </dl>
+      {summary && result?.ok && (
+        <>
+          <dl className="grid grid-cols-3 gap-2 text-center text-sm">
+            <Stat label="Buildings" value={summary.buildings} />
+            <Stat label="Traps" value={summary.traps} />
+            <Stat label="Upgrading" value={summary.upgradesInProgress} />
+          </dl>
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => {
+              save(result.value);
+              setText("");
+              onDone?.();
+            }}
+          >
+            Save and plan
+          </button>
+        </>
       )}
     </Card>
   );

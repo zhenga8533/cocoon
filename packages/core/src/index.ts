@@ -1,5 +1,21 @@
 export { formatDuration } from "./duration";
 export {
+  BUILDER_CATEGORIES,
+  CATEGORIES,
+  type Category,
+  type ItemPlan,
+  maxLevelAt,
+  type Plan,
+  PlanError,
+  type PlannedTask,
+  type PlanOptions,
+  planVillage,
+  type ResourceTotals,
+  sumTotals,
+  type Totals,
+} from "./planner";
+export { createSampleVillage } from "./sampleVillage";
+export {
   type BuilderSchedule,
   type Schedule,
   type ScheduledUpgrade,
@@ -12,7 +28,7 @@ export {
   type ParseResult,
   parseVillageExport,
   summarizeVillageExport,
-  type VillageExport,
+  VillageExport,
   type VillageExportItem,
   type VillageExportSummary,
 } from "./villageExport";

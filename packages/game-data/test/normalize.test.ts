@@ -66,6 +66,14 @@ describe("buildBundle", () => {
     expect(item("bomb").countByHall?.slice(0, 4)).toEqual([0, 0, 2, 2]);
   });
 
+  it("carries a resource forward to levels that leave it blank", () => {
+    expect(item("builders-hut").levels.map((l) => l.cost)).toEqual([
+      [{ resource: "gems", amount: 250 }],
+      [{ resource: "gold", amount: 1000 }],
+      [{ resource: "gold", amount: 2000 }],
+    ]);
+  });
+
   it("keeps the wall's alternative resource", () => {
     expect(item("wall").levels[1]).toMatchObject({
       cost: [{ resource: "gold", amount: 1000 }],

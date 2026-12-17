@@ -11,6 +11,15 @@
   --color-accent: #b8d46a;
   --color-accent-fg: #11140c;
   --color-danger: #e57361;
+
+  /* Chart tokens. Categorical slots validated on --color-surface (dark): see planner/categories.ts. */
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
+  --color-series-5: #e24d8b;
+  --color-series-muted: #4a5142;
+  --color-grid: #2a2f24;
 }
 
 html {
