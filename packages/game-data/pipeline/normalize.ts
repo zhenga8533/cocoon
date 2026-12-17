@@ -1,0 +1,392 @@
+import {
+  type Cost,
+  GameDataBundle,
+  type Kind,
+  type Resource,
+  type Upgradable,
+  type UpgradeLevel,
+  type Village,
+} from "../src/index.ts";
+import { type Cell, type CsvEntry, type CsvRow, type CsvTable, entryValue } from "./csv.ts";
+import type { DataFile } from "./files.ts";
+
+export type Tables = Record<Exclude<DataFile, "texts">, CsvTable>;
+
+export interface BundleInput {
+  tables: Tables;
+  /** English text by text id (TID). */
+  texts: ReadonlyMap<string, string>;
+  fingerprint: string;
+  gameVersion?: string;
+  extractedAt: string;
+}
+
+export interface BundleResult {
+  bundle: GameDataBundle;
+  /** Entries skipped or patched up, for a human to review with each data update. */
+  warnings: string[];
+}
+
+/** Global id of an entry is its file's class base plus its row among the file's entries. */
+const ID_BASE = {
+  buildings: 1_000_000,
+  characters: 4_000_000,
+  traps: 12_000_000,
+  spells: 26_000_000,
+  heroes: 28_000_000,
+  pets: 73_000_000,
+  equipment: 90_000_000,
+} as const;
+
+const RESOURCES: Readonly<Record<string, Resource>> = {
+  Gold: "gold",
+  Elixir: "elixir",
+  DarkElixir: "darkElixir",
+  Diamonds: "gems",
+  Gold2: "builderGold",
+  Elixir2: "builderElixir",
+  CommonOre: "shinyOre",
+  RareOre: "glowyOre",
+  EpicOre: "starryOre",
+};
+
+/** Buildings whose levels set the hall requirement of research, found by their English name. */
+const UNLOCK_BUILDINGS = {
+  lab: "Laboratory",
+  starLab: "Star Laboratory",
+  blacksmith: "Blacksmith",
+  petHouse: "Pet House",
+} as const;
+
+const SKIPPED_BUILDING_CLASSES = new Set(["Npc", "NonFunctional", "Npc Town Hall"]);
+/** Pets that are not upgradable companions. */
+const SKIPPED_PETS = new Set(["PhoenixEgg"]);
+
+export class PipelineError extends Error {
+  constructor(context: string, message: string) {
+    super(`${context}: ${message}`);
+    this.name = "PipelineError";
+  }
+}
+
+const int = (row: CsvRow | undefined, column: string): number | undefined => {
+  const value = row?.[column];
+  return typeof value === "number" ? value : undefined;
+};
+
+const text = (value: Cell | undefined): string | undefined =>
+  value === undefined ? undefined : String(value);
+
+const durationOf = (row: CsvRow | undefined): number => {
+  for (const prefix of ["BuildTime", "UpgradeTime"]) {
+    const parts = ["D", "H", "M", "S"].map((unit) => int(row, `${prefix}${unit}`));
+    if (parts.some((part) => part !== undefined)) {
+      const [d = 0, h = 0, m = 0, s = 0] = parts;
+      return d * 86_400 + h * 3_600 + m * 60 + s;
+    }
+  }
+  return 0;
+};
+
+const villageOf = (entry: CsvEntry): Village | null => {
+  const type = entryValue(entry, "VillageType") ?? 0;
+  if (type === 0) return "home";
+  if (type === 1) return "builderBase";
+  return null;
+};
+
+const slug = (value: string) =>
+  value
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/['’.]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+export function buildBundle(input: BundleInput): BundleResult {
+  const { tables, texts } = input;
+  const warnings: string[] = [];
+  const items: Upgradable[] = [];
+
+  const nameOf = (entry: CsvEntry) => {
+    const tid = text(entryValue(entry, "TID"));
+    return { tid, name: (tid && texts.get(tid)) || entry.name };
+  };
+
+  const resource = (name: Cell | undefined, context: string): Resource => {
+    const resolved = name === undefined ? undefined : RESOURCES[String(name)];
+    if (!resolved) throw new PipelineError(context, `unknown resource "${name}"`);
+    return resolved;
+  };
+
+  const cost = (amount: number | undefined, resourceName: Cell | undefined, context: string) =>
+    amount ? [{ resource: resource(resourceName, context), amount } satisfies Cost] : [];
+
+  // Hall requirements of research come from the levels of the building that unlocks it.
+  const buildingsByName = new Map(tables.buildings.entries.map((e) => [e.name, e]));
+  const buildingsByEnglishName = new Map(tables.buildings.entries.map((e) => [nameOf(e).name, e]));
+  const unlockBuilding = (key: keyof typeof UNLOCK_BUILDINGS) => {
+    const entry = buildingsByEnglishName.get(UNLOCK_BUILDINGS[key]);
+    if (!entry) throw new PipelineError("buildings", `missing ${UNLOCK_BUILDINGS[key]}`);
+    return entry;
+  };
+  const hallForBuildingLevel = (building: CsvEntry | undefined, level: number | undefined) => {
+    if (!building || level === undefined || level < 1) return undefined;
+    return int(building.rows[level - 1], "TownHallLevel");
+  };
+
+  // Maximum counts per hall level. A blank cell repeats the level below; counts never go down.
+  const countsByName = new Map<string, number[]>();
+  for (const column of tables.townHallLevels.columns.slice(1)) {
+    let previous = 0;
+    const counts = tables.townHallLevels.entries.map((entry) => {
+      previous = int(entry.rows[0], column) ?? previous;
+      return previous;
+    });
+    if (counts.some((count) => count > 0)) countsByName.set(column, counts);
+  }
+
+  // Hall levels above the last real one are sentinels (e.g. 1000) for "not reached by upgrading".
+  const maxHall = tables.townHallLevels.entries.length;
+
+  const push = (
+    entry: CsvEntry,
+    base: number,
+    kind: Kind,
+    village: Village,
+    allLevels: UpgradeLevel[],
+    extra: Partial<Pick<Upgradable, "size" | "countByHall">> = {},
+  ) => {
+    const { tid, name } = nameOf(entry);
+    const firstUnreachable = allLevels.findIndex((level) => level.hallLevel > maxHall);
+    const levels = firstUnreachable === -1 ? allLevels : allLevels.slice(0, firstUnreachable);
+    if (firstUnreachable !== -1) {
+      const unreachable = allLevels[firstUnreachable] as UpgradeLevel;
+      warnings.push(
+        `${kind} ${entry.name}: level ${unreachable.level} needs hall ${unreachable.hallLevel}; ` +
+          (levels.length ? `kept levels 1-${levels.length}` : "skipped"),
+      );
+      if (!levels.length) return;
+    }
+    items.push({
+      id: base + entry.index,
+      key: slug(name) + (village === "builderBase" ? "-bb" : ""),
+      name,
+      ...(tid ? { tid } : {}),
+      kind,
+      village,
+      ...extra,
+      levels,
+    });
+  };
+
+  // Buildings and traps: each row is the cost to build or reach that level.
+  const placed = (table: "buildings" | "traps", entry: CsvEntry, village: Village) => {
+    const context = `${table}/${entry.name}`;
+    const entryResource = entryValue(entry, "BuildResource");
+    const levels = entry.rows.map((row, i): UpgradeLevel => {
+      const level = i + 1;
+      const stated = int(row, "BuildingLevel");
+      if (stated !== undefined && stated !== level) {
+        throw new PipelineError(context, `row ${level} says it is level ${stated}`);
+      }
+      const resourceName = row.BuildResource ?? entryResource;
+      const alternative = row.AltBuildResource;
+      return {
+        level,
+        cost: cost(int(row, "BuildCost"), resourceName, context),
+        ...(alternative !== undefined
+          ? { alternativeCost: cost(int(row, "BuildCost"), alternative, context) }
+          : {}),
+        durationSeconds: durationOf(row),
+        hallLevel: Math.max(1, int(row, "TownHallLevel") ?? 1),
+        ...(int(row, "Hitpoints") !== undefined ? { hitpoints: int(row, "Hitpoints") } : {}),
+        ...((int(row, "DPS") ?? int(row, "Damage")) !== undefined
+          ? { dps: int(row, "DPS") ?? int(row, "Damage") }
+          : {}),
+      };
+    });
+    const size = int(entry.rows[0], "Width");
+    const counts = countsByName.get(entry.name);
+    push(entry, ID_BASE[table], table === "buildings" ? "building" : "trap", village, levels, {
+      ...(size ? { size } : {}),
+      ...(counts ? { countByHall: counts } : {}),
+    });
+  };
+
+  for (const entry of tables.buildings.entries) {
+    const village = villageOf(entry);
+    const buildingClass = text(entryValue(entry, "BuildingClass")) ?? "";
+    if (!village || SKIPPED_BUILDING_CLASSES.has(buildingClass) || entry.name.includes("Unused")) {
+      continue;
+    }
+    placed("buildings", entry, village);
+  }
+
+  for (const entry of tables.traps.entries) {
+    const village = villageOf(entry);
+    if (!village || entryValue(entry, "Disabled") || entryValue(entry, "EnabledByCalendar"))
+      continue;
+    placed("traps", entry, village);
+  }
+
+  /**
+   * Research-style items (troops, spells, heroes, pets, equipment) store on row N the cost and time
+   * of going from level N to N + 1. Shift them so that every level holds the cost of reaching it.
+   */
+  const research = (
+    context: string,
+    entry: CsvEntry,
+    costOf: (row: CsvRow) => Cost[],
+    hallOf: (row: CsvRow, index: number) => number | undefined,
+    stats = true,
+  ): UpgradeLevel[] | null => {
+    let previousHall = 1;
+    const levels: UpgradeLevel[] = [];
+    for (const [i, row] of entry.rows.entries()) {
+      const hall = hallOf(row, i);
+      if (hall === undefined && i === 0) {
+        warnings.push(`${context}: no hall requirement for level 1, skipped`);
+        return null;
+      }
+      previousHall = Math.max(previousHall, hall ?? previousHall);
+      const below = entry.rows[i - 1];
+      levels.push({
+        level: i + 1,
+        cost: below ? costOf(below) : [],
+        durationSeconds: below ? durationOf(below) : 0,
+        hallLevel: previousHall,
+        ...(stats && int(row, "Hitpoints") !== undefined
+          ? { hitpoints: int(row, "Hitpoints") }
+          : {}),
+        ...(stats && int(row, "DPS") !== undefined ? { dps: int(row, "DPS") } : {}),
+      });
+    }
+    return levels;
+  };
+
+  const upgradeCost = (entry: CsvEntry, context: string, fallbackResource?: string) => {
+    const resourceName = entryValue(entry, "UpgradeResource") ?? fallbackResource;
+    return (row: CsvRow) =>
+      cost(int(row, "UpgradeCost"), row.UpgradeResource ?? resourceName, context);
+  };
+
+  for (const entry of tables.characters.entries) {
+    const village = villageOf(entry);
+    if (
+      !village ||
+      entryValue(entry, "DisableProduction") ||
+      entryValue(entry, "EnabledBySuperLicence") ||
+      entryValue(entry, "EnabledByCalendar")
+    ) {
+      continue;
+    }
+    const context = `characters/${entry.name}`;
+    const lab = unlockBuilding(village === "home" ? "lab" : "starLab");
+    const production = buildingsByName.get(text(entryValue(entry, "ProductionBuilding")) ?? "");
+    const unlockLevel = int(entry.rows[0], "BarrackLevel");
+    const levels = research(context, entry, upgradeCost(entry, context), (row, i) =>
+      i === 0
+        ? hallForBuildingLevel(production, unlockLevel)
+        : hallForBuildingLevel(lab, int(row, "LaboratoryLevel")),
+    );
+    if (levels) push(entry, ID_BASE.characters, "troop", village, levels);
+  }
+
+  for (const entry of tables.spells.entries) {
+    const village = villageOf(entry);
+    if (
+      !village ||
+      entryValue(entry, "DisableProduction") ||
+      entryValue(entry, "EnabledByCalendar")
+    ) {
+      continue;
+    }
+    const context = `spells/${entry.name}`;
+    const lab = unlockBuilding("lab");
+    const production = buildingsByName.get(text(entryValue(entry, "ProductionBuilding")) ?? "");
+    const unlockLevel = int(entry.rows[0], "SpellForgeLevel");
+    const levels = research(
+      context,
+      entry,
+      upgradeCost(entry, context),
+      (row, i) =>
+        i === 0
+          ? hallForBuildingLevel(production, unlockLevel)
+          : (int(row, "UpgradeLevelByTH") ??
+            hallForBuildingLevel(lab, int(row, "LaboratoryLevel"))),
+      false,
+    );
+    if (levels) push(entry, ID_BASE.spells, "spell", village, levels);
+  }
+
+  for (const entry of tables.heroes.entries) {
+    const village = villageOf(entry);
+    if (!village || entryValue(entry, "Deprecated")) continue;
+    const context = `heroes/${entry.name}`;
+    const levels = research(context, entry, upgradeCost(entry, context), (row) =>
+      int(row, "RequiredTownHallLevel"),
+    );
+    if (levels) push(entry, ID_BASE.heroes, "hero", village, levels);
+  }
+
+  for (const entry of tables.pets.entries) {
+    if (entryValue(entry, "Deprecated") || SKIPPED_PETS.has(entry.name)) continue;
+    const context = `pets/${entry.name}`;
+    const petHouse = unlockBuilding("petHouse");
+    const levels = research(context, entry, upgradeCost(entry, context, "DarkElixir"), (row) =>
+      hallForBuildingLevel(petHouse, int(row, "LaboratoryLevel")),
+    );
+    if (levels) push(entry, ID_BASE.pets, "pet", "home", levels);
+  }
+
+  for (const entry of tables.equipment.entries) {
+    if (entryValue(entry, "Deprecated")) continue;
+    const context = `equipment/${entry.name}`;
+    const blacksmith = unlockBuilding("blacksmith");
+    const oreCost = (row: CsvRow): Cost[] => {
+      const resources = text(row.UpgradeResources)?.split(";") ?? [];
+      const amounts = text(row.UpgradeCosts)?.split(";") ?? [];
+      if (resources.length !== amounts.length) {
+        throw new PipelineError(context, "UpgradeResources and UpgradeCosts differ in length");
+      }
+      return resources.flatMap((name, i) => cost(Number(amounts[i]), name.trim(), context));
+    };
+    const levels = research(context, entry, oreCost, (row) =>
+      hallForBuildingLevel(blacksmith, int(row, "RequiredBlacksmithLevel")),
+    );
+    if (levels) push(entry, ID_BASE.equipment, "equipment", "home", levels);
+  }
+
+  // Keys must be unique. Some names are shared across kinds (the Battle Machine is both a hero and
+  // the building it lives in): qualify those with their kind, and fail if that still clashes.
+  const byKey = new Map<string, Upgradable[]>();
+  for (const item of items) byKey.set(item.key, [...(byKey.get(item.key) ?? []), item]);
+  for (const [key, clashing] of byKey) {
+    if (clashing.length === 1) continue;
+    for (const item of clashing) item.key = `${key}-${item.kind}`;
+  }
+  const keys = new Set<string>();
+  for (const item of items) {
+    if (keys.has(item.key)) throw new PipelineError("keys", `duplicate key "${item.key}"`);
+    keys.add(item.key);
+  }
+
+  const bundle = GameDataBundle.parse({
+    fingerprint: input.fingerprint,
+    ...(input.gameVersion ? { gameVersion: input.gameVersion } : {}),
+    extractedAt: input.extractedAt,
+    items,
+  });
+  return { bundle, warnings };
+}
+
+/** English names by text id, from `localization/texts.csv`. */
+export function readTexts(table: CsvTable): Map<string, string> {
+  const texts = new Map<string, string>();
+  for (const entry of table.entries) {
+    const english = entryValue(entry, "EN");
+    if (english !== undefined) texts.set(entry.name, String(english));
+  }
+  return texts;
+}

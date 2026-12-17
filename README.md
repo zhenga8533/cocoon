@@ -15,6 +15,8 @@ Early scaffold. Working today:
 - Player lookup by tag through the official API (via the Worker proxy)
 - Pasting the in-game village export and validating it
 - The builder scheduler in `@cocoon/core` (not wired into the UI yet)
+- The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle of 208 items
+  extracted from game 18.0.2 (December 2025; to be refreshed with the current version)
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
@@ -33,7 +35,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 apps/cocoon/          Deployable Worker: src/worker (API), src/client (SPA), src/shared, test/
 packages/core/        Pure domain logic: tags, durations, builder scheduler, village export parser
 packages/coc-api/     Typed client for the official Clash of Clans API
-packages/game-data/   Schemas for static game data (costs, times, sizes); generated bundles later
+packages/game-data/   Static game data: schemas, extraction pipeline, generated bundle
 packages/assets/      Icon manifest and lookup; art pipeline and licensing notes
 docs/                 Architecture, data sources, roadmap
 ```

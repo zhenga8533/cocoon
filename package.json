@@ -13,7 +13,9 @@
     "test": "pnpm -r --stream test",
     "typecheck": "pnpm -r --stream typecheck",
     "lint": "biome check .",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "data:fetch": "pnpm --filter @cocoon/game-data data:fetch",
+    "data:extract": "pnpm --filter @cocoon/game-data data:extract"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

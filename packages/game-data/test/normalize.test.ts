@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import { parseSupercellCsv } from "../pipeline/csv.ts";
+import { buildBundle, readTexts } from "../pipeline/normalize.ts";
+import { tables, texts } from "./fixtures.ts";
+
+const { bundle, warnings } = buildBundle({
+  tables,
+  texts,
+  fingerprint: "abc123",
+  gameVersion: "17.0.1",
+  extractedAt: "2026-12-17T00:00:00.000Z",
+});
+const item = (key: string) => {
+  const found = bundle.items.find((i) => i.key === key);
+  if (!found) throw new Error(`no item ${key}`);
+  return found;
+};
+
+describe("buildBundle", () => {
+  it("builds ids from each file's class base and row", () => {
+    expect(item("barracks").id).toBe(1_000_000);
+    expect(item("cannon").id).toBe(1_000_003);
+    expect(item("barbarian").id).toBe(4_000_000);
+    expect(item("bomb").id).toBe(12_000_000);
+    expect(item("lightning-spell").id).toBe(26_000_000);
+    expect(item("barbarian-king").id).toBe(28_000_000);
+    // PhoenixEgg is skipped but still counts towards the row.
+    expect(item("lassi").id).toBe(73_000_001);
+    expect(item("giant-gauntlet").id).toBe(90_000_000);
+  });
+
+  it("skips NPC, disabled, super and unproducible entries", () => {
+    const keys = bundle.items.map((i) => i.key);
+    expect(keys).not.toContain("goblin-hut");
+    expect(keys).not.toContain("old-trap");
+    expect(keys.some((k) => k.includes("super"))).toBe(false);
+    expect(keys.some((k) => k.includes("ghost"))).toBe(false);
+  });
+
+  it("reads buildings as the cost of reaching each level", () => {
+    expect(item("cannon")).toMatchObject({
+      kind: "building",
+      village: "home",
+      size: 3,
+      countByHall: [2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+      levels: [
+        {
+          level: 1,
+          cost: [{ resource: "gold", amount: 250 }],
+          durationSeconds: 10,
+          hallLevel: 1,
+          dps: 9,
+        },
+        {
+          level: 2,
+          cost: [{ resource: "gold", amount: 1000 }],
+          durationSeconds: 900,
+          hallLevel: 2,
+        },
+      ],
+    });
+  });
+
+  it("carries blank hall counts forward", () => {
+    expect(item("wall").countByHall?.slice(0, 4)).toEqual([0, 25, 50, 50]);
+    expect(item("bomb").countByHall?.slice(0, 4)).toEqual([0, 0, 2, 2]);
+  });
+
+  it("keeps the wall's alternative resource", () => {
+    expect(item("wall").levels[1]).toMatchObject({
+      cost: [{ resource: "gold", amount: 1000 }],
+      alternativeCost: [{ resource: "elixir", amount: 1000 }],
+    });
+  });
+
+  it("shifts research costs so each level holds the cost of reaching it", () => {
+    const levels = item("barbarian").levels;
+    expect(levels.map((l) => l.cost)).toEqual([
+      [],
+      [{ resource: "elixir", amount: 100 }],
+      [{ resource: "elixir", amount: 200 }],
+    ]);
+    expect(levels.map((l) => l.durationSeconds)).toEqual([0, 3_600, 7_200]);
+  });
+
+  it("derives research hall levels from the unlocking buildings", () => {
+    // Level 1 from Barracks level 1 (TH1), later levels from Laboratory levels 2 (TH4).
+    expect(item("barbarian").levels.map((l) => l.hallLevel)).toEqual([1, 4, 4]);
+    // Spell level 1 from Spell Factory level 1 (TH5); level 2 needs lab 2 (TH4), never lower.
+    expect(item("lightning-spell").levels.map((l) => l.hallLevel)).toEqual([5, 5]);
+    expect(item("barbarian-king").levels.map((l) => l.hallLevel)).toEqual([7, 7, 8]);
+    expect(item("lassi").levels.map((l) => l.hallLevel)).toEqual([14, 15]);
+    expect(item("giant-gauntlet").levels.map((l) => l.hallLevel)).toEqual([8, 9]);
+  });
+
+  it("defaults pets to dark elixir and reads equipment ore lists", () => {
+    expect(item("lassi").levels[1]?.cost).toEqual([{ resource: "darkElixir", amount: 20_000 }]);
+    expect(item("giant-gauntlet").levels[1]?.cost).toEqual([
+      { resource: "shinyOre", amount: 120 },
+      { resource: "starryOre", amount: 10 },
+    ]);
+  });
+
+  it("separates builder base items that share a name", () => {
+    expect(item("cannon-bb")).toMatchObject({ village: "builderBase", id: 1_000_009 });
+  });
+
+  it("records the source version and has no warnings for clean input", () => {
+    expect(bundle).toMatchObject({ fingerprint: "abc123", gameVersion: "17.0.1" });
+    expect(warnings).toEqual([]);
+  });
+
+  it("drops levels behind a sentinel hall requirement, with a warning", () => {
+    const sentinel = {
+      ...tables,
+      traps: parseSupercellCsv(
+        "Name,TID,BuildResource,BuildCost,TownHallLevel\nString,String,String,int,int\nX,T,Gold,5,2\n,,,6,1000\nY,U,Gold,5,1000",
+      ),
+    };
+    const result = buildBundle({
+      tables: sentinel,
+      texts,
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    });
+    const keys = result.bundle.items.map((i) => i.key);
+    expect(result.bundle.items.find((i) => i.key === "x")?.levels).toHaveLength(1);
+    expect(keys).not.toContain("y");
+    expect(result.warnings).toEqual([
+      "trap X: level 2 needs hall 1000; kept levels 1-1",
+      "trap Y: level 1 needs hall 1000; skipped",
+    ]);
+  });
+
+  it("qualifies keys shared across kinds", () => {
+    const shared = {
+      ...tables,
+      traps: parseSupercellCsv(
+        "Name,TID,BuildResource,BuildCost,TownHallLevel\nString,String,String,int,int\nKingTrap,TID_KING,Gold,5,1",
+      ),
+    };
+    const keys = buildBundle({
+      tables: shared,
+      texts,
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    }).bundle.items.map((i) => i.key);
+    expect(keys).toContain("barbarian-king-hero");
+    expect(keys).toContain("barbarian-king-trap");
+  });
+
+  it("fails loudly on an unknown resource", () => {
+    const broken = {
+      ...tables,
+      traps: parseSupercellCsv(
+        "Name,TID,BuildResource,BuildCost\nString,String,String,int\nX,T,Mana,5",
+      ),
+    };
+    expect(() =>
+      buildBundle({ tables: broken, texts, fingerprint: "x", extractedAt: "2026-12-17T00:00:00Z" }),
+    ).toThrow(/unknown resource "Mana"/);
+  });
+});
+
+describe("readTexts", () => {
+  it("maps text ids to English", () => {
+    const table = parseSupercellCsv(
+      '"TID","EN","FR"\n"String","String","String"\n"TID_A","Cannon","Canon"',
+    );
+    expect(readTexts(table).get("TID_A")).toBe("Cannon");
+  });
+});

@@ -21,9 +21,9 @@ The export's exact shape is not documented. The schema in `packages/core/src/vil
 deliberately loose and keeps unknown fields. Before relying on more fields, add a few anonymised
 real exports to `packages/core/test/fixtures/` and tighten the schema against them.
 
-## Game data pipeline (to build)
+## Game data pipeline
 
-1. Put the raw CSVs in `packages/game-data/raw/` (gitignored).
-2. A script decompresses and parses them, maps rows to `Upgradable` items and validates the
-   bundle against `GameDataBundle`.
-3. The generated JSON is committed, so each game update is a reviewable diff.
+See [packages/game-data/README.md](../packages/game-data/README.md): `pnpm data:fetch` downloads a
+game version's data files from Supercell's asset CDN, and `pnpm data:extract` turns them into the
+validated bundle in `packages/game-data/data/`. The **Update game data** workflow runs both on
+GitHub and opens a pull request with the diff.
