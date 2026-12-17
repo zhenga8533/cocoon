@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // For fetch, Request and Response, which browsers, Node and Workers all provide.
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["src"]
+}

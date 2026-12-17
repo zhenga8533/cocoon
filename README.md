@@ -1,0 +1,72 @@
+# Cocoon
+
+An unofficial Clash of Clans companion for growing a village from rushed to maxed: upgrade and
+research planning, builder scheduling, calculators and, later, base layout tools.
+
+> **Unofficial fan project.** This material is unofficial and is not endorsed by Supercell. For more
+> information see [Supercell's Fan Content Policy](https://supercell.com/en/fan-content-policy/).
+> Clash of Clans names, art and game data belong to Supercell and are not covered by this
+> repository's MIT license.
+
+## Status
+
+Early scaffold. Working today:
+
+- Player lookup by tag through the official API (via the Worker proxy)
+- Pasting the in-game village export and validating it
+- The builder scheduler in `@cocoon/core` (not wired into the UI yet)
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+
+## Stack
+
+| Layer      | Choice                                                                      |
+| ---------- | --------------------------------------------------------------------------- |
+| Client     | React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query                 |
+| Server     | Cloudflare Worker (Hono) serving the SPA and proxying `/api/*`              |
+| Validation | Zod schemas shared by the client, Worker and data pipeline                  |
+| Tooling    | pnpm workspaces, Biome (lint + format), Vitest, `@cloudflare/vitest-plugin` |
+
+## Repository layout
+
+```
+apps/cocoon/          Deployable Worker: src/worker (API), src/client (SPA), src/shared, test/
+packages/core/        Pure domain logic: tags, durations, builder scheduler, village export parser
+packages/coc-api/     Typed client for the official Clash of Clans API
+packages/game-data/   Schemas for static game data (costs, times, sizes); generated bundles later
+packages/assets/      Icon manifest and lookup; art pipeline and licensing notes
+docs/                 Architecture, data sources, roadmap
+```
+
+## Development
+
+Requires Node 22+ and pnpm 10.
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:5173
+pnpm lint         # Biome
+pnpm typecheck
+pnpm test
+```
+
+Player lookup needs an API token. Create a key at
+[developer.clashofclans.com](https://developer.clashofclans.com), whitelisting the IP of the proxy in
+`apps/cocoon/wrangler.jsonc` (see [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)), then:
+
+```bash
+cp apps/cocoon/.dev.vars.example apps/cocoon/.dev.vars   # and fill in COC_API_TOKEN
+```
+
+## Deployment
+
+CI deploys `main` to Cloudflare once it's enabled:
+
+1. Add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+2. Set the API token on the Worker: `pnpm --filter cocoon exec wrangler secret put COC_API_TOKEN`.
+3. Set the repository variable `DEPLOY_ENABLED` to `true`.
+
+## License
+
+[MIT](LICENSE) for the code. Supercell content is used under their Fan Content Policy; see
+[packages/assets/NOTICE.md](packages/assets/NOTICE.md).

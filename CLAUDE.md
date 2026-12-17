@@ -1,0 +1,19 @@
+# Cocoon
+
+Unofficial Clash of Clans companion. pnpm monorepo; see README.md and docs/ARCHITECTURE.md.
+
+## Commands
+
+- `pnpm dev`: run the app (Vite + Worker) at http://localhost:5173
+- `pnpm lint` / `pnpm format`: Biome
+- `pnpm typecheck`, `pnpm test`, `pnpm build`: all must pass before committing (CI runs them)
+- After changing `apps/cocoon/wrangler.jsonc`, run `pnpm --filter cocoon cf-typegen`
+
+## Conventions
+
+- Game logic goes in `packages/core` as pure functions with tests; no I/O, no React.
+- Validate every external input (API responses, village exports, game data) with Zod.
+- `/api/*` errors use the `ApiError` shape in `apps/cocoon/src/shared/api.ts`.
+- Pin exact dependency versions.
+- Never commit Supercell raw files (`raw/` folders are gitignored) or secrets (`.dev.vars`).
+- Keep the Fan Content Policy disclaimer in the app footer and README.

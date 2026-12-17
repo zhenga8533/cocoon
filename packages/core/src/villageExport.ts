@@ -1,0 +1,83 @@
+import { z } from "zod";
+
+/**
+ * The game can copy a JSON snapshot of the account from its settings. Unlike the official API, it
+ * includes building, trap and wall levels, which the upgrade planner needs.
+ *
+ * PROVISIONAL: the shape below is deliberately loose. Pin it down against real exports (keep a few
+ * anonymised ones in test/fixtures) before relying on more fields. Unknown keys are kept.
+ */
+export const VillageExportItem = z.looseObject({
+  /** Global data id: class * 1_000_000 + row index in the game's CSV for that class. */
+  data: z.number().int().nonnegative(),
+  lvl: z.number().int().nonnegative().optional(),
+  /** How many of this item are at this level (walls, for example). */
+  cnt: z.number().int().positive().optional(),
+  /** Seconds left on an upgrade in progress. */
+  timer: z.number().nonnegative().optional(),
+});
+export type VillageExportItem = z.infer<typeof VillageExportItem>;
+
+const items = VillageExportItem.array().default([]);
+
+export const VillageExport = z.looseObject({
+  tag: z.string().optional(),
+  timestamp: z.number().optional(),
+  buildings: items,
+  traps: items,
+  units: items,
+  siege_machines: items,
+  spells: items,
+  heroes: items,
+  pets: items,
+  equipment: items,
+});
+export type VillageExport = z.infer<typeof VillageExport>;
+
+export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+export function parseVillageExport(text: string): ParseResult<VillageExport> {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return {
+      ok: false,
+      error: "That isn't valid JSON. Copy the export again and paste all of it.",
+    };
+  }
+  const result = VillageExport.safeParse(json);
+  if (!result.success) {
+    return { ok: false, error: `Unexpected export format: ${z.prettifyError(result.error)}` };
+  }
+  return { ok: true, value: result.data };
+}
+
+export interface VillageExportSummary {
+  tag: string | undefined;
+  buildings: number;
+  traps: number;
+  upgradesInProgress: number;
+}
+
+const count = (list: readonly VillageExportItem[]) =>
+  list.reduce((total, item) => total + (item.cnt ?? 1), 0);
+
+export function summarizeVillageExport(village: VillageExport): VillageExportSummary {
+  const all = [
+    village.buildings,
+    village.traps,
+    village.units,
+    village.siege_machines,
+    village.spells,
+    village.heroes,
+    village.pets,
+    village.equipment,
+  ].flat();
+  return {
+    tag: village.tag,
+    buildings: count(village.buildings),
+    traps: count(village.traps),
+    upgradesInProgress: all.filter((item) => (item.timer ?? 0) > 0).length,
+  };
+}

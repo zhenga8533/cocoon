@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+coverage/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+
+# Raw game files (APK extracts, sprite sheets). Only processed output is published, never committed raw.
+packages/game-data/raw/
+packages/assets/raw/

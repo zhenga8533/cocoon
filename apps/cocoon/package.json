@@ -1,0 +1,36 @@
+{
+  "name": "cocoon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "test": "vitest run",
+    "typecheck": "tsc -p src/client && tsc -p src/worker && tsc -p test"
+  },
+  "dependencies": {
+    "@cocoon/coc-api": "workspace:*",
+    "@cocoon/core": "workspace:*",
+    "@tanstack/react-query": "5.108.8",
+    "hono": "4.13.27",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.72.2",
+    "@cloudflare/vitest-plugin": "1.12.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "wrangler": "4.175.0"
+  }
+}
