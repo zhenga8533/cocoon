@@ -102,6 +102,10 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      lzma1:
+        specifier: 0.8.0
+        version: 0.8.0
 
 packages:
 
@@ -1245,6 +1249,10 @@ packages:
   lightningcss@1.33.0:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
+
+  lzma1@0.8.0:
+    resolution: {integrity: sha512-mIGEiFqw+0J5efsiQeuBHiPSZOpmZlq2CErFnUN03xSqlH64azJBkfY2rldmoXRESbHALbCI6nlh3AwOKMZ/+w==}
+    engines: {bun: '>=1.0.0', node: '>=18.0.0'}
 
   magic-string@1.5.1:
     resolution: {integrity: sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==}
@@ -2396,6 +2404,8 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
+
+  lzma1@0.8.0: {}
 
   magic-string@1.5.1:
     dependencies:

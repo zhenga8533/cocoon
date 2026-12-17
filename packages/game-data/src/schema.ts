@@ -1,0 +1,70 @@
+import { z } from "zod";
+
+export const Resource = z.enum([
+  "gold",
+  "elixir",
+  "darkElixir",
+  "gems",
+  "builderGold",
+  "builderElixir",
+  "shinyOre",
+  "glowyOre",
+  "starryOre",
+]);
+export type Resource = z.infer<typeof Resource>;
+
+export const Cost = z.object({ resource: Resource, amount: z.number().int().nonnegative() });
+export type Cost = z.infer<typeof Cost>;
+
+export const Village = z.enum(["home", "builderBase"]);
+export type Village = z.infer<typeof Village>;
+
+export const Kind = z.enum(["building", "trap", "troop", "spell", "hero", "pet", "equipment"]);
+export type Kind = z.infer<typeof Kind>;
+
+/**
+ * One level of an item. Every kind uses the same convention: `cost` and `durationSeconds` are what
+ * it takes to reach this level from the one below, and `hallLevel` is the Town Hall (or Builder
+ * Hall) needed to have it. Level 1 of a troop, spell, hero, pet or equipment is its unlock, so its
+ * cost is empty.
+ */
+export const UpgradeLevel = z.object({
+  level: z.number().int().positive(),
+  cost: Cost.array(),
+  /** Walls can be paid for with either resource from a certain level: this is the other option. */
+  alternativeCost: Cost.array().optional(),
+  durationSeconds: z.number().int().nonnegative(),
+  hallLevel: z.number().int().positive(),
+  hitpoints: z.number().nonnegative().optional(),
+  /** Damage per second; negative for healers (healing per second). */
+  dps: z.number().optional(),
+});
+export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
+
+export const Upgradable = z.object({
+  /** Global id, matching the `data` field of the in-game village export. */
+  id: z.number().int().nonnegative(),
+  /** Stable slug used in URLs and asset names, e.g. `cannon` or `cannon-bb`. */
+  key: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  name: z.string().min(1),
+  /** The game's text id for the name, e.g. `TID_BUILDING_CANNON`. */
+  tid: z.string().optional(),
+  kind: Kind,
+  village: Village,
+  /** Footprint in tiles, for buildings and traps. */
+  size: z.number().int().positive().optional(),
+  /** Maximum number allowed at each hall level; index 0 is hall level 1. */
+  countByHall: z.number().int().nonnegative().array().optional(),
+  levels: UpgradeLevel.array().min(1),
+});
+export type Upgradable = z.infer<typeof Upgradable>;
+
+export const GameDataBundle = z.object({
+  /** Content fingerprint (sha) of the game files the bundle was extracted from. */
+  fingerprint: z.string().min(1),
+  /** Game version, when the fingerprint file states it. */
+  gameVersion: z.string().optional(),
+  extractedAt: z.iso.datetime(),
+  items: Upgradable.array(),
+});
+export type GameDataBundle = z.infer<typeof GameDataBundle>;

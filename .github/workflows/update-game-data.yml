@@ -1,0 +1,57 @@
+name: Update game data
+
+# Run by hand after a game update: downloads that version's data files, rebuilds the bundle and
+# opens a pull request with the diff. Needs "Allow GitHub Actions to create and approve pull
+# requests" (Settings → Actions → General).
+on:
+  workflow_dispatch:
+    inputs:
+      fingerprint:
+        description: Content fingerprint (sha) of the game version, from assets/fingerprint.json
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-game-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm data:fetch --fingerprint "$FINGERPRINT"
+        env:
+          FINGERPRINT: ${{ inputs.fingerprint }}
+      - id: extract
+        run: |
+          {
+            echo 'summary<<EOF'
+            pnpm --silent data:extract 2>&1
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - run: pnpm test --filter @cocoon/game-data
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: game-data/${{ inputs.fingerprint }}
+          commit-message: Update game data to ${{ inputs.fingerprint }}
+          title: Update game data to ${{ inputs.fingerprint }}
+          add-paths: packages/game-data/data/game-data.json
+          body: |
+            Extracted from game files with fingerprint `${{ inputs.fingerprint }}`.
+
+            ```
+            ${{ steps.extract.outputs.summary }}
+            ```
+
+            Review the warnings and spot-check a few items against the game before merging.
