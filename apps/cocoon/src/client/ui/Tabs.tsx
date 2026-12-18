@@ -7,12 +7,31 @@ export interface TabItem<Value extends string> {
   label: ReactNode;
 }
 
+const listClass = {
+  /** Filters within a card. */
+  pills: "flex flex-wrap gap-2",
+  /** Sections of a page. */
+  underline: "-mx-1 flex gap-1 overflow-x-auto border-line border-b px-1",
+};
+
+const tabClass = {
+  pills: cn(
+    "rounded-lg bg-surface-2 px-3 py-1.5 text-muted text-sm hover:text-fg",
+    "data-active:bg-accent data-active:text-accent-fg",
+  ),
+  underline: cn(
+    "-mb-px flex shrink-0 items-center gap-2 border-transparent border-b-2 px-3 py-2.5 font-medium text-muted text-sm",
+    "hover:text-fg data-active:border-accent data-active:text-fg [&_svg]:size-4",
+  ),
+};
+
 /** A row of tabs; the selected tab's panel is `children`. */
 export function Tabs<Value extends string>({
   value,
   onValueChange,
   tabs,
   label,
+  variant = "pills",
   children,
 }: {
   value: Value;
@@ -20,6 +39,7 @@ export function Tabs<Value extends string>({
   tabs: readonly TabItem<Value>[];
   /** Names the tab list for screen readers. */
   label: string;
+  variant?: keyof typeof listClass;
   children: ReactNode;
 }) {
   return (
@@ -28,21 +48,16 @@ export function Tabs<Value extends string>({
       onValueChange={(next) => onValueChange(next as Value)}
       className="flex flex-col gap-4"
     >
-      <BaseTabs.List aria-label={label} className="flex flex-wrap gap-2">
+      <BaseTabs.List aria-label={label} className={listClass[variant]}>
         {tabs.map((tab) => (
-          <BaseTabs.Tab
-            key={tab.value}
-            value={tab.value}
-            className={cn(
-              "rounded-lg bg-surface-2 px-3 py-1.5 text-muted text-sm hover:text-fg",
-              "data-active:bg-accent data-active:text-accent-fg",
-            )}
-          >
+          <BaseTabs.Tab key={tab.value} value={tab.value} className={tabClass[variant]}>
             {tab.label}
           </BaseTabs.Tab>
         ))}
       </BaseTabs.List>
-      <BaseTabs.Panel value={value}>{children}</BaseTabs.Panel>
+      <BaseTabs.Panel value={value} className="flex flex-col gap-6">
+        {children}
+      </BaseTabs.Panel>
     </BaseTabs.Root>
   );
 }

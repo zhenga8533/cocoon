@@ -1,19 +1,25 @@
 import { BUILDER_CATEGORIES, formatDuration, type Plan, sumTotals } from "@cocoon/core";
+import { Castle, FlaskConical, Hammer, PawPrint } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function Tile({
   label,
   value,
   detail,
+  icon,
 }: {
   label: string;
   value: ReactNode;
   detail?: ReactNode;
+  icon?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4">
-      <span className="text-muted text-sm">{label}</span>
-      <span className="font-semibold text-2xl">{value}</span>
+      <span className="flex items-center gap-2 text-muted text-sm [&_svg]:size-4 [&_svg]:shrink-0">
+        {icon}
+        {label}
+      </span>
+      <span className="font-semibold text-2xl tabular-nums tracking-tight">{value}</span>
       {detail && <span className="text-muted text-xs">{detail}</span>}
     </div>
   );
@@ -35,6 +41,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
     <section aria-label="Time to max" className="grid grid-cols-2 gap-4 md:grid-cols-4">
       <Tile
         label="Town Hall"
+        icon={<Castle aria-hidden />}
         value={
           plan.targetTownHall > plan.townHallLevel
             ? `${plan.townHallLevel} → ${plan.targetTownHall}`
@@ -43,17 +50,20 @@ export function TimeTiles({ plan }: { plan: Plan }) {
         detail={townHallDetail(plan)}
       />
       <Tile
-        label="Builders finish in"
+        label="Builders done in"
+        icon={<Hammer aria-hidden />}
         value={done(pools.builder.makespanSeconds)}
         detail={`${plan.builders} builders · ${builder.upgrades.toLocaleString()} upgrades`}
       />
       <Tile
-        label="Laboratory finishes in"
+        label="Lab done in"
+        icon={<FlaskConical aria-hidden />}
         value={done(pools.lab.makespanSeconds)}
         detail={`${plan.categories.research.upgrades.toLocaleString()} research levels`}
       />
       <Tile
-        label="Pet House finishes in"
+        label="Pets done in"
+        icon={<PawPrint aria-hidden />}
         value={done(pools.petHouse.makespanSeconds)}
         detail={`${plan.categories.pets.upgrades.toLocaleString()} pet levels`}
       />

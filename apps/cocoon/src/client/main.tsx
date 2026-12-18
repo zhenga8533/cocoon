@@ -3,10 +3,15 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createAppRouter } from "./router";
+import { applyTheme, useTheme } from "./theme";
+import "@fontsource-variable/inter";
 import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("missing #root element");
+
+// Before the first render, so a chosen theme doesn't flash the other one.
+applyTheme(useTheme.getState().theme);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: false, refetchOnWindowFocus: false } },
