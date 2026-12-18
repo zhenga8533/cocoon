@@ -59,6 +59,24 @@ export const Upgradable = z.object({
 });
 export type Upgradable = z.infer<typeof Upgradable>;
 
+/** A magic item that speeds a worker up: `factor` times as fast for `durationSeconds`. */
+export const Boost = z.object({
+  factor: z.number().gt(1),
+  durationSeconds: z.number().int().positive(),
+});
+export type Boost = z.infer<typeof Boost>;
+
+/** One potion of each kind, from the game's globals. */
+export const Boosts = z.object({
+  /** Builder Potion: every builder. */
+  builders: Boost,
+  /** Research Potion: the Laboratory. */
+  laboratory: Boost,
+  /** Pet Potion: the Pet House. */
+  petHouse: Boost,
+});
+export type Boosts = z.infer<typeof Boosts>;
+
 export const GameDataBundle = z.object({
   /** Content fingerprint (sha) of the game files the bundle was extracted from. */
   fingerprint: z.string().min(1),
@@ -66,5 +84,7 @@ export const GameDataBundle = z.object({
   gameVersion: z.string().optional(),
   extractedAt: z.iso.datetime(),
   items: Upgradable.array(),
+  /** Potion strengths; absent from bundles made before they were extracted. */
+  boosts: Boosts.optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

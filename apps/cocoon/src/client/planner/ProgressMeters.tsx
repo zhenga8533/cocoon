@@ -3,11 +3,11 @@ import { Card } from "../components/Card";
 import { formatPercent } from "../format";
 import { CATEGORY_LABELS } from "./categories";
 
-/** A meter list: one row per category, its share of the way to max at this Town Hall. */
+/** A meter list: one row per category, its share of the way to max at the target Town Hall. */
 export function ProgressMeters({ plan }: { plan: Plan }) {
   const rows = CATEGORIES.filter((c) => plan.categories[c].total > 0);
   return (
-    <Card title={`Progress at Town Hall ${plan.townHallLevel}`}>
+    <Card title={`Progress to max Town Hall ${plan.targetTownHall}`}>
       <ul className="flex flex-col gap-3">
         {rows.map((category) => {
           const { done, total } = plan.categories[category];

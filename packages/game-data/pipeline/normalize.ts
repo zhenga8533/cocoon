@@ -1,4 +1,5 @@
 import {
+  type Boosts,
   type Cost,
   GameDataBundle,
   type Kind,
@@ -379,8 +380,30 @@ export function buildBundle(input: BundleInput): BundleResult {
     ...(input.gameVersion ? { gameVersion: input.gameVersion } : {}),
     extractedAt: input.extractedAt,
     items,
+    boosts: readBoosts(tables.globals),
   });
   return { bundle, warnings };
+}
+
+/** Potion strengths, from the `BOOSTER_*` rows of `logic/globals.csv`. */
+export function readBoosts(table: CsvTable): Boosts {
+  const values = new Map(
+    table.entries.map((entry) => [entry.name, entryValue(entry, "NumberValue")]),
+  );
+  const number = (name: string) => {
+    const value = values.get(name);
+    if (typeof value !== "number") throw new PipelineError("globals", `missing ${name}`);
+    return value;
+  };
+  const boost = (prefix: string) => ({
+    factor: number(`${prefix}_SPEEDUP`),
+    durationSeconds: number(`${prefix}_DURATION`),
+  });
+  return {
+    builders: boost("BOOSTER_BUILDERS"),
+    laboratory: boost("BOOSTER_LABORATORY"),
+    petHouse: boost("BOOSTER_PET_SHOP"),
+  };
 }
 
 /** English names by text id, from `localization/texts.csv`. */

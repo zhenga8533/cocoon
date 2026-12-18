@@ -3,6 +3,7 @@ export {
   BUILDER_CATEGORIES,
   CATEGORIES,
   type Category,
+  type ItemCopies,
   type ItemPlan,
   maxLevelAt,
   type Plan,
@@ -11,17 +12,26 @@ export {
   type PlanOptions,
   planVillage,
   type ResourceTotals,
+  type RushCheck,
+  type Strategy,
   sumTotals,
   type Totals,
+  type TownHallStep,
 } from "./planner";
 export { createSampleVillage } from "./sampleVillage";
 export {
-  type BuilderSchedule,
+  type Clock,
+  createClock,
+  POOLS,
+  type Pool,
+  type PoolSchedule,
   type Schedule,
   type ScheduledUpgrade,
   type ScheduleOptions,
+  type Speedup,
   scheduleUpgrades,
   type UpgradeTask,
+  type WorkerSchedule,
 } from "./scheduler";
 export { encodeTag, isValidTag, normalizeTag, TAG_ALPHABET } from "./tag";
 export {

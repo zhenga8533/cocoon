@@ -12,9 +12,10 @@ research planning, builder scheduling, calculators and, later, base layout tools
 
 Early scaffold. Working today:
 
-- **Planner:** import your village export (or try a made-up sample at any Town Hall) and see
-  progress per category, resources still to spend, a builder / Laboratory / Pet House timeline
-  and every upgrade left at your current Town Hall. Villages are saved in your browser only.
+- **Planner:** import your village export (or try a made-up sample at any Town Hall) and plan up
+  to any Town Hall: progress per category, resources still to spend (and days of income), a
+  builder / Laboratory / Pet House timeline with Town Hall upgrades, Gold Pass boosts, potions
+  and income, a rush check, and every upgrade left. Villages are saved in your browser only.
 - Player lookup by tag through the official API (via the Worker proxy)
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle of 208 items
   extracted from game 18.0.2 (December 2025; to be refreshed with the current version)

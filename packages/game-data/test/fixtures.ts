@@ -81,6 +81,17 @@ export const rawFiles: Record<keyof Tables, string> = {
     // Blank rows up to hall 15 repeat hall 3's counts; requirements above 15 are sentinels.
     ...Array.from({ length: 12 }, (_, i) => `${i + 4},,,,`),
   ),
+  globals: csv(
+    "Name,NumberValue,BooleanValue",
+    "String,int,boolean",
+    "SPEED_UP_DIAMOND_COST_1_MIN,1,",
+    "BOOSTER_BUILDERS_SPEEDUP,10,",
+    "BOOSTER_BUILDERS_DURATION,3600,",
+    "BOOSTER_LABORATORY_SPEEDUP,24,",
+    "BOOSTER_LABORATORY_DURATION,3600,",
+    "BOOSTER_PET_SHOP_SPEEDUP,24,",
+    "BOOSTER_PET_SHOP_DURATION,3600,",
+  ),
 };
 
 export const tables = Object.fromEntries(

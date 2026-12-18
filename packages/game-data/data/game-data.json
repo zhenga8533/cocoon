@@ -1,7 +1,7 @@
 {
   "fingerprint": "475cb6a2d13043762034ddd6a198bad23e0782eb",
   "gameVersion": "18.0.2",
-  "extractedAt": "2026-12-17T20:35:55.463Z",
+  "extractedAt": "2026-12-18T03:46:06.405Z",
   "items": [
     {
       "id": 1000000,
@@ -39758,5 +39758,19 @@
         }
       ]
     }
-  ]
+  ],
+  "boosts": {
+    "builders": {
+      "factor": 10,
+      "durationSeconds": 3600
+    },
+    "laboratory": {
+      "factor": 24,
+      "durationSeconds": 3600
+    },
+    "petHouse": {
+      "factor": 24,
+      "durationSeconds": 3600
+    }
+  }
 }

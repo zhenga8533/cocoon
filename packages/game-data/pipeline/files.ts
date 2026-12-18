@@ -8,6 +8,7 @@ export const DATA_FILES = {
   pets: "logic/pets.csv",
   equipment: "logic/character_items.csv",
   townHallLevels: "logic/townhall_levels.csv",
+  globals: "logic/globals.csv",
   texts: "localization/texts.csv",
 } as const;
 

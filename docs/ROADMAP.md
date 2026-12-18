@@ -5,9 +5,12 @@
 2. **Game data** (pipeline built; bundle from game 18.0.2, needs the current fingerprint):
    CSV extraction pipeline → validated `@cocoon/game-data` bundle. Later: super and seasonal
    troops, supercharges, Town Hall weapons, guardians.
-3. **Planner MVP** (done): saved villages; remaining cost, time and progress per category at
-   the current Town Hall; builder, Laboratory and Pet House timeline. Next: plan past the
-   current Town Hall, resource income, builder potions and other boosts, rush score.
+3. **Planner** (v2 done): saved villages; remaining cost, time and progress per category up to
+   any Town Hall, with each Town Hall upgrade scheduled ("max first" or "rush"); one builder,
+   Laboratory and Pet House schedule sharing a wallet (storage + daily income); Gold Pass time
+   boosts and potions; a rush check against the Town Hall below. Next: gate research on the
+   Laboratory level (not just the Town Hall), extra builders gained at higher Town Halls, Books
+   and Hammers, storage caps, a real village export to test the assumptions against.
 4. **Calculators:** army builder, spell and damage calculators, wall and loot calculators.
 5. **Accounts and clans:** verify-token sign-in, D1 sync, war/CWL/raid tracking via Cron Triggers,
    push notifications when builders free up.

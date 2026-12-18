@@ -1,7 +1,7 @@
 import type { GameDataBundle, Upgradable, UpgradeLevel } from "@cocoon/game-data";
 import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
-import { PlanError, planVillage, sumTotals } from "../src/planner";
+import { type Plan, PlanError, planVillage, sumTotals } from "../src/planner";
 import { createSampleVillage } from "../src/sampleVillage";
 import { VillageExport } from "../src/villageExport";
 
@@ -25,7 +25,7 @@ const bundle: GameDataBundle = {
       key: "town-hall",
       name: "Town Hall",
       kind: "building",
-      levels: [lvl(1, 1), lvl(2, 1), lvl(3, 2)],
+      levels: [lvl(1, 1), lvl(2, 1), lvl(3, 2, 1_000, gold(1_000))],
     }),
     item({
       id: 2,
@@ -67,6 +67,13 @@ const bundle: GameDataBundle = {
     }),
     item({ id: 30, key: "lassi", name: "L.A.S.S.I", kind: "pet", levels: [lvl(1, 2)] }),
     item({
+      id: 50,
+      key: "lightning-spell",
+      name: "Lightning Spell",
+      kind: "spell",
+      levels: [lvl(1, 3), lvl(2, 3, 600, [{ resource: "elixir", amount: 500 }])],
+    }),
+    item({
       id: 40,
       key: "giant-gauntlet",
       name: "Giant Gauntlet",
@@ -74,6 +81,11 @@ const bundle: GameDataBundle = {
       levels: [lvl(1, 1), lvl(2, 2, 0, [{ resource: "shinyOre", amount: 100 }])],
     }),
   ],
+  boosts: {
+    builders: { factor: 10, durationSeconds: 3_600 },
+    laboratory: { factor: 24, durationSeconds: 3_600 },
+    petHouse: { factor: 24, durationSeconds: 3_600 },
+  },
 };
 
 const village = VillageExport.parse({
@@ -93,12 +105,23 @@ const village = VillageExport.parse({
 });
 
 const plan = planVillage(bundle, village);
-const itemPlan = (key: string) => plan.items.find((p) => p.item.key === key);
+const itemPlan = (key: string, p: Plan = plan) => p.items.find((i) => i.item.key === key);
+const upgrades = (p: Plan) =>
+  Object.values(p.schedule.pools).flatMap((pool) => pool.workers.flatMap((w) => w.upgrades));
+const upgrade = (p: Plan, id: string) => upgrades(p).find((u) => u.id === id);
+/** Builder rows as [id, start, end], leaving out instant upgrades. */
+const rows = (p: Plan) =>
+  p.schedule.pools.builder.workers.map((w) =>
+    w.upgrades
+      .filter((u) => u.durationSeconds > 0)
+      .map((u) => [u.id, u.startSeconds, u.endSeconds]),
+  );
 
-describe("planVillage", () => {
+describe("planVillage at the current Town Hall", () => {
   it("reads the Town Hall and leaves its own upgrade out", () => {
-    expect(plan.townHallLevel).toBe(2);
+    expect(plan).toMatchObject({ townHallLevel: 2, targetTownHall: 2, maxTownHall: 3 });
     expect(itemPlan("town-hall")).toBeUndefined();
+    expect(plan.townHalls).toEqual([]);
   });
 
   it("plans each copy from its level, treating upgrades underway as done", () => {
@@ -120,27 +143,26 @@ describe("planVillage", () => {
   it("only counts research items the export lists", () => {
     expect(itemPlan("archer")?.remaining.cost).toEqual({ elixir: 1_000 });
     expect(itemPlan("lassi")).toBeUndefined();
+    expect(itemPlan("lightning-spell")).toBeUndefined();
     expect(plan.categories.equipment.cost).toEqual({ shinyOre: 100 });
   });
 
-  it("schedules builders around upgrades already underway", () => {
-    expect(plan.builders.count).toBe(2);
-    const [first, second] = plan.builders.schedule.builders;
-    // Builder 0 is busy for 30s, so the long hero upgrade goes to builder 1.
-    expect(second?.upgrades.map((u) => [u.key, u.startSeconds, u.endSeconds])).toEqual([
-      ["barbarian-king", 0, 7_200],
+  it("schedules builders around upgrades already underway, one task per level", () => {
+    expect(plan.builders).toBe(2);
+    expect(rows(plan)).toEqual([
+      [
+        ["cannon:1:0:2", 0, 30],
+        ["cannon:0:0:2", 30, 150],
+      ],
+      [["barbarian-king:0:0:2", 0, 7_200]],
     ]);
-    expect(first?.upgrades.map((u) => [u.key, u.startSeconds, u.endSeconds])).toEqual([
-      ["cannon", 30, 150],
-    ]);
-    expect(plan.builders.schedule.makespanSeconds).toBe(7_200);
-    expect(plan.lab.makespanSeconds).toBe(3_600);
+    expect(upgrade(plan, "cannon:1:0:2")?.inProgress).toBe(true);
+    expect(plan.schedule.pools.builder.makespanSeconds).toBe(7_200);
+    expect(plan.schedule.pools.lab.makespanSeconds).toBe(3_600);
   });
 
   it("takes a builder count override", () => {
-    expect(planVillage(bundle, village, { builders: 1 }).builders.schedule.makespanSeconds).toBe(
-      7_350,
-    );
+    expect(planVillage(bundle, village, { builders: 1 }).schedule.makespanSeconds).toBe(7_350);
   });
 
   it("reports ids the game data doesn't know", () => {
@@ -156,6 +178,115 @@ describe("planVillage", () => {
   });
 });
 
+describe("planVillage past the current Town Hall", () => {
+  const next = planVillage(bundle, village, { targetTownHall: 3 });
+
+  it("adds the Town Hall upgrade and the levels it unlocks", () => {
+    expect(next.targetTownHall).toBe(3);
+    expect(itemPlan("town-hall", next)).toMatchObject({
+      maxLevel: 3,
+      remaining: { cost: { gold: 1_000 }, durationSeconds: 1_000 },
+    });
+    expect(itemPlan("cannon", next)?.maxLevel).toBe(3);
+    expect(upgrade(next, "cannon:0:0:3")?.after).toEqual(["cannon:0:0:2", "town-hall:3"]);
+  });
+
+  it("plans items a higher Town Hall unlocks, from that Town Hall", () => {
+    expect(itemPlan("lightning-spell", next)?.copies).toEqual([
+      { level: 1, count: 1, townHall: 3 },
+    ]);
+    expect(itemPlan("wall", next)?.copies).toEqual([
+      { level: 1, count: 4 },
+      { level: 0, count: 6 },
+      { level: 0, count: 10, townHall: 3 },
+    ]);
+    const th = next.townHalls[0];
+    expect(upgrade(next, "lightning-spell:0:0:2")?.startSeconds).toBe(th?.endSeconds);
+  });
+
+  it("maxes the current Town Hall first by default", () => {
+    // The hero upgrade (0-7,200) is the last builder upgrade at Town Hall 2.
+    expect(next.townHalls).toEqual([{ level: 3, startSeconds: 7_200, endSeconds: 8_200 }]);
+  });
+
+  it("starts the Town Hall on the first free builder when rushing", () => {
+    const rush = planVillage(bundle, village, { targetTownHall: 3, strategy: "rush" });
+    expect(rush.townHalls).toEqual([{ level: 3, startSeconds: 0, endSeconds: 1_000 }]);
+    expect(rush.schedule.makespanSeconds).toBeLessThan(next.schedule.makespanSeconds);
+  });
+
+  it("clamps the target to the game's Town Halls", () => {
+    expect(planVillage(bundle, village, { targetTownHall: 99 }).targetTownHall).toBe(3);
+    expect(planVillage(bundle, village, { targetTownHall: 1 }).targetTownHall).toBe(2);
+  });
+
+  it("plans at least to the Town Hall already being upgraded", () => {
+    const upgrading = VillageExport.parse({ buildings: [{ data: 1, lvl: 2, timer: 500 }] });
+    const p = planVillage(bundle, upgrading);
+    expect(p.targetTownHall).toBe(3);
+    expect(p.townHalls).toEqual([{ level: 3, startSeconds: 0, endSeconds: 500 }]);
+  });
+});
+
+describe("planVillage boosts and budget", () => {
+  it("takes Gold Pass style time reductions off new upgrades", () => {
+    const p = planVillage(bundle, village, { timeReduction: { builder: 0.5 } });
+    expect(p.categories.heroes.durationSeconds).toBe(3_600);
+    expect(upgrade(p, "barbarian-king:0:0:2")?.endSeconds).toBe(3_600);
+    expect(upgrade(p, "cannon:1:0:2")?.endSeconds).toBe(30); // underway: unchanged
+  });
+
+  it("speeds workers up with potions", () => {
+    const p = planVillage(bundle, village, { potions: { builder: 1, lab: 1 } });
+    // 7,200s of work at 10x takes 720s; 3,600s of research at 24x takes 150s.
+    expect(upgrade(p, "barbarian-king:0:0:2")?.endSeconds).toBe(720);
+    expect(p.schedule.pools.lab.makespanSeconds).toBe(150);
+    expect(p.potionsKnown).toBe(true);
+  });
+
+  it("ignores potions when the game data doesn't know them", () => {
+    const p = planVillage({ ...bundle, boosts: undefined }, village, { potions: { builder: 3 } });
+    expect(p.potionsKnown).toBe(false);
+    expect(p.schedule.pools.builder.makespanSeconds).toBe(7_200);
+  });
+
+  it("waits for income to cover each upgrade", () => {
+    const p = planVillage(bundle, village, { budget: { gold: { stored: 0, perDay: 86_400 } } });
+    // One gold a second: the cannon's 200 gold is there at 200s.
+    expect(upgrade(p, "cannon:0:0:2")?.startSeconds).toBe(200);
+  });
+});
+
+describe("rush check", () => {
+  it("measures the village against the Town Hall below its own", () => {
+    expect(plan.rush).toMatchObject({ townHallLevel: 1, rushed: 0, items: [] });
+  });
+
+  it("finds copies below the previous Town Hall's max", () => {
+    const rushed = planVillage(
+      bundle,
+      VillageExport.parse({
+        buildings: [
+          { data: 1, lvl: 3 },
+          { data: 2, lvl: 1, cnt: 2 },
+        ],
+      }),
+    );
+    expect(rushed.rush?.townHallLevel).toBe(2);
+    expect(rushed.rush?.categories.buildings).toEqual({ done: 120, total: 360 });
+    expect(rushed.rush?.rushed).toBeCloseTo(2 / 3);
+    expect(rushed.rush?.items.map((i) => [i.item.key, i.lowestLevel, i.copiesBelow])).toEqual([
+      ["cannon", 1, 2],
+      ["wall", 0, 10], // listed, but walls don't count towards the score
+    ]);
+  });
+
+  it("has nothing to measure at Town Hall 1", () => {
+    const first = planVillage(bundle, VillageExport.parse({ buildings: [{ data: 1, lvl: 1 }] }));
+    expect(first.rush).toBeNull();
+  });
+});
+
 describe("sample villages on the real game data", () => {
   const real = realBundle as GameDataBundle;
   it.each([6, 10, 14, 17])("plans a sample Town Hall %i village", (townHall) => {
@@ -166,6 +297,23 @@ describe("sample villages on the real game data", () => {
     for (const totals of Object.values(sample.categories)) {
       expect(totals.done).toBeLessThanOrEqual(totals.total);
     }
-    expect(sample.builders.schedule.makespanSeconds).toBeGreaterThan(0);
+    expect(sample.schedule.makespanSeconds).toBeGreaterThan(0);
+    expect(sample.schedule.unscheduled).toEqual([]);
+    expect(sample.rush?.rushed).toBeGreaterThan(0);
+  });
+
+  it("plans from Town Hall 6 to the highest one", () => {
+    const started = Date.now();
+    const sample = planVillage(real, createSampleVillage(real, 6), {
+      targetTownHall: Number.POSITIVE_INFINITY,
+      budget: { gold: { stored: 1e6, perDay: 5e6 }, elixir: { stored: 1e6, perDay: 5e6 } },
+    });
+    const elapsed = Date.now() - started;
+    expect(sample.targetTownHall).toBe(sample.maxTownHall);
+    expect(sample.townHalls).toHaveLength(sample.maxTownHall - 6);
+    const ends = sample.townHalls.map((t) => t.endSeconds ?? Number.NaN);
+    expect(ends).toEqual(ends.toSorted((a, b) => a - b));
+    expect(sample.schedule.unscheduled).toEqual([]);
+    expect(elapsed).toBeLessThan(2_000);
   });
 });
