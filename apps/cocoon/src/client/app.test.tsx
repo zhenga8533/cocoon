@@ -59,7 +59,7 @@ describe("the app", () => {
 
     await screen.getByRole("button", { name: "Remove" }).click();
     await screen.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
-    await expect.element(screen.getByRole("heading", { name: "Plan your village" })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: /Plan every upgrade/ })).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
     expect(useVillages.getState().villages).toEqual({});
   });

@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { createAppRouter } from "./router";
 import { applyTheme, useTheme } from "./theme";
 import "@fontsource-variable/inter";
+import "@fontsource/lilita-one/latin-400.css";
 import "./styles.css";
 
 const root = document.getElementById("root");

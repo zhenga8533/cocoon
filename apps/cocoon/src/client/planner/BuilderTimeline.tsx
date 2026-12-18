@@ -6,6 +6,7 @@ import {
   type ScheduledUpgrade,
   type WorkerSchedule,
 } from "@cocoon/core";
+import { Hammer } from "lucide-react";
 import { type MouseEvent, useMemo, useRef, useState } from "react";
 import { Card } from "../ui/Card";
 import { CATEGORY_COLORS, CATEGORY_LABELS } from "./categories";
@@ -133,7 +134,7 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
   ];
 
   return (
-    <Card title="Upgrade timeline">
+    <Card title="Upgrade timeline" icon={<Hammer />} tone="gold">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legend">
         {LEGEND.map((category) => (
           <li key={category} className="flex items-center gap-1.5">
@@ -268,7 +269,7 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
               : "wait until everything the Town Hall before allows is done."}
           </>
         )}{" "}
-        The upgrade list below has every number.
+        The Upgrades tab has every number.
       </p>
     </Card>
   );

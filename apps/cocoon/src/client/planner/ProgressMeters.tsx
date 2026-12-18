@@ -1,4 +1,5 @@
 import { CATEGORIES, type Plan } from "@cocoon/core";
+import { TrendingUp } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Meter } from "../ui/Meter";
 import { CATEGORY_LABELS } from "./categories";
@@ -7,7 +8,11 @@ import { CATEGORY_LABELS } from "./categories";
 export function ProgressMeters({ plan }: { plan: Plan }) {
   const rows = CATEGORIES.filter((c) => plan.categories[c].total > 0);
   return (
-    <Card title={`Progress to max Town Hall ${plan.targetTownHall}`}>
+    <Card
+      title={`Progress to max Town Hall ${plan.targetTownHall}`}
+      icon={<TrendingUp />}
+      tone="accent"
+    >
       <ul className="flex flex-col gap-3">
         {rows.map((category) => {
           const { done, total } = plan.categories[category];

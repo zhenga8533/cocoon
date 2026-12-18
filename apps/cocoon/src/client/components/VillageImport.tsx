@@ -1,4 +1,5 @@
 import { parseVillageExport, summarizeVillageExport } from "@cocoon/core";
+import { ClipboardPaste } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -16,6 +17,8 @@ export function VillageImport({ onSaved }: { onSaved?: (id: string) => void }) {
   return (
     <Card
       title="Import your village"
+      icon={<ClipboardPaste />}
+      tone="accent"
       description="The API doesn't include building levels. In game, copy your village data from Settings and paste it here. It stays in your browser."
     >
       <Field label="Village data" stacked>

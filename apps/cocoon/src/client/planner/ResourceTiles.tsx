@@ -1,8 +1,10 @@
 import type { Plan } from "@cocoon/core";
 import { sumTotals } from "@cocoon/core";
 import type { Resource } from "@cocoon/game-data";
+import { Coins, PartyPopper } from "lucide-react";
 import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
+import { ResourceIcon } from "./ResourceIcon";
 
 /** Daily income per budgeted resource, when the player turned budgeting on. */
 type Income = Partial<Record<Resource, number>>;
@@ -18,15 +20,24 @@ export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Inco
   const resources = RESOURCE_ORDER.filter((r) => (total[r] ?? 0) > 0);
 
   return (
-    <Card title="Still to spend">
+    <Card title="Still to spend" icon={<Coins />} tone="gold">
       {resources.length === 0 ? (
-        <p className="text-muted">Nothing left: this village is maxed for its Town Hall.</p>
+        <p className="flex items-center gap-2 text-muted">
+          <PartyPopper aria-hidden className="size-5 text-gold" />
+          Nothing left to spend: this village is maxed for its Town Hall!
+        </p>
       ) : (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {resources.map((resource) => (
-            <div key={resource} className="rounded-lg bg-surface-2 px-3 py-2">
-              <dt className="text-muted text-sm">{RESOURCE_LABELS[resource]}</dt>
-              <dd className="font-semibold text-xl">{formatAmount(total[resource] ?? 0)}</dd>
+            <div
+              key={resource}
+              className="flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2.5"
+            >
+              <dt className="flex items-center gap-1.5 text-muted text-sm">
+                <ResourceIcon resource={resource} />
+                {RESOURCE_LABELS[resource]}
+              </dt>
+              <dd className="text-2xl text-game">{formatAmount(total[resource] ?? 0)}</dd>
               {resource === "gold" && walls > 0 && (
                 <dd className="text-muted text-xs">
                   incl. {formatAmount(walls)} on walls (gold or elixir)

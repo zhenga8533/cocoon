@@ -7,6 +7,8 @@
  */
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Chunky, game-like headings and big numbers. One weight only: never bold it. */
+  --font-display: "Lilita One", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: light-dark(#f3f5ee, #0e100c);
   --color-surface: light-dark(#ffffff, #161912);
@@ -17,8 +19,55 @@
   --color-muted: light-dark(#5b644d, #9aa38a);
   --color-accent: light-dark(#4c6b10, #b8d46a);
   --color-accent-fg: light-dark(#ffffff, #11140c);
+  /* The accent's top highlight and bottom edge, for buttons and bars that look raised. */
+  --color-accent-hi: light-dark(#628a17, #cfe78a);
+  --color-accent-edge: light-dark(#334a08, #7d9638);
+  --color-edge: light-dark(rgb(30 40 10 / 0.18), rgb(0 0 0 / 0.45));
   --color-danger: light-dark(#b93a26, #e57361);
   --color-danger-fg: light-dark(#ffffff, #1a0b08);
+
+  /*
+   * Game colours: resources and highlights. For icons, chips, tints and borders; text stays in
+   * fg / muted.
+   */
+  --color-gold: light-dark(#d39a0c, #f5bd3c);
+  --color-gold-hi: light-dark(#f2c544, #ffe08a);
+  --color-gold-fg: #2b1d00;
+  /* Gold for large text: dark enough on the light background (at least 3:1). */
+  --color-gold-text: light-dark(#8f6200, #ffd36b);
+  --color-gold-text-2: light-dark(#a8740a, #f5b52e);
+  --color-elixir: light-dark(#c43fb0, #e573d6);
+  --color-dark-elixir: light-dark(#4f3f77, #a891dc);
+  --color-shiny-ore: light-dark(#2f78c4, #6db4f5);
+  --color-glowy-ore: light-dark(#8150d8, #b896f7);
+  --color-starry-ore: light-dark(#d9821c, #ffb84d);
+  --color-sky: light-dark(#2f78c4, #6db4f5);
+
+  --shadow-card:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.05)),
+    0 1px 2px light-dark(rgb(30 40 10 / 0.06), rgb(0 0 0 / 0.3)),
+    0 12px 32px -16px light-dark(rgb(30 40 10 / 0.18), rgb(0 0 0 / 0.6));
+
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  --animate-grow: grow 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-6px) rotate(var(--float-tilt, 0deg));
+    }
+  }
 
   /*
    * Chart tokens: the categorical slots in fixed order, each mode validated on its own card
@@ -49,6 +98,48 @@ html {
   font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
+}
+
+/* Soft glows behind the page, like light over a village. Decorative only. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      40rem 28rem at 8% -6%,
+      light-dark(rgb(124 170 40 / 0.2), rgb(150 200 70 / 0.16)),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 26rem at 96% 4%,
+      light-dark(rgb(245 189 60 / 0.22), rgb(245 189 60 / 0.12)),
+      transparent 70%
+    ),
+    radial-gradient(
+      44rem 30rem at 60% 108%,
+      light-dark(rgb(229 115 214 / 0.12), rgb(196 63 176 / 0.14)),
+      transparent 70%
+    );
+}
+
+/* Big game-style text: the display font with a little drop shadow. */
+@utility text-game {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1.5px 0 light-dark(rgb(255 255 255 / 0.7), rgb(0 0 0 / 0.55));
+}
+
+/* Construction stripes, for warnings and work in progress. */
+@utility hazard {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-gold) 0 10px,
+    light-dark(#2b2a24, #14130f) 10px 20px
+  );
 }
 
 :focus-visible {

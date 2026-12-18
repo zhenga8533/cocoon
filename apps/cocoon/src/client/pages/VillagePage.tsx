@@ -1,6 +1,6 @@
 import { townHallLevelOf } from "@cocoon/core";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { MapPinOff, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useGameData } from "../gameData";
 import { Planner } from "../planner/Planner";
@@ -30,7 +30,7 @@ export function VillagePage() {
 
   if (!saved) {
     return (
-      <Card title="Village not found">
+      <Card title="Village not found" icon={<MapPinOff />} tone="danger">
         <p className="text-muted">
           There's no village {id} saved in this browser. Villages are kept in the browser they were
           added in.
@@ -49,7 +49,7 @@ export function VillagePage() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="truncate font-semibold text-3xl tracking-tight">{saved.label}</h1>
+          <h1 className="truncate text-4xl text-game">{saved.label}</h1>
           <p className="text-muted text-sm">
             {townHall > 0 && <>Town Hall {townHall} · </>}
             {saved.id} · saved {new Date(saved.savedAt).toLocaleDateString()}

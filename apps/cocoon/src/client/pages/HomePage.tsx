@@ -1,6 +1,7 @@
 import { townHallLevelOf } from "@cocoon/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { Hero } from "../components/Hero";
 import { SampleVillage } from "../components/SampleVillage";
 import { VillageImport } from "../components/VillageImport";
 import { useGameData } from "../gameData";
@@ -19,14 +20,14 @@ export function HomePage() {
 
   return (
     <>
-      <section className="flex flex-col gap-2">
-        <h1 className="font-semibold text-3xl tracking-tight">
-          {villages.length > 0 ? "Your villages" : "Plan your village"}
-        </h1>
-        <p className="text-muted">
-          Plan upgrades, schedule your builders and grow your village from rushed to maxed.
-        </p>
-      </section>
+      {villages.length > 0 ? (
+        <section className="flex flex-col gap-1">
+          <h1 className="text-4xl text-game">Your villages</h1>
+          <p className="text-muted">Pick up where you left off, or add another village.</p>
+        </section>
+      ) : (
+        <Hero />
+      )}
 
       {villages.length > 0 && (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -37,11 +38,11 @@ export function HomePage() {
                 <Link
                   to="/villages/$villageSlug"
                   params={{ villageSlug: villageSlug(saved.id) }}
-                  className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent/40 hover:bg-surface-2"
+                  className="group flex items-center gap-3 rounded-2xl border border-line bg-surface/85 p-4 shadow-card backdrop-blur-sm transition-[translate,border-color] hover:border-accent/50 motion-safe:hover:-translate-y-0.5"
                 >
                   <span
                     aria-hidden
-                    className="grid size-11 shrink-0 place-items-center rounded-lg bg-surface-3 font-semibold text-lg tabular-nums"
+                    className="grid size-12 shrink-0 rotate-[-4deg] place-items-center rounded-xl bg-linear-to-b from-gold-hi to-gold font-display text-2xl text-gold-fg shadow-[0_2px_0_var(--color-edge),inset_0_1px_0_rgb(255_255_255/0.5)] transition-transform group-hover:rotate-3"
                   >
                     {townHall > 0 ? townHall : "?"}
                   </span>
@@ -64,7 +65,7 @@ export function HomePage() {
       )}
 
       <section className="flex flex-col gap-4">
-        {villages.length > 0 && <h2 className="font-medium text-lg">Add a village</h2>}
+        {villages.length > 0 && <h2 className="text-2xl text-game">Add a village</h2>}
         <div className="grid items-start gap-6 md:grid-cols-2">
           <VillageImport onSaved={open} />
           {gameData.data && <SampleVillage bundle={gameData.data} onSaved={open} />}

@@ -1,6 +1,7 @@
 import { normalizeTag } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { Search, Shield } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { fetchPlayer } from "../api";
 import { Button } from "../ui/Button";
@@ -32,9 +33,11 @@ export function PlayerPage() {
 
   return (
     <>
-      <h1 className="font-semibold text-3xl tracking-tight">Player lookup</h1>
+      <h1 className="text-4xl text-game">Player lookup</h1>
       <Card
         title="Find a player"
+        icon={<Search />}
+        tone="sky"
         description="Public profile from the official Clash of Clans API, by player tag."
       >
         <form className="flex gap-2" onSubmit={submit}>
@@ -60,6 +63,8 @@ export function PlayerPage() {
       {player.data && (
         <Card
           title={player.data.name}
+          icon={<Shield />}
+          tone="gold"
           description={
             <>
               {player.data.tag} · Town Hall {player.data.townHallLevel} ·{" "}

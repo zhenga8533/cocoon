@@ -1,0 +1,45 @@
+import type { Resource } from "@cocoon/game-data";
+import { cn } from "../ui/cn";
+
+const COLOURS: Record<Resource, string> = {
+  gold: "bg-gold",
+  elixir: "bg-elixir",
+  darkElixir: "bg-dark-elixir",
+  gems: "bg-series-3",
+  builderGold: "bg-gold",
+  builderElixir: "bg-elixir",
+  shinyOre: "bg-shiny-ore",
+  glowyOre: "bg-glowy-ore",
+  starryOre: "bg-starry-ore",
+};
+
+// Ores are gems; the rest are drops of liquid (gold is a coin).
+const SHAPES: Record<Resource, string> = {
+  gold: "rounded-full",
+  builderGold: "rounded-full",
+  elixir: "rounded-[50%_50%_50%_0] -rotate-45",
+  builderElixir: "rounded-[50%_50%_50%_0] -rotate-45",
+  darkElixir: "rounded-[50%_50%_50%_0] -rotate-45",
+  gems: "rotate-45 rounded-[2px]",
+  shinyOre: "rotate-45 rounded-[2px]",
+  glowyOre: "rotate-45 rounded-[2px]",
+  starryOre: "rotate-45 rounded-[2px]",
+};
+
+/**
+ * A small glossy marker in a resource's colour. Decorative: the resource's name is always next
+ * to it. Stands in until real resource art is available.
+ */
+export function ResourceIcon({ resource, className }: { resource: Resource; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "inline-block size-3 shrink-0 shadow-[inset_0_1px_1px_rgb(255_255_255/0.6),0_1px_1px_rgb(0_0_0/0.25)]",
+        COLOURS[resource],
+        SHAPES[resource],
+        className,
+      )}
+    />
+  );
+}

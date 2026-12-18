@@ -1,4 +1,5 @@
 import { CATEGORIES, type Category, formatDuration, type ItemPlan, type Plan } from "@cocoon/core";
+import { ListChecks } from "lucide-react";
 import { useState } from "react";
 import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
@@ -47,7 +48,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
   const showCopies = todo.some((i) => i.copies.reduce((sum, c) => sum + c.count, 0) > 1);
 
   return (
-    <Card title="Upgrades left">
+    <Card title="Upgrades left" icon={<ListChecks />} tone="sky">
       <Tabs
         label="Category"
         value={category}

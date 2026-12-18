@@ -5,8 +5,8 @@ import { useLoadedGameData } from "../gameData";
 import { cn } from "../ui/cn";
 
 const navLink =
-  "rounded-lg px-3 py-1.5 font-medium text-muted text-sm hover:bg-surface-2 hover:text-fg";
-const activeNavLink = "bg-surface-2 text-fg";
+  "whitespace-nowrap rounded-lg px-2.5 py-1.5 font-medium text-muted text-sm transition-colors hover:text-fg sm:px-3";
+const activeNavLink = "bg-surface text-fg shadow-card";
 
 /** The frame around every page: brand and navigation, the page, and the fan content notice. */
 export function AppShell() {
@@ -27,12 +27,15 @@ export function AppShell() {
         </a>
         <header className="sticky top-0 z-20 border-line border-b bg-bg/85 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
-            <Link to="/" className="mr-auto flex items-center gap-2.5 rounded-lg">
+            <Link to="/" className="group mr-auto flex items-center gap-2.5 rounded-lg">
               <BrandMark />
-              <span className="font-semibold text-lg tracking-tight">Cocoon</span>
+              <span className="text-2xl text-game">Cocoon</span>
               <span className="hidden text-muted text-sm md:inline">Clash of Clans planner</span>
             </Link>
-            <nav aria-label="Main" className="flex gap-1">
+            <nav
+              aria-label="Main"
+              className="flex gap-1 rounded-xl border border-line bg-surface-2/70 p-1"
+            >
               <Link
                 to="/"
                 className={cn(navLink, inVillages && activeNavLink)}
