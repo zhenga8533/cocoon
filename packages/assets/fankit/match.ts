@@ -121,9 +121,9 @@ function readRest(rest: string[]): { level: number; penalty: number } | null {
 export function matchTitle(title: string, items: ArtItem[]): TitleMatch[] {
   const matches: TitleMatch[] = [];
   for (const { pattern, key } of SPECIAL_TITLES) {
-    const level = pattern.exec(title.trim())?.[1];
-    if (level && items.some((item) => item.key === key)) {
-      matches.push({ key, level: Number(level), penalty: 0 });
+    const found = pattern.exec(title.trim());
+    if (found && items.some((item) => item.key === key)) {
+      matches.push({ key, level: Number(found.groups?.level ?? 0), penalty: 0 });
     }
   }
   const tokens = tokenize(title);

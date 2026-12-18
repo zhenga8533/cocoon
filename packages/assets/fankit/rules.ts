@@ -18,7 +18,7 @@ export const PREFIX = new RegExp(
     "siegemachine",
     "hero( hv)?",
     "hero pet( hv)?",
-    "icon( hv)?( (spell|dark spell|hero pets|siege machine))?",
+    "icon( hv)?( (spell|dark spell|hero pets|hero|siege machine))?",
     "(hero equipe?ment|heroequipment|herogear|icon gear)( (bk|aq|bq|gw|rc|mp|royalchampion))?",
   ].join("|")})$`,
 );
@@ -54,15 +54,27 @@ export const ALIASES: Record<string, string[]> = {
   "meteor-staff": ["meteoritesceptre"],
   "metal-pants": ["ironpants"],
   "stick-horse": ["stickfirehorse"],
+  "hog-rider-puppet": ["hogriderdoll"],
+  "action-figure": ["wweactionfigure"],
+  "healing-spell": ["heal"],
+  // "B.O.B's Hut" compacts to "bobshut"; the title is `Building_HV_B.O.B_Hut`.
+  "bobs-hut": ["bobhut"],
+  headhunter: ["headhunterr"],
   "resource-gems": ["gem"],
 };
 
 /**
- * Titles that don't follow the usual shape at all, with the item they show. The first group is the
- * level. Newer Town Halls are titled `TH17_HV_01`, `TH18_01`, `th19_building_ingame`.
+ * Titles that don't follow the usual shape at all, with the item they show. The `level` group is
+ * the level; without one, the image is level 0 (not of one level).
  */
 export const SPECIAL_TITLES: { pattern: RegExp; key: string }[] = [
-  { pattern: /^th(\d+)_(hv_)?(01|building_ingame)$/i, key: "town-hall" },
+  // Newer Town Halls: `TH17_HV_01`, `TH18_01`, `th19_building_ingame`.
+  { pattern: /^th(?<level>\d+)_(hv_)?(01|building_ingame)$/i, key: "town-hall" },
+  // The Spell Tower is shown with each spell it can hold; Rage is its default.
+  { pattern: /^Building_HV_Spell_Tower_level_(?<level>\d+)_Rage_1_1$/i, key: "spell-tower" },
+  // CAT: the Cannon/Archer Tower, which became the Multi-Gear Tower.
+  { pattern: /^CAT_cannon_multi_gear_lvl(?<level>\d+)$/i, key: "multi-gear-tower" },
+  { pattern: /^HeroGear_GW_Olympic_Torch/i, key: "heroic-torch" },
 ];
 
 /**

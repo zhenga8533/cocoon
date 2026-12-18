@@ -17,6 +17,13 @@ const items = artItems([
   { key: "barbarian-king", name: "Barbarian King", kind: "hero", village: "home" },
   { key: "mighty-yak", name: "Mighty Yak", kind: "pet", village: "home" },
   { key: "rage-vial", name: "Rage Vial", kind: "equipment", village: "home" },
+  { key: "spell-tower", name: "Spell Tower", kind: "building", village: "home" },
+  { key: "multi-gear-tower", name: "Multi-Gear Tower", kind: "building", village: "home" },
+  { key: "bobs-hut", name: "B.O.B's Hut", kind: "building", village: "home" },
+  { key: "healer", name: "Healer", kind: "troop", village: "home" },
+  { key: "healing-spell", name: "Healing Spell", kind: "spell", village: "home" },
+  { key: "hog-rider-puppet", name: "Hog Rider Puppet", kind: "equipment", village: "home" },
+  { key: "heroic-torch", name: "Heroic Torch", kind: "equipment", village: "home" },
   { key: "cannon-bb", name: "Cannon", kind: "building", village: "builderBase" },
 ]);
 
@@ -73,6 +80,27 @@ describe("matchTitle", () => {
     expect(match("TH17_HV_01")).toEqual(["town-hall@17"]);
     expect(match("TH18_01")).toEqual(["town-hall@18"]);
     expect(match("TH17_HV_02")).toEqual([]);
+  });
+
+  it("knows items the Fan Kit titles by another name", () => {
+    expect(match("Hero_Equipment_RC_Hog_Rider_Doll")).toEqual(["hog-rider-puppet@0"]);
+    expect(match("HeroGear_GW_Olympic_Torch_hh0000")).toEqual(["heroic-torch@0"]);
+    expect(match("Icon_HV_Spell_Heal")).toEqual(["healing-spell@0"]);
+    expect(match("Icon_CC_Spell_Heal")).toEqual([]);
+    expect(match("Healer_lvl_11")).toEqual(["healer@11"]);
+    expect(match("Building_HV_B.O.B_Hut")).toEqual(["bobs-hut@0"]);
+    expect(match("Building_HV_Spell_Tower_level_2_Rage_1_1")).toEqual(["spell-tower@2"]);
+    expect(match("Building_HV_Spell_Tower_level_2_Poison_1_1")).toEqual([]);
+    expect(match("CAT_cannon_multi_gear_lvl3")).toEqual(["multi-gear-tower@3"]);
+    expect(match("CAT_cannon_lvl1_2k")).toEqual([]);
+  });
+
+  it("reads hero portraits as icons, ahead of renders", () => {
+    const [portrait] = matchTitle("Icon_HV_Hero_Barbarian_King", items);
+    const [render] = matchTitle("Barbarian King", items);
+    expect(portrait).toMatchObject({ key: "barbarian-king", level: 0 });
+    expect(portrait?.penalty).toBeLessThan(render?.penalty ?? 0);
+    expect(match("Icon_HV_Hero_Barbarian_King_Fist")).toEqual([]);
   });
 
   it("doesn't confuse items whose names contain each other", () => {

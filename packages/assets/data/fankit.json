@@ -1,6 +1,9 @@
 {
   "version": 1,
   "icons": {
+    "action-figure": {
+      "0": "PTd8RRmFTKsH9vUP98qL.png"
+    },
     "air-bomb": {
       "1": "BseMHEdim8KK6vMmPMJs.png",
       "3": "JjoBWYzBekboS7bcgkbH.png",
@@ -53,7 +56,7 @@
       "0": "G99Kon8fPwi9iwuqdSiz.png"
     },
     "archer-queen": {
-      "0": "v9zbBLv4GS2eHn5ZwkZN.png"
+      "0": "gbNgArDD27HqhShCgvoC.png"
     },
     "archer-tower": {
       "1": "Brz3PrXVqTYAhMx1PZhK.png",
@@ -110,7 +113,7 @@
       "14": "1uv5tJnPSbiXdEMoHSi7.png"
     },
     "barbarian-king": {
-      "0": "sndA3QeaVk2gLwPyT6td.png"
+      "0": "WyTCEBPaT8UBkuMDrhc9.png"
     },
     "barbarian-puppet": {
       "0": "z3vtbAFPDutkj2ms6iNM.png"
@@ -155,6 +158,9 @@
       "7": "AEyEyBcbPv7nAZXQ1LYa.png",
       "9": "dSepJJSWUwXYXDbDoLqV.png",
       "11": "C9ZcnwzvKuNvVUvtsMae.png"
+    },
+    "bobs-hut": {
+      "0": "Ae9rQNRTuCHtEqNyQyor.png"
     },
     "bomb": {
       "1": "Q8iZGnpSnXPJ8gLtyZiZ.png",
@@ -490,7 +496,7 @@
       "16": "2uRaPGdN23bzdQYJCnLz.png"
     },
     "grand-warden": {
-      "0": "RZwYbNXnEzBRRaz6VE2W.png"
+      "0": "JAhvhDizB7sKBvMbARZv.png"
     },
     "haste-spell": {
       "0": "GzBUAtgiCazF5zEzhhqc.png"
@@ -499,7 +505,9 @@
       "0": "r1J581K5JfUPGVpWDN45.png"
     },
     "headhunter": {
-      "0": "G4H33kWW84CLgnJ8XV67.png"
+      "0": "G4H33kWW84CLgnJ8XV67.png",
+      "4": "H1CTZN1AwxrBAEWXSGxz.png",
+      "5": "3cCYozFQWbbxmHNxfUHQ.png"
     },
     "healer": {
       "0": "khxLDCjKRHVTTwUkMELm.png",
@@ -508,6 +516,9 @@
     },
     "healer-puppet": {
       "0": "DpSGEJ9mpuwmgoeNF2LL.png"
+    },
+    "healing-spell": {
+      "0": "k9h7UPbJBL8EppvTbvUT.png"
     },
     "healing-tome": {
       "0": "W6icw7aWyG2ZKcYH4Wzj.png"
@@ -530,6 +541,9 @@
       "9": "zqFZR6Rj8zkhu2agp8zJ.png",
       "10": "PpsstJ57n4a5pfubEdgZ.png",
       "11": "F81HFHvW2dDAa4tagvZr.png"
+    },
+    "heroic-torch": {
+      "0": "Kf4wALfJUNJSCKVggrPe.png"
     },
     "hidden-tesla": {
       "1": "M8FUa5p7vkHFD3tdpDqs.png",
@@ -557,6 +571,9 @@
       "14": "BRyZoYcq8zxuC6qTRn4H.png",
       "15": "ke1b5V4CVTVvBnh5e6nP.png",
       "16": "LPCRvARSHHcJi2KKT2wv.png"
+    },
+    "hog-rider-puppet": {
+      "0": "HiTL6pMUNLyuyumK2obB.png"
     },
     "ice-block-spell": {
       "0": "nX4SyQChjCW7FZPKyhWN.png"
@@ -683,6 +700,10 @@
       "3": "2rNZjNQ9Dv18nuWNEtWW.png",
       "4": "UkKjQbYgEv4YxpsiWRHk.png"
     },
+    "multi-gear-tower": {
+      "3": "Jeppv4JZxPnQ2Dn6XZNh.png",
+      "4": "mbb4sJWsjvWZoytAwPBz.png"
+    },
     "overgrowth-spell": {
       "0": "RNeC8jmyd4ppbjfG1ont.png"
     },
@@ -769,7 +790,7 @@
       "5": "7r1mTsMoGbHRJ6Jz89vy.png"
     },
     "royal-champion": {
-      "0": "HFfaXVxR4HxHbbHSdMyT.png"
+      "0": "UkwPSLhp7wkAbrVQapjH.png"
     },
     "royal-gem": {
       "0": "F8KLJGvNMY82qcKvjuox.png"
@@ -818,6 +839,11 @@
       "7": "x2DWXibzJiuTP5PJawBy.png",
       "9": "kEtYPJxz5JYheHFcBNfN.png",
       "10": "bQyhR2PTHdop6YNgNzLB.png"
+    },
+    "spell-tower": {
+      "1": "GbYNXdPVjWyZg6tdKA8V.png",
+      "2": "cvKwAR1CDYJjr7yWNW7k.png",
+      "3": "kF1SvX5dLutwUU92dAu9.png"
     },
     "spiky-ball": {
       "0": "prwWtENX2mXKJqpQ59nx.png"
