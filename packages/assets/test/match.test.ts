@@ -25,6 +25,7 @@ const items = artItems([
   { key: "hog-rider-puppet", name: "Hog Rider Puppet", kind: "equipment", village: "home" },
   { key: "heroic-torch", name: "Heroic Torch", kind: "equipment", village: "home" },
   { key: "noble-iron", name: "Noble Iron", kind: "equipment", village: "home" },
+  { key: "sour-elixir-cauldron", name: "Sour Elixir Cauldron", kind: "building", village: "home" },
   { key: "cannon-bb", name: "Cannon", kind: "building", village: "builderBase" },
 ]);
 
@@ -87,6 +88,7 @@ describe("matchTitle", () => {
     expect(match("Hero_Equipment_RC_Hog_Rider_Doll")).toEqual(["hog-rider-puppet@0"]);
     expect(match("HeroGear_GW_Olympic_Torch_hh0000")).toEqual(["heroic-torch@0"]);
     expect(match("Hero_Equipment_MP_PowerPump")).toEqual(["noble-iron@0"]);
+    expect(match("Decoration_HV_Sour_Elixir_Cauldron")).toEqual(["sour-elixir-cauldron@0"]);
     expect(match("Icon_HV_Spell_Heal")).toEqual(["healing-spell@0"]);
     expect(match("Icon_CC_Spell_Heal")).toEqual([]);
     expect(match("Healer_lvl_11")).toEqual(["healer@11"]);
