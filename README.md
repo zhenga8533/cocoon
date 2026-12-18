@@ -3,6 +3,8 @@
 An unofficial Clash of Clans companion for growing a village from rushed to maxed: upgrade and
 research planning, builder scheduling, calculators and, later, base layout tools.
 
+**Live site: [cocoon.volc.workers.dev](https://cocoon.volc.workers.dev)**
+
 > **Unofficial fan project.** This material is unofficial and is not endorsed by Supercell. For more
 > information see [Supercell's Fan Content Policy](https://supercell.com/en/fan-content-policy/).
 > Clash of Clans names, art and game data belong to Supercell and are not covered by this
@@ -64,8 +66,9 @@ cp apps/cocoon/.dev.vars.example apps/cocoon/.dev.vars   # and fill in COC_API_T
 
 ## Deployment
 
-CI deploys `main` to Cloudflare once it's enabled. Everything is set in the GitHub repository
-(Settings → Secrets and variables → Actions):
+CI deploys `main` to [cocoon.volc.workers.dev](https://cocoon.volc.workers.dev) on Cloudflare
+once it's enabled. Everything is set in the GitHub repository (Settings → Secrets and variables →
+Actions):
 
 1. Add the repository secrets `CLOUDFLARE_API_TOKEN` (a Cloudflare token from the "Edit Cloudflare
    Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
