@@ -9,13 +9,16 @@
   },
   "scripts": {
     "fankit:sync": "node fankit/sync.ts",
+    "icons:extract": "node pipeline/icons.ts",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json && tsc -p fankit && tsc -p test"
+    "typecheck": "tsc -p tsconfig.json && tsc -p fankit && tsc -p pipeline && tsc -p test"
   },
   "dependencies": {
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cocoon/game-data": "workspace:*"
+    "@cocoon/game-data": "workspace:*",
+    "flatbuffers": "25.9.23",
+    "sharp": "0.35.6"
   }
 }

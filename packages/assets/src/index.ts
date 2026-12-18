@@ -1,7 +1,19 @@
 import { z } from "zod";
 
 /**
- * Where Supercell's Fan Kit serves its images. The app links to them there; no art is copied into
+ * Where the app serves icons drawn from the game's own files. `pnpm icons:extract` writes them into
+ * the app's public folder at build time; they are never committed (see README.md).
+ */
+export const GAME_ART_BASE = "/game/";
+
+/** An extracted icon, by content hash: `icons/<key>.<hash>.webp`. */
+export const GAME_ICON_FILE = /^icons\/[a-z0-9]+(-[a-z0-9]+)*\.[0-9a-f]{12}\.webp$/;
+
+/** Pixel size of the longer side of every extracted icon. */
+export const GAME_ICON_SIZE = 128;
+
+/**
+ * Supercell's Fan Kit, where the app links images the game files don't give yet. The app links to them there; no art is copied into
  * this repository or re-hosted (see README.md).
  */
 export const FANKIT_CDN = "https://media.ffycdn.net/eu/supercell/";
@@ -26,6 +38,27 @@ export const ArtMap = z.object({
   ),
 });
 export type ArtMap = z.infer<typeof ArtMap>;
+
+/** `/game/icons.json`: the extracted icon of each item, and the game version it came from. */
+export const GameArtManifest = z.object({
+  version: z.literal(1),
+  fingerprint: z.string().regex(/^[0-9a-f]{40}$/),
+  icons: z.record(z.string().regex(ART_KEY), z.string().regex(GAME_ICON_FILE)),
+});
+export type GameArtManifest = z.infer<typeof GameArtManifest>;
+
+/** Everything the app knows about art; either source may be missing. */
+export interface Art {
+  game: GameArtManifest | null;
+  fankit: ArtMap | null;
+}
+
+/** The icon to show for an item: the game's own icon when there is one, else Fan Kit art. */
+export function artUrl(art: Art, key: string, level = 1, px = 48): string | null {
+  const file = art.game?.icons[key];
+  if (file) return `${GAME_ART_BASE}${file}`;
+  return art.fankit ? iconUrl(art.fankit, key, level, px) : null;
+}
 
 /** The art key for a resource, e.g. `darkElixir` → `resource-dark-elixir`. */
 export function resourceArtKey(resource: string): string {

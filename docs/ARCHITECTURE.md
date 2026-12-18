@@ -32,7 +32,7 @@ edge by normalised tag to stay well inside the API's rate limits.
 | `@cocoon/core`      | zod              | Tags, durations, builder scheduler, village export parser |
 | `@cocoon/coc-api`   | core, zod        | Typed official-API client; validates responses            |
 | `@cocoon/game-data` | zod              | Static data schemas; generated bundles later              |
-| `@cocoon/assets`    | zod              | Fan Kit art map, its weekly sync and icon lookup          |
+| `@cocoon/assets`    | zod              | Icon extraction from game files, Fan Kit map, icon lookup |
 | `cocoon` (app)      | all of the above | Worker + SPA                                              |
 
 Packages export TypeScript source directly (`"exports": "./src/index.ts"`); Vite and Wrangler
@@ -67,10 +67,11 @@ bundle them, so there is no per-package build step.
 - **Layout.** From the `lg` breakpoint the village page puts the plan settings in a sticky
   sidebar; below it they fold into a disclosure. The plan's sections are tabs, and the open one
   is in the URL (`?view=timeline`), so it survives reloads and can be linked.
-- **Game art.** `<GameIcon>` shows an icon from Supercell's Fan Kit, or a placeholder while
-  there's no art. Images load straight from the Fan Kit's CDN (allowed in the CSP's `img-src`);
-  only a map of item and level to file name is committed, kept current by a weekly workflow (see
-  `packages/assets/README.md`).
+- **Game art.** `<GameIcon>` shows an item's icon, or a placeholder while there's no art. Icons
+  of troops, spells, heroes, pets and equipment are drawn from the game's own files at build time
+  (`pnpm icons:extract`, cached in CI) and served by the app from `/game/`; others link to
+  Supercell's Fan Kit CDN (allowed in the CSP's `img-src`). No art is committed: only the game
+  data's icon names and a Fan Kit map (see `packages/assets/README.md`).
 - **Code splitting.** The village and player pages load on first visit; the game data bundle loads
   when a page first needs it.
 - **Tests.** `test/` holds Worker tests (Workers runtime). `src/client/**/*.test.tsx` run in real

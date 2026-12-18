@@ -30,6 +30,15 @@ jobs:
       # The app's component tests run in Chromium, at the version the pinned Playwright expects.
       - run: pnpm --filter cocoon exec playwright install --with-deps chromium
       - run: pnpm test
+      # Icons are drawn from the game files at build time and never committed. They only change
+      # with the game data or the extractor, so they are cached on those.
+      - uses: actions/cache@v5
+        id: icons
+        with:
+          path: apps/cocoon/public/game
+          key: game-icons-${{ hashFiles('packages/game-data/data/game-data.json', 'packages/assets/pipeline/**', 'packages/assets/src/**', 'pnpm-lock.yaml') }}
+      - if: steps.icons.outputs.cache-hit != 'true'
+        run: pnpm icons:extract
       - run: pnpm build
 
   # Runs when the repository variable DEPLOY_ENABLED is true; secrets are listed in the README.
@@ -49,6 +58,15 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Icons are drawn from the game files at build time and never committed. They only change
+      # with the game data or the extractor, so they are cached on those.
+      - uses: actions/cache@v5
+        id: icons
+        with:
+          path: apps/cocoon/public/game
+          key: game-icons-${{ hashFiles('packages/game-data/data/game-data.json', 'packages/assets/pipeline/**', 'packages/assets/src/**', 'pnpm-lock.yaml') }}
+      - if: steps.icons.outputs.cache-hit != 'true'
+        run: pnpm icons:extract
       # Worker secrets go up with the new version. jq builds the JSON so no value passes
       # through the shell; an unset secret is left out, which keeps the Worker's current one.
       - name: Deploy

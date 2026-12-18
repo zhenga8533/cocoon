@@ -3,8 +3,8 @@ import { useIconUrl } from "../art";
 import { cn } from "../ui/cn";
 
 /**
- * A game icon from Supercell's Fan Kit, or `fallback` while there's no art for it (the map hasn't
- * loaded, the item has no art, or the image failed to load). Decorative by default: pass `alt` when
+ * A game icon (drawn from the game files, or else from Supercell's Fan Kit), or `fallback` while
+ * there's no art for it (art hasn't loaded, the item has none, or the image failed to load). Decorative by default: pass `alt` when
  * the icon carries meaning that isn't written next to it.
  */
 export function GameIcon({
@@ -34,7 +34,7 @@ export function GameIcon({
       alt={alt}
       aria-hidden={alt ? undefined : true}
       loading="lazy"
-      // Page URLs hold player tags; the CDN doesn't need them.
+      // Page URLs hold player tags; the Fan Kit CDN doesn't need them.
       referrerPolicy="no-referrer"
       decoding="async"
       draggable={false}

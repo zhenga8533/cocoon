@@ -1,11 +1,23 @@
-import { type ArtMap, iconUrl } from "@cocoon/assets";
+import { type Art, type ArtMap, artUrl, GAME_ART_BASE, GameArtManifest } from "@cocoon/assets";
 import { useQuery } from "@tanstack/react-query";
 
 /**
- * Which Fan Kit image to show for each item (packages/assets/data/fankit.json), or null if it
- * couldn't be loaded; icons then show their placeholders. It's a separate chunk, loaded once.
+ * The icons drawn from the game files at build time (`/game/icons.json`), or null when the build
+ * has none (local development without `pnpm icons:extract`).
  */
-export async function loadArt(): Promise<ArtMap | null> {
+async function loadGameArt(): Promise<GameArtManifest | null> {
+  try {
+    const response = await fetch(`${GAME_ART_BASE}icons.json`);
+    if (!response.ok) return null;
+    const parsed = GameArtManifest.safeParse(await response.json());
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Fan Kit art for items the game files don't cover yet (packages/assets/data/fankit.json). */
+async function loadFankit(): Promise<ArtMap | null> {
   try {
     return (await import("@cocoon/assets/data/fankit.json")).default as ArtMap;
   } catch {
@@ -13,7 +25,13 @@ export async function loadArt(): Promise<ArtMap | null> {
   }
 }
 
-/** The art map, once loaded. */
+/** Both art sources, loaded once. Either may be null; icons then fall back. */
+export async function loadArt(): Promise<Art> {
+  const [game, fankit] = await Promise.all([loadGameArt(), loadFankit()]);
+  return { game, fankit };
+}
+
+/** The art sources, once loaded. */
 export function useArt() {
   return useQuery({
     queryKey: ["art"],
@@ -24,8 +42,8 @@ export function useArt() {
   }).data;
 }
 
-/** The URL of an item's icon at a level, sized for `px` CSS pixels, once the map has loaded. */
+/** The URL of an item's icon at a level, sized for `px` CSS pixels, once art has loaded. */
 export function useIconUrl(artKey: string, level?: number, px?: number): string | null {
   const art = useArt();
-  return art ? iconUrl(art, artKey, level, px) : null;
+  return art ? artUrl(art, artKey, level, px) : null;
 }

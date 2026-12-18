@@ -44,6 +44,9 @@ the content version; files are served at `game-assets.clashofclans.com/<sha>/<pa
   For research it is derived from the Laboratory, Star Laboratory, Blacksmith or Pet House level
   the row requires, and never goes down from one level to the next.
 - **`countByHall`** comes from `townhall_levels.csv`; a blank cell repeats the level below.
+- **`icon`** (troops, spells, heroes, pets, equipment) names the item's icon in the game files:
+  `{ file: "sc/ui.sc", name: "icon_unit_barbarian" }`, from `IconSWF` and `IconExportName`.
+  `@cocoon/assets` draws the icons from it at build time.
 - **`boosts`** (potion strength and length) come from the `BOOSTER_*` rows of `globals.csv`.
 
 Skipped for now: super and seasonal troops, guardians, supercharges, Town Hall weapons, clan

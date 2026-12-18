@@ -1,4 +1,5 @@
 import {
+  ArtRef,
   type Boosts,
   type Cost,
   GameDataBundle,
@@ -150,6 +151,15 @@ export function buildBundle(input: BundleInput): BundleResult {
   // Hall levels above the last real one are sentinels (e.g. 1000) for "not reached by upgrading".
   const maxHall = tables.townHallLevels.entries.length;
 
+  /** An entry's icon, from the `IconSWF` and `IconExportName` columns of research files. */
+  const iconOf = (entry: CsvEntry): ArtRef | undefined | null => {
+    const file = text(entryValue(entry, "IconSWF"));
+    const name = text(entryValue(entry, "IconExportName"));
+    if (!file || !name) return undefined;
+    const ref = ArtRef.safeParse({ file, name });
+    return ref.success ? ref.data : null;
+  };
+
   const push = (
     entry: CsvEntry,
     base: number,
@@ -159,6 +169,8 @@ export function buildBundle(input: BundleInput): BundleResult {
     extra: Partial<Pick<Upgradable, "size" | "countByHall">> = {},
   ) => {
     const { tid, name } = nameOf(entry);
+    const icon = iconOf(entry);
+    if (icon === null) warnings.push(`${kind} ${entry.name}: unreadable icon reference, skipped`);
     const firstUnreachable = allLevels.findIndex((level) => level.hallLevel > maxHall);
     const levels = firstUnreachable === -1 ? allLevels : allLevels.slice(0, firstUnreachable);
     if (firstUnreachable !== -1) {
@@ -177,6 +189,7 @@ export function buildBundle(input: BundleInput): BundleResult {
       kind,
       village,
       ...extra,
+      ...(icon ? { icon } : {}),
       levels,
     });
   };

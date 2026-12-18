@@ -5,6 +5,7 @@
  * these schemas (see README.md). This entry point is browser-safe; the pipeline is Node-only.
  */
 export {
+  ArtRef,
   Boost,
   Boosts,
   Cost,

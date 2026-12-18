@@ -41,6 +41,15 @@ export const UpgradeLevel = z.object({
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
 
+/** Where the game keeps a piece of art: a movie clip exported from one of its `.sc` files. */
+export const ArtRef = z.object({
+  /** Path on the game's asset CDN, e.g. `sc/ui.sc`. */
+  file: z.string().regex(/^sc\/[A-Za-z0-9_]+\.sc$/),
+  /** Export name in that file, e.g. `icon_unit_barbarian`. */
+  name: z.string().regex(/^[A-Za-z0-9_]+$/),
+});
+export type ArtRef = z.infer<typeof ArtRef>;
+
 export const Upgradable = z.object({
   /** Global id, matching the `data` field of the in-game village export. */
   id: z.number().int().nonnegative(),
@@ -55,6 +64,8 @@ export const Upgradable = z.object({
   size: z.number().int().positive().optional(),
   /** Maximum number allowed at each hall level; index 0 is hall level 1. */
   countByHall: z.number().int().nonnegative().array().optional(),
+  /** The item's icon in the game files (troops, spells, heroes, pets and equipment). */
+  icon: ArtRef.optional(),
   levels: UpgradeLevel.array().min(1),
 });
 export type Upgradable = z.infer<typeof Upgradable>;

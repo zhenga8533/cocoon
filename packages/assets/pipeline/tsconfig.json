@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true,
+    // The texture decoder and rasteriser index typed arrays in tight loops, always in bounds.
+    "noUncheckedIndexedAccess": false
+  },
+  "include": [".", "../src"]
+}
