@@ -1,5 +1,13 @@
 import type { GameDataBundle, Resource, Upgradable, UpgradeLevel } from "@cocoon/game-data";
-import { type Schedule, scheduleUpgrades } from "./scheduler";
+import {
+  POOLS,
+  type Pool,
+  type Schedule,
+  type ScheduleOptions,
+  type Speedup,
+  scheduleUpgrades,
+  type UpgradeTask,
+} from "./scheduler";
 import type { VillageExport, VillageExportItem } from "./villageExport";
 
 /** How the planner groups items; each group is worked on by one kind of worker. */
@@ -19,11 +27,20 @@ export const CATEGORIES: readonly Category[] = [
 /** Categories whose upgrades occupy a builder. Walls are instant, so they never do. */
 export const BUILDER_CATEGORIES: readonly Category[] = ["buildings", "traps", "heroes"];
 
+/** Categories left out of the rush score: walls and equipment don't make a base rushed. */
+const RUSH_EXCLUDED: ReadonlySet<Category> = new Set(["walls", "equipment"]);
+
+/**
+ * When to start each Town Hall upgrade. `max` waits until every builder upgrade the current Town
+ * Hall allows is done; `rush` starts it on the first free builder.
+ */
+export type Strategy = "max" | "rush";
+
 export type ResourceTotals = Partial<Record<Resource, number>>;
 
 export interface Totals {
   cost: ResourceTotals;
-  /** Sum of every remaining upgrade's time: worker-time, not calendar time. */
+  /** Sum of every remaining upgrade's time, after time reductions: worker-time, not calendar. */
   durationSeconds: number;
   /** Remaining level-ups, counting each copy of an item. */
   upgrades: number;
@@ -32,33 +49,77 @@ export interface Totals {
   total: number;
 }
 
+export interface ItemCopies {
+  level: number;
+  count: number;
+  /** Seconds left on the upgrade to `level + 1`, which is paid for. */
+  inProgressSeconds?: number;
+  /** The Town Hall that allows these copies (or unlocks the item), when above the current one. */
+  townHall?: number;
+}
+
 export interface ItemPlan {
   item: Upgradable;
   category: Category;
-  /** Highest level allowed at the village's Town Hall. */
+  /** Highest level allowed at the target Town Hall. */
   maxLevel: number;
-  /** Copies the village has or may build at its Town Hall; 0-level copies are not built yet. */
-  copies: Array<{ level: number; count: number; inProgressSeconds?: number }>;
+  /** Copies the village has or may build by the target Town Hall; level 0 is not built yet. */
+  copies: ItemCopies[];
   remaining: Totals;
 }
 
-export interface PlannedTask {
-  id: string;
-  durationSeconds: number;
+export interface PlannedTask extends UpgradeTask {
   key: string;
   name: string;
   category: Category;
-  fromLevel: number;
-  toLevel: number;
+  /** One copy of an item; its levels share this so they can be drawn as one run. */
+  copy: string;
+  /** The level this task reaches. */
+  level: number;
+  /** The Town Hall this upgrade needs. */
+  townHall: number;
+}
+
+export interface TownHallStep {
+  level: number;
+  /** Absent when the upgrade can't be scheduled, e.g. it is never affordable. */
+  startSeconds?: number;
+  endSeconds?: number;
+}
+
+export interface RushCheck {
+  /** The Town Hall the village is measured against: the one below its own. */
+  townHallLevel: number;
+  categories: Record<Category, { done: number; total: number }>;
+  /** Share of that Town Hall's max still missing, from 0 to 1, walls and equipment left out. */
+  rushed: number;
+  /** Items with copies below that Town Hall's max. */
+  items: Array<{
+    item: Upgradable;
+    category: Category;
+    maxLevel: number;
+    lowestLevel: number;
+    copiesBelow: number;
+  }>;
 }
 
 export interface Plan {
   townHallLevel: number;
+  targetTownHall: number;
+  /** Lowest target: the current Town Hall, or the next one when its upgrade is underway. */
+  minTargetTownHall: number;
+  /** Highest Town Hall in the game data. */
+  maxTownHall: number;
+  strategy: Strategy;
   items: ItemPlan[];
   categories: Record<Category, Totals>;
-  builders: { count: number; schedule: Schedule<PlannedTask> };
-  lab: Schedule<PlannedTask>;
-  petHouse: Schedule<PlannedTask>;
+  builders: number;
+  schedule: Schedule<PlannedTask>;
+  /** Town Hall upgrades in the schedule, lowest first. */
+  townHalls: TownHallStep[];
+  rush: RushCheck | null;
+  /** Whether the game data knows potion strengths; without them, potions are ignored. */
+  potionsKnown: boolean;
   /** Export ids missing from the game data, e.g. items newer than the bundle. */
   unknownIds: number[];
 }
@@ -66,6 +127,15 @@ export interface Plan {
 export interface PlanOptions {
   /** Number of builders; defaults to the village's Builder's Huts plus B.O.B's Hut. */
   builders?: number;
+  /** Plan up to this Town Hall; defaults to the current one. */
+  targetTownHall?: number;
+  strategy?: Strategy;
+  /** Share of upgrade time taken off new upgrades, e.g. 0.2 for a Gold Pass 20% boost. */
+  timeReduction?: Partial<Record<Pool, number>>;
+  /** Potions to drink one after another from now, per pool. */
+  potions?: Partial<Record<Pool, number>>;
+  /** Resources to budget: in storage now, and earned per day. Others are treated as free. */
+  budget?: Partial<Record<Resource, { stored: number; perDay: number }>>;
 }
 
 export class PlanError extends Error {
@@ -79,6 +149,9 @@ const TOWN_HALL = "town-hall";
 const WALL = "wall";
 const BUILDERS_HUT = "builders-hut";
 const BOBS_HUT = "bobs-hut";
+const DAY = 86_400;
+/** Town Hall upgrades go first whenever they can start. */
+const TOWN_HALL_PRIORITY = Number.MAX_SAFE_INTEGER;
 
 const EXPORT_LISTS = [
   "buildings",
@@ -109,6 +182,14 @@ function categoryOf(item: Upgradable): Category {
   }
 }
 
+const poolOf = (category: Category): Pool =>
+  category === "research" ? "lab" : category === "pets" ? "petHouse" : "builder";
+
+/** Walls and equipment upgrade instantly, so they never occupy a worker. */
+const isScheduled = (category: Category) => category !== "walls" && category !== "equipment";
+
+const isPlaced = (item: Upgradable) => item.kind === "building" || item.kind === "trap";
+
 const emptyTotals = (): Totals => ({
   cost: {},
   durationSeconds: 0,
@@ -137,6 +218,8 @@ function mergeTotals(into: Totals, from: Totals) {
 const weight = (level: UpgradeLevel) =>
   level.durationSeconds || level.cost.reduce((sum, c) => sum + c.amount, 0);
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
 /** The highest level whose hall requirement the Town Hall meets, or 0. */
 export function maxLevelAt(item: Upgradable, townHallLevel: number): number {
   let max = 0;
@@ -144,15 +227,23 @@ export function maxLevelAt(item: Upgradable, townHallLevel: number): number {
   return max;
 }
 
+/** Copies of a placed item allowed at a Town Hall. */
+const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
+  item.countByHall?.[townHallLevel - 1] ?? fallback;
+
 /**
- * Everything left to do in a village at its current Town Hall: what to upgrade, what it costs,
- * how far along each category is, and a builder, lab and pet house schedule.
+ * Everything left to do in a village up to a target Town Hall: what to upgrade, what it costs,
+ * how far along each category is, how rushed the village is, and one schedule for the builders,
+ * Laboratory and Pet House together.
  *
  * Assumptions, until checked against more real exports:
  * - `lvl` is the level an item has now; with a `timer`, the upgrade to `lvl + 1` is underway
  *   (already paid) and finishes in `timer` seconds.
- * - Troops, spells, heroes, pets and equipment the export doesn't list aren't unlocked yet.
- * - Planning stops at the current Town Hall: the Town Hall's own upgrade is the next step after.
+ * - Troops, spells, heroes, pets and equipment the export doesn't list aren't unlocked yet. Ones
+ *   that a higher Town Hall unlocks are planned from that Town Hall, at level 1.
+ * - Each upgrade waits only for the Town Hall it needs, not for the Laboratory, Pet House or other
+ *   building level behind it. The builder count stays the same at every Town Hall.
+ * - Potions are drunk from now, when every worker is busy. Storage caps are ignored.
  */
 export function planVillage(
   bundle: GameDataBundle,
@@ -170,88 +261,137 @@ export function planVillage(
     }
   }
 
+  const homeItem = (key: string) => bundle.items.find((i) => i.key === key && i.village === "home");
   const ownedOf = (key: string) => {
-    const item = bundle.items.find((i) => i.key === key && i.village === "home");
+    const item = homeItem(key);
     return (item && owned.get(item.id)) ?? [];
   };
-  const townHallLevel = Math.max(0, ...ownedOf(TOWN_HALL).map((e) => e.lvl ?? 0));
-  if (townHallLevel < 1) throw new PlanError("The export has no Town Hall.");
+
+  const townHallItem = homeItem(TOWN_HALL);
+  const townHallEntry = ownedOf(TOWN_HALL).toSorted((a, b) => (b.lvl ?? 0) - (a.lvl ?? 0))[0];
+  const townHallLevel = townHallEntry?.lvl ?? 0;
+  if (!townHallItem || townHallLevel < 1) throw new PlanError("The export has no Town Hall.");
+  const maxTownHall = Math.max(...townHallItem.levels.map((l) => l.level));
+  // A Town Hall upgrade underway is paid for, so the plan reaches at least the next one.
+  const townHallUpgrading = Boolean(townHallEntry?.timer) && townHallLevel < maxTownHall;
+  const minTarget = townHallLevel + (townHallUpgrading ? 1 : 0);
+  const targetTownHall = clamp(
+    Math.floor(options.targetTownHall ?? minTarget),
+    minTarget,
+    Math.max(minTarget, maxTownHall),
+  );
+  const strategy = options.strategy ?? "max";
+
+  const reduction = (pool: Pool) => clamp(options.timeReduction?.[pool] ?? 0, 0, 0.9);
+  const workTime = (level: UpgradeLevel, pool: Pool) =>
+    Math.round(level.durationSeconds * (1 - reduction(pool)));
+  const townHallTaskId = (level: number) => `${TOWN_HALL}:${level}`;
 
   const categories = Object.fromEntries(CATEGORIES.map((c) => [c, emptyTotals()])) as Record<
     Category,
     Totals
   >;
   const items: ItemPlan[] = [];
-  const tasks: Record<"builder" | "lab" | "petHouse", PlannedTask[]> = {
-    builder: [],
-    lab: [],
-    petHouse: [],
-  };
-  const busy: Record<"builder" | "lab" | "petHouse", number[]> = {
-    builder: [],
-    lab: [],
-    petHouse: [],
-  };
-  const workerOf = (category: Category) =>
-    category === "research" ? "lab" : category === "pets" ? "petHouse" : "builder";
+  const tasks: PlannedTask[] = [];
+  /** Builder tasks by the Town Hall they need, for the `max` strategy. */
+  const builderTasksByHall = new Map<number, string[]>();
 
   for (const item of bundle.items) {
-    if (item.village !== "home" || item.key === TOWN_HALL) continue;
-    const entries = owned.get(item.id) ?? [];
-    const placed = item.kind === "building" || item.kind === "trap";
-    // Research-style items only count once unlocked, which the export shows by listing them.
-    if (!placed && entries.length === 0) continue;
+    if (item.village !== "home") continue;
+    const isTownHall = item.key === TOWN_HALL;
+    if (isTownHall && targetTownHall === townHallLevel) continue;
 
-    const maxLevel = maxLevelAt(item, townHallLevel);
-    const copies: ItemPlan["copies"] = entries.map((e) => ({
+    const entries = isTownHall && townHallEntry ? [townHallEntry] : (owned.get(item.id) ?? []);
+    const maxLevel = isTownHall ? targetTownHall : maxLevelAt(item, targetTownHall);
+    const copies: ItemCopies[] = entries.map((e) => ({
       level: e.lvl ?? 0,
-      count: e.cnt ?? 1,
+      count: isTownHall ? 1 : (e.cnt ?? 1),
       ...(e.timer ? { inProgressSeconds: e.timer } : {}),
     }));
-    if (placed) {
-      const have = copies.reduce((sum, c) => sum + c.count, 0);
-      const allowed = item.countByHall?.[townHallLevel - 1] ?? have;
-      if (allowed > have && maxLevel > 0) copies.push({ level: 0, count: allowed - have });
+
+    if (isPlaced(item) && !isTownHall) {
+      // New copies, each from the Town Hall that allows it.
+      let have = copies.reduce((sum, c) => sum + c.count, 0);
+      for (let hall = townHallLevel; hall <= targetTownHall; hall++) {
+        const allowed = countAt(item, hall, have);
+        if (allowed > have && maxLevelAt(item, hall) > 0) {
+          copies.push({
+            level: 0,
+            count: allowed - have,
+            ...(hall > townHallLevel ? { townHall: hall } : {}),
+          });
+          have = allowed;
+        }
+      }
+    } else if (!isPlaced(item) && entries.length === 0) {
+      // Not unlocked: plan it only if a higher Town Hall in range unlocks it.
+      const unlock = item.levels[0]?.hallLevel ?? Number.POSITIVE_INFINITY;
+      if (unlock > townHallLevel && unlock <= targetTownHall) {
+        copies.push({ level: 1, count: 1, townHall: unlock });
+      }
     }
     if (copies.length === 0 || (maxLevel === 0 && copies.every((c) => c.level === 0))) continue;
 
     const category = categoryOf(item);
+    const pool = poolOf(category);
     const remaining = emptyTotals();
     copies.forEach((copy, index) => {
       // An upgrade underway is paid for: plan from the level it is heading to.
       const from = copy.inProgressSeconds ? copy.level + 1 : copy.level;
       const levels = item.levels.filter((l) => l.level <= maxLevel);
-      let chainSeconds = 0;
+      const todo = levels.filter((l) => l.level > from);
       for (const level of levels) {
         remaining.total += weight(level) * copy.count;
-        if (level.level <= from) {
-          remaining.done += weight(level) * copy.count;
-          continue;
-        }
+        if (level.level <= from) remaining.done += weight(level) * copy.count;
+      }
+      for (const level of todo) {
         addCost(remaining.cost, level, copy.count);
-        remaining.durationSeconds += level.durationSeconds * copy.count;
+        remaining.durationSeconds += workTime(level, pool) * copy.count;
         remaining.upgrades += copy.count;
-        chainSeconds += level.durationSeconds;
       }
+      if (!isScheduled(category)) return;
 
-      const worker = workerOf(category);
-      if (copy.inProgressSeconds && worker !== "builder") {
-        busy[worker].push(copy.inProgressSeconds);
-      } else if (copy.inProgressSeconds) {
-        busy.builder.push(...Array(copy.count).fill(copy.inProgressSeconds));
-      }
-      // Each copy's levels must be done in order, so one copy's chain is one task.
-      if (chainSeconds > 0 && category !== "walls" && category !== "equipment") {
-        for (let n = 0; n < copy.count; n++) {
-          tasks[worker].push({
-            id: `${item.key}:${index}:${n}`,
-            durationSeconds: chainSeconds,
-            key: item.key,
-            name: item.name,
-            category,
-            fromLevel: from,
-            toLevel: maxLevel,
+      for (let n = 0; n < copy.count; n++) {
+        const copyId = isTownHall ? TOWN_HALL : `${item.key}:${index}:${n}`;
+        const idOf = (level: number) => (isTownHall ? townHallTaskId(level) : `${copyId}:${level}`);
+        const base = { key: item.key, name: item.name, category, copy: copyId, pool };
+
+        if (copy.inProgressSeconds) {
+          tasks.push({
+            ...base,
+            id: idOf(copy.level + 1),
+            durationSeconds: copy.inProgressSeconds,
+            priority: 0,
+            inProgress: true,
+            level: copy.level + 1,
+            townHall: townHallLevel,
           });
+        }
+        // Longest remaining chain first: the work left from each level to the copy's max.
+        let tail = todo.reduce((sum, level) => sum + workTime(level, pool), 0);
+        let previous = copy.inProgressSeconds ? idOf(copy.level + 1) : undefined;
+        for (const level of todo) {
+          const townHall = Math.max(level.hallLevel, copy.townHall ?? 0, townHallLevel);
+          const after = [
+            ...(previous ? [previous] : []),
+            ...(!isTownHall && townHall > townHallLevel ? [townHallTaskId(townHall)] : []),
+          ];
+          const id = idOf(level.level);
+          tasks.push({
+            ...base,
+            id,
+            durationSeconds: workTime(level, pool),
+            priority: isTownHall ? TOWN_HALL_PRIORITY : tail,
+            after,
+            cost: level.cost,
+            level: level.level,
+            townHall: isTownHall ? level.level - 1 : townHall,
+          });
+          if (pool === "builder" && !isTownHall) {
+            builderTasksByHall.set(townHall, [...(builderTasksByHall.get(townHall) ?? []), id]);
+          }
+          tail -= workTime(level, pool);
+          previous = id;
         }
       }
     });
@@ -260,28 +400,150 @@ export function planVillage(
     items.push({ item, category, maxLevel, copies, remaining });
   }
 
-  const builderCount =
+  if (strategy === "max") {
+    // Each Town Hall upgrade waits for every builder upgrade the Town Hall before it allows.
+    for (const task of tasks) {
+      if (task.key !== TOWN_HALL || task.inProgress) continue;
+      task.after = [...(task.after ?? []), ...(builderTasksByHall.get(task.level - 1) ?? [])];
+    }
+  }
+
+  const builders =
     options.builders ??
     Math.max(
       1,
       ownedOf(BUILDERS_HUT).reduce((sum, e) => sum + (e.cnt ?? 1), 0) +
         (ownedOf(BOBS_HUT).length > 0 ? 1 : 0),
     );
-  const schedule = (worker: keyof typeof tasks, workers: number) =>
-    scheduleUpgrades(tasks[worker], {
-      builders: workers,
-      busyUntilSeconds: [...busy[worker]].sort((a, b) => b - a).slice(0, workers),
-    });
+
+  const boosts = bundle.boosts;
+  const boostOf = {
+    builder: boosts?.builders,
+    lab: boosts?.laboratory,
+    petHouse: boosts?.petHouse,
+  };
+  const speedups: Partial<Record<Pool, Speedup[]>> = {};
+  for (const pool of POOLS) {
+    const boost = boostOf[pool];
+    const count = Math.max(0, Math.floor(options.potions?.[pool] ?? 0));
+    if (!boost || count === 0) continue;
+    speedups[pool] = Array.from({ length: count }, (_, i) => ({
+      startSeconds: i * boost.durationSeconds,
+      durationSeconds: boost.durationSeconds,
+      factor: boost.factor,
+    }));
+  }
+
+  const budget: ScheduleOptions["budget"] = {};
+  for (const [resource, account] of Object.entries(options.budget ?? {}) as [
+    Resource,
+    { stored: number; perDay: number },
+  ][]) {
+    budget[resource] = {
+      stored: Math.max(0, account.stored),
+      perSecond: Math.max(0, account.perDay) / DAY,
+    };
+  }
+
+  const schedule = scheduleUpgrades(tasks, {
+    workers: { builder: builders, lab: 1, petHouse: 1 },
+    speedups,
+    budget,
+  });
+
+  const scheduledTownHalls = new Map(
+    schedule.pools.builder.workers
+      .flatMap((w) => w.upgrades)
+      .filter((u) => u.key === TOWN_HALL)
+      .map((u) => [u.level, u]),
+  );
+  const townHalls: TownHallStep[] = [];
+  for (let level = townHallLevel + 1; level <= targetTownHall; level++) {
+    const upgrade = scheduledTownHalls.get(level);
+    townHalls.push(
+      upgrade
+        ? { level, startSeconds: upgrade.startSeconds, endSeconds: upgrade.endSeconds }
+        : { level },
+    );
+  }
 
   return {
     townHallLevel,
+    targetTownHall,
+    minTargetTownHall: minTarget,
+    maxTownHall,
+    strategy,
     items,
     categories,
-    builders: { count: builderCount, schedule: schedule("builder", builderCount) },
-    lab: schedule("lab", 1),
-    petHouse: schedule("petHouse", 1),
+    builders,
+    schedule,
+    townHalls,
+    rush: rushCheck(bundle, owned, townHallLevel),
+    potionsKnown: Boolean(boosts),
     unknownIds: [...unknownIds].sort((a, b) => a - b),
   };
+}
+
+/**
+ * How far a village is from maxing the Town Hall below its own, the usual measure of a rushed
+ * base. Upgrades underway count as done; research items the export doesn't list are left out.
+ */
+function rushCheck(
+  bundle: GameDataBundle,
+  owned: ReadonlyMap<number, VillageExportItem[]>,
+  townHallLevel: number,
+): RushCheck | null {
+  const hall = townHallLevel - 1;
+  if (hall < 1) return null;
+  const categories = Object.fromEntries(
+    CATEGORIES.map((c) => [c, { done: 0, total: 0 }]),
+  ) as Record<Category, { done: number; total: number }>;
+  const items: RushCheck["items"] = [];
+
+  for (const item of bundle.items) {
+    // Builder's Huts are bought with gems, so missing ones don't make a base rushed.
+    if (item.village !== "home" || item.key === TOWN_HALL || item.key === BUILDERS_HUT) continue;
+    const entries = owned.get(item.id) ?? [];
+    if (!isPlaced(item) && entries.length === 0) continue;
+    const maxLevel = maxLevelAt(item, hall);
+    if (maxLevel === 0) continue;
+
+    // The highest copies count first; missing ones are level 0.
+    const levels = entries
+      .flatMap((e) => Array<number>(e.cnt ?? 1).fill((e.lvl ?? 0) + (e.timer ? 1 : 0)))
+      .sort((a, b) => b - a);
+    const needed = isPlaced(item) ? countAt(item, hall, levels.length) : 1;
+    const copies = Array.from({ length: needed }, (_, i) => levels[i] ?? 0);
+    if (copies.length === 0) continue;
+
+    const category = categoryOf(item);
+    const allowed = item.levels.filter((l) => l.level <= maxLevel);
+    for (const level of copies) {
+      for (const l of allowed) {
+        categories[category].total += weight(l);
+        if (l.level <= level) categories[category].done += weight(l);
+      }
+    }
+    const below = copies.filter((level) => level < maxLevel);
+    if (below.length > 0) {
+      items.push({
+        item,
+        category,
+        maxLevel,
+        lowestLevel: Math.min(...below),
+        copiesBelow: below.length,
+      });
+    }
+  }
+
+  let done = 0;
+  let total = 0;
+  for (const category of CATEGORIES) {
+    if (RUSH_EXCLUDED.has(category)) continue;
+    done += categories[category].done;
+    total += categories[category].total;
+  }
+  return { townHallLevel: hall, categories, rushed: total > 0 ? 1 - done / total : 0, items };
 }
 
 /** Totals across several categories. */

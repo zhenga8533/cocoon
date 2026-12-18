@@ -44,6 +44,7 @@ the content version; files are served at `game-assets.clashofclans.com/<sha>/<pa
   For research it is derived from the Laboratory, Star Laboratory, Blacksmith or Pet House level
   the row requires, and never goes down from one level to the next.
 - **`countByHall`** comes from `townhall_levels.csv`; a blank cell repeats the level below.
+- **`boosts`** (potion strength and length) come from the `BOOSTER_*` rows of `globals.csv`.
 
 Skipped for now: super and seasonal troops, guardians, supercharges, Town Hall weapons, clan
 capital, decorations and obstacles.

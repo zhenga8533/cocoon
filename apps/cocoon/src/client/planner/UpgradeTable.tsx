@@ -19,6 +19,13 @@ const copiesLeft = (plan: ItemPlan) => {
   return total === 1 ? "" : `${left} of ${total}`;
 };
 
+/** Why some copies start from nothing: not built yet, or not available until a later Town Hall. */
+const note = (plan: ItemPlan) => {
+  const later = plan.copies.map((c) => c.townHall).filter((t) => t !== undefined);
+  if (later.length > 0) return `from Town Hall ${Math.min(...later)}`;
+  return plan.copies.some((c) => c.level === 0) ? "not all built" : "";
+};
+
 const costText = (plan: ItemPlan) =>
   RESOURCE_ORDER.filter((r) => plan.remaining.cost[r])
     .map((r) => `${formatAmount(plan.remaining.cost[r] ?? 0)} ${RESOURCE_LABELS[r].toLowerCase()}`)
@@ -65,7 +72,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
       </div>
 
       {todo.length === 0 ? (
-        <p className="text-muted">Everything here is maxed for Town Hall {plan.townHallLevel}.</p>
+        <p className="text-muted">Everything here is maxed for Town Hall {plan.targetTownHall}.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -83,9 +90,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
                 <tr key={item.item.key} className="border-line border-b last:border-0">
                   <td className="py-2 pr-4">
                     {item.item.name}
-                    {item.copies.some((c) => c.level === 0) && (
-                      <span className="ml-2 text-muted text-xs">not all built</span>
-                    )}
+                    {note(item) && <span className="ml-2 text-muted text-xs">{note(item)}</span>}
                   </td>
                   {showCopies && <td className="py-2 pr-4 tabular-nums">{copiesLeft(item)}</td>}
                   <td className="py-2 pr-4 tabular-nums">{levelRange(item)}</td>
@@ -104,7 +109,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
       {maxed > 0 && (
         <p className="text-muted text-xs">
           {maxed} more {maxed === 1 ? "item is" : "items are"} already maxed for Town Hall{" "}
-          {plan.townHallLevel}.
+          {plan.targetTownHall}.
         </p>
       )}
     </Card>

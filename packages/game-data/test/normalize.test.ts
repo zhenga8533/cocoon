@@ -118,6 +118,28 @@ describe("buildBundle", () => {
     expect(warnings).toEqual([]);
   });
 
+  it("reads potion strengths from the globals", () => {
+    expect(bundle.boosts).toEqual({
+      builders: { factor: 10, durationSeconds: 3_600 },
+      laboratory: { factor: 24, durationSeconds: 3_600 },
+      petHouse: { factor: 24, durationSeconds: 3_600 },
+    });
+  });
+
+  it("fails loudly on a missing potion global", () => {
+    const globals = parseSupercellCsv(
+      "Name,NumberValue\nString,int\nBOOSTER_BUILDERS_SPEEDUP,10\n",
+    );
+    expect(() =>
+      buildBundle({
+        tables: { ...tables, globals },
+        texts,
+        fingerprint: "abc123",
+        extractedAt: "2026-12-17T00:00:00.000Z",
+      }),
+    ).toThrow(/globals: missing BOOSTER_BUILDERS_DURATION/);
+  });
+
   it("drops levels behind a sentinel hall requirement, with a warning", () => {
     const sentinel = {
       ...tables,

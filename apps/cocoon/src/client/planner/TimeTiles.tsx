@@ -21,24 +21,40 @@ export function Tile({
 
 const done = (seconds: number) => (seconds > 0 ? formatDuration(seconds) : "Done");
 
+function townHallDetail(plan: Plan) {
+  const last = plan.townHalls.at(-1);
+  if (!last) return `Planning to max this level`;
+  if (last.endSeconds === undefined) return `Town Hall ${last.level} can't be afforded yet`;
+  return `Town Hall ${last.level} reached in ${formatDuration(last.endSeconds)}`;
+}
+
 export function TimeTiles({ plan }: { plan: Plan }) {
   const builder = sumTotals(plan, BUILDER_CATEGORIES);
+  const { pools } = plan.schedule;
   return (
     <section aria-label="Time to max" className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      <Tile label="Town Hall" value={plan.townHallLevel} detail="Planning to max this level" />
+      <Tile
+        label="Town Hall"
+        value={
+          plan.targetTownHall > plan.townHallLevel
+            ? `${plan.townHallLevel} → ${plan.targetTownHall}`
+            : plan.townHallLevel
+        }
+        detail={townHallDetail(plan)}
+      />
       <Tile
         label="Builders finish in"
-        value={done(plan.builders.schedule.makespanSeconds)}
-        detail={`${plan.builders.count} builders · ${builder.upgrades.toLocaleString()} upgrades`}
+        value={done(pools.builder.makespanSeconds)}
+        detail={`${plan.builders} builders · ${builder.upgrades.toLocaleString()} upgrades`}
       />
       <Tile
         label="Laboratory finishes in"
-        value={done(plan.lab.makespanSeconds)}
+        value={done(pools.lab.makespanSeconds)}
         detail={`${plan.categories.research.upgrades.toLocaleString()} research levels`}
       />
       <Tile
         label="Pet House finishes in"
-        value={done(plan.petHouse.makespanSeconds)}
+        value={done(pools.petHouse.makespanSeconds)}
         detail={`${plan.categories.pets.upgrades.toLocaleString()} pet levels`}
       />
     </section>
