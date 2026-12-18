@@ -7,7 +7,7 @@ import {
   type WorkerSchedule,
 } from "@cocoon/core";
 import { type MouseEvent, useMemo, useRef, useState } from "react";
-import { Card } from "../components/Card";
+import { Card } from "../ui/Card";
 import { CATEGORY_COLORS, CATEGORY_LABELS } from "./categories";
 
 const DAY = 86_400;

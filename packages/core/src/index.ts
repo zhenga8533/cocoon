@@ -17,6 +17,7 @@ export {
   sumTotals,
   type Totals,
   type TownHallStep,
+  townHallLevelOf,
 } from "./planner";
 export { createSampleVillage } from "./sampleVillage";
 export {

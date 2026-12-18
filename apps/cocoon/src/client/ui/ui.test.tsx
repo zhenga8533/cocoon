@@ -1,0 +1,83 @@
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { Button } from "./Button";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { Field } from "./Field";
+import { NumberInput } from "./NumberInput";
+import { Select } from "./Select";
+
+function ControlledNumber({ min, max }: { min: number; max: number }) {
+  const [value, setValue] = useState(3);
+  return (
+    <Field label="Builders">
+      <NumberInput value={value} onValueChange={setValue} min={min} max={max} />
+    </Field>
+  );
+}
+
+describe("NumberInput", () => {
+  it("is labelled by its field and steps within its range", async () => {
+    const screen = await render(<ControlledNumber min={1} max={4} />);
+    const input = screen.getByRole("textbox", { name: "Builders" });
+    await expect.element(input).toHaveValue("3");
+    await screen.getByRole("button", { name: "Increase" }).click();
+    await expect.element(input).toHaveValue("4");
+    await expect.element(screen.getByRole("button", { name: "Increase" })).toBeDisabled();
+  });
+
+  it("clamps typed values when leaving the field", async () => {
+    const screen = await render(<ControlledNumber min={1} max={4} />);
+    const input = screen.getByRole("textbox", { name: "Builders" });
+    await input.fill("99");
+    await userEvent.tab();
+    await expect.element(input).toHaveValue("4");
+  });
+});
+
+describe("Select", () => {
+  it("shows the label of the value and reports a new choice", async () => {
+    const onValueChange = vi.fn();
+    const screen = await render(
+      <Field label="Town Hall">
+        <Select
+          value={14}
+          onValueChange={onValueChange}
+          options={[
+            { value: 14, label: "Town Hall 14" },
+            { value: 15, label: "Town Hall 15" },
+          ]}
+        />
+      </Field>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Town Hall" });
+    await expect.element(trigger).toHaveTextContent("Town Hall 14");
+    await trigger.click();
+    await screen.getByRole("option", { name: "Town Hall 15" }).click();
+    expect(onValueChange).toHaveBeenCalledWith(15);
+  });
+});
+
+describe("ConfirmDialog", () => {
+  it("only confirms when asked", async () => {
+    const onConfirm = vi.fn();
+    const screen = await render(
+      <ConfirmDialog
+        trigger={<Button>Remove</Button>}
+        title="Remove it?"
+        description="Gone for good."
+        confirmLabel="Yes, remove"
+        onConfirm={onConfirm}
+      />,
+    );
+    await screen.getByRole("button", { name: "Remove" }).click();
+    await expect.element(screen.getByRole("alertdialog", { name: "Remove it?" })).toBeVisible();
+    await screen.getByRole("button", { name: "Cancel" }).click();
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await screen.getByRole("button", { name: "Remove" }).click();
+    await screen.getByRole("button", { name: "Yes, remove" }).click();
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+});

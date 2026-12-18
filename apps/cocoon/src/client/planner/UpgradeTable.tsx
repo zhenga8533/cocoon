@@ -1,7 +1,8 @@
 import { CATEGORIES, type Category, formatDuration, type ItemPlan, type Plan } from "@cocoon/core";
 import { useState } from "react";
-import { Card } from "../components/Card";
 import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
+import { Card } from "../ui/Card";
+import { Tabs } from "../ui/Tabs";
 import { CATEGORY_LABELS } from "./categories";
 
 const levelRange = (plan: ItemPlan) => {
@@ -47,71 +48,66 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
 
   return (
     <Card title="Upgrades left">
-      <div role="tablist" aria-label="Category" className="flex flex-wrap gap-2">
-        {available.map((c) => {
-          const count = plan.items.filter(
-            (i) => i.category === c && i.remaining.upgrades > 0,
-          ).length;
-          return (
-            <button
-              key={c}
-              type="button"
-              role="tab"
-              aria-selected={c === category}
-              onClick={() => setCategory(c)}
-              className={`rounded-lg px-3 py-1.5 text-sm ${
-                c === category
-                  ? "bg-accent text-accent-fg"
-                  : "bg-surface-2 text-muted hover:text-fg"
-              }`}
-            >
-              {CATEGORY_LABELS[c]} <span className="opacity-70">{count}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {todo.length === 0 ? (
-        <p className="text-muted">Everything here is maxed for Town Hall {plan.targetTownHall}.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted">
-              <tr className="border-line border-b">
-                <th className="py-2 pr-4 font-normal">Item</th>
-                {showCopies && <th className="py-2 pr-4 font-normal">Copies left</th>}
-                <th className="py-2 pr-4 font-normal">Level</th>
-                <th className="py-2 pr-4 font-normal">Cost</th>
-                <th className="py-2 text-right font-normal">Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {todo.map((item) => (
-                <tr key={item.item.key} className="border-line border-b last:border-0">
-                  <td className="py-2 pr-4">
-                    {item.item.name}
-                    {note(item) && <span className="ml-2 text-muted text-xs">{note(item)}</span>}
-                  </td>
-                  {showCopies && <td className="py-2 pr-4 tabular-nums">{copiesLeft(item)}</td>}
-                  <td className="py-2 pr-4 tabular-nums">{levelRange(item)}</td>
-                  <td className="py-2 pr-4">{costText(item) || "Free"}</td>
-                  <td className="py-2 text-right tabular-nums">
-                    {item.remaining.durationSeconds
-                      ? formatDuration(item.remaining.durationSeconds)
-                      : "Instant"}
-                  </td>
+      <Tabs
+        label="Category"
+        value={category}
+        onValueChange={setCategory}
+        tabs={available.map((c) => ({
+          value: c,
+          label: (
+            <>
+              {CATEGORY_LABELS[c]}{" "}
+              <span className="opacity-70">
+                {plan.items.filter((i) => i.category === c && i.remaining.upgrades > 0).length}
+              </span>
+            </>
+          ),
+        }))}
+      >
+        {todo.length === 0 ? (
+          <p className="text-muted">
+            Everything here is maxed for Town Hall {plan.targetTownHall}.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-muted">
+                <tr className="border-line border-b">
+                  <th className="py-2 pr-4 font-normal">Item</th>
+                  {showCopies && <th className="py-2 pr-4 font-normal">Copies left</th>}
+                  <th className="py-2 pr-4 font-normal">Level</th>
+                  <th className="py-2 pr-4 font-normal">Cost</th>
+                  <th className="py-2 text-right font-normal">Time</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {maxed > 0 && (
-        <p className="text-muted text-xs">
-          {maxed} more {maxed === 1 ? "item is" : "items are"} already maxed for Town Hall{" "}
-          {plan.targetTownHall}.
-        </p>
-      )}
+              </thead>
+              <tbody>
+                {todo.map((item) => (
+                  <tr key={item.item.key} className="border-line border-b last:border-0">
+                    <td className="py-2 pr-4">
+                      {item.item.name}
+                      {note(item) && <span className="ml-2 text-muted text-xs">{note(item)}</span>}
+                    </td>
+                    {showCopies && <td className="py-2 pr-4 tabular-nums">{copiesLeft(item)}</td>}
+                    <td className="py-2 pr-4 tabular-nums">{levelRange(item)}</td>
+                    <td className="py-2 pr-4">{costText(item) || "Free"}</td>
+                    <td className="py-2 text-right tabular-nums">
+                      {item.remaining.durationSeconds
+                        ? formatDuration(item.remaining.durationSeconds)
+                        : "Instant"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {maxed > 0 && (
+          <p className="text-muted text-xs">
+            {maxed} more {maxed === 1 ? "item is" : "items are"} already maxed for Town Hall{" "}
+            {plan.targetTownHall}.
+          </p>
+        )}
+      </Tabs>
     </Card>
   );
 }

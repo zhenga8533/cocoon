@@ -1,7 +1,9 @@
 import { CATEGORIES, type Category, type RushCheck } from "@cocoon/core";
 import { useState } from "react";
-import { Card } from "../components/Card";
 import { formatPercent } from "../format";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { Meter } from "../ui/Meter";
 import { CATEGORY_LABELS } from "./categories";
 
 const SHOWN = 8;
@@ -41,17 +43,9 @@ export function RushCard({ rush }: { rush: RushCheck }) {
       <ul className="flex flex-col gap-3">
         {rows.map((category) => {
           const { done, total } = rush.categories[category];
-          const ratio = done / total;
           return (
-            <li
-              key={category}
-              className="grid grid-cols-[6rem_1fr_3rem] items-center gap-3 text-sm"
-            >
-              <span>{CATEGORY_LABELS[category]}</span>
-              <div aria-hidden className="h-2 rounded-full bg-accent/20">
-                <div className="h-2 rounded-full bg-accent" style={{ width: `${ratio * 100}%` }} />
-              </div>
-              <span className="text-right tabular-nums">{formatPercent(ratio)}</span>
+            <li key={category}>
+              <Meter label={CATEGORY_LABELS[category]} value={done / total} />
             </li>
           );
         })}
@@ -73,13 +67,9 @@ export function RushCard({ rush }: { rush: RushCheck }) {
             ))}
           </ul>
           {behind.length > SHOWN && (
-            <button
-              type="button"
-              className="self-start text-muted text-sm underline hover:text-fg"
-              onClick={() => setAll(!all)}
-            >
+            <Button variant="link" size="sm" className="self-start" onClick={() => setAll(!all)}>
               {all ? "Show fewer" : `Show all ${behind.length}`}
-            </button>
+            </Button>
           )}
         </div>
       )}

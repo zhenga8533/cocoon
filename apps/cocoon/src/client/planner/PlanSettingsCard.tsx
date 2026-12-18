@@ -1,11 +1,14 @@
 import type { Plan } from "@cocoon/core";
-import { type ReactNode, useId } from "react";
-import { Card } from "../components/Card";
+import type { ReactNode } from "react";
 import { RESOURCE_LABELS } from "../format";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { Field } from "../ui/Field";
+import { NumberInput } from "../ui/NumberInput";
+import { RadioGroup } from "../ui/RadioGroup";
+import { Select } from "../ui/Select";
+import { Switch } from "../ui/Switch";
 import { BUDGETED, GOLD_PASS_STEPS, type PlanSettings } from "./settings";
-
-const fieldClass =
-  "rounded-lg border border-line bg-surface-2 px-2 py-1 text-fg disabled:opacity-50";
 
 interface Props {
   plan: Plan;
@@ -13,125 +16,96 @@ interface Props {
   onChange: (changes: Partial<PlanSettings>) => void;
 }
 
+const GOLD_PASS_OPTIONS = GOLD_PASS_STEPS.map((step) => ({
+  value: step as number,
+  label: step === 0 ? "None" : `${step}% faster`,
+}));
+
+const STRATEGIES = [
+  { value: "max", label: "After maxing the Town Hall before" },
+  { value: "rush", label: "As soon as a builder is free" },
+] as const;
+
+const POTIONS = [
+  ["builder", "Builder Potions"],
+  ["lab", "Research Potions"],
+  ["petHouse", "Pet Potions"],
+] as const;
+
 export function PlanSettingsCard({ plan, settings, onChange }: Props) {
   const townHalls = Array.from(
     { length: plan.maxTownHall - plan.minTargetTownHall + 1 },
     (_, i) => plan.minTargetTownHall + i,
-  );
+  ).map((level) => ({
+    value: level,
+    label: `Town Hall ${level}${level === plan.townHallLevel ? " (current)" : ""}`,
+  }));
   const budgetOn = settings.budgetOn ?? false;
 
   return (
     <Card title="Plan">
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-3 [&>*]:min-w-0">
         <Group title="Goal">
           <Field label="Plan up to">
-            {(id) => (
-              <select
-                id={id}
-                value={plan.targetTownHall}
-                onChange={(e) => onChange({ targetTownHall: Number(e.target.value) })}
-                className={fieldClass}
-              >
-                {townHalls.map((level) => (
-                  <option key={level} value={level}>
-                    Town Hall {level}
-                    {level === plan.townHallLevel ? " (current)" : ""}
-                  </option>
-                ))}
-              </select>
-            )}
+            <Select
+              value={plan.targetTownHall}
+              onValueChange={(targetTownHall) => onChange({ targetTownHall })}
+              options={townHalls}
+            />
           </Field>
           {plan.targetTownHall > plan.townHallLevel && (
-            <fieldset className="flex flex-col gap-1 text-sm">
-              <legend className="mb-1 text-muted">Town Hall upgrades</legend>
-              {(
-                [
-                  ["max", "After maxing the Town Hall before"],
-                  ["rush", "As soon as a builder is free"],
-                ] as const
-              ).map(([value, label]) => (
-                <label key={value} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="strategy"
-                    value={value}
-                    checked={plan.strategy === value}
-                    onChange={() => onChange({ strategy: value })}
-                    className="accent-accent"
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
+            <RadioGroup
+              label="Upgrade the Town Hall"
+              value={plan.strategy}
+              onValueChange={(strategy) => onChange({ strategy })}
+              options={STRATEGIES}
+            />
           )}
-          <Field label="Builders">
-            {(id) => (
-              <span className="flex items-center gap-2">
-                <NumberInput
-                  id={id}
-                  min={1}
-                  max={10}
-                  value={plan.builders}
-                  onChange={(builders) => onChange({ builders })}
-                />
-                {settings.builders !== undefined && (
-                  <button
-                    type="button"
-                    className="text-muted underline hover:text-fg"
-                    onClick={() => onChange({ builders: undefined })}
-                  >
-                    Use my huts
-                  </button>
-                )}
-              </span>
-            )}
+          <Field
+            label="Builders"
+            description={
+              settings.builders !== undefined && (
+                <Button variant="link" size="sm" onClick={() => onChange({ builders: undefined })}>
+                  Use my huts
+                </Button>
+              )
+            }
+          >
+            <NumberInput
+              min={1}
+              max={10}
+              value={plan.builders}
+              onValueChange={(builders) => onChange({ builders })}
+            />
           </Field>
         </Group>
 
         <Group title="Boosts">
-          {(
-            [
-              ["builder", "Gold Pass builder boost"],
-              ["research", "Gold Pass research boost"],
-            ] as const
-          ).map(([key, label]) => (
-            <Field key={key} label={label}>
-              {(id) => (
-                <select
-                  id={id}
-                  value={settings.goldPass?.[key] ?? 0}
-                  onChange={(e) =>
-                    onChange({ goldPass: { ...settings.goldPass, [key]: Number(e.target.value) } })
-                  }
-                  className={fieldClass}
-                >
-                  {GOLD_PASS_STEPS.map((step) => (
-                    <option key={step} value={step}>
-                      {step === 0 ? "None" : `${step}% faster`}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          ))}
-          {(
-            [
-              ["builder", "Builder Potions"],
-              ["lab", "Research Potions"],
-              ["petHouse", "Pet Potions"],
-            ] as const
-          ).map(([pool, label]) => (
+          <Field label="Gold Pass builder boost">
+            <Select
+              value={settings.goldPass?.builder ?? 0}
+              onValueChange={(builder) => onChange({ goldPass: { ...settings.goldPass, builder } })}
+              options={GOLD_PASS_OPTIONS}
+            />
+          </Field>
+          <Field label="Gold Pass research boost">
+            <Select
+              value={settings.goldPass?.research ?? 0}
+              onValueChange={(research) =>
+                onChange({ goldPass: { ...settings.goldPass, research } })
+              }
+              options={GOLD_PASS_OPTIONS}
+            />
+          </Field>
+          {POTIONS.map(([pool, label]) => (
             <Field key={pool} label={label}>
-              {(id) => (
-                <NumberInput
-                  id={id}
-                  min={0}
-                  max={999}
-                  value={settings.potions?.[pool] ?? 0}
-                  disabled={!plan.potionsKnown}
-                  onChange={(n) => onChange({ potions: { ...settings.potions, [pool]: n } })}
-                />
-              )}
+              <NumberInput
+                min={0}
+                max={999}
+                value={settings.potions?.[pool] ?? 0}
+                disabled={!plan.potionsKnown}
+                onValueChange={(n) => onChange({ potions: { ...settings.potions, [pool]: n } })}
+              />
             </Field>
           ))}
           {!plan.potionsKnown && (
@@ -140,15 +114,9 @@ export function PlanSettingsCard({ plan, settings, onChange }: Props) {
         </Group>
 
         <Group title="Income">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={budgetOn}
-              onChange={(e) => onChange({ budgetOn: e.target.checked })}
-              className="accent-accent"
-            />
+          <Switch checked={budgetOn} onCheckedChange={(on) => onChange({ budgetOn: on })}>
             Wait until I can afford each upgrade
-          </label>
+          </Switch>
           <table className="text-sm">
             <thead className="text-muted">
               <tr>
@@ -173,22 +141,20 @@ export function PlanSettingsCard({ plan, settings, onChange }: Props) {
                     </th>
                     <td className="py-0.5 pr-2">
                       <NumberInput
-                        label={`${RESOURCE_LABELS[resource]} in storage`}
-                        min={0}
+                        aria-label={`${RESOURCE_LABELS[resource]} in storage`}
                         value={account.stored}
                         disabled={!budgetOn}
-                        wide
-                        onChange={(stored) => set({ stored })}
+                        steppers={false}
+                        onValueChange={(stored) => set({ stored })}
                       />
                     </td>
                     <td className="py-0.5">
                       <NumberInput
-                        label={`${RESOURCE_LABELS[resource]} per day`}
-                        min={0}
+                        aria-label={`${RESOURCE_LABELS[resource]} per day`}
                         value={account.perDay}
                         disabled={!budgetOn}
-                        wide
-                        onChange={(perDay) => set({ perDay })}
+                        steppers={false}
+                        onValueChange={(perDay) => set({ perDay })}
                       />
                     </td>
                   </tr>
@@ -209,56 +175,8 @@ export function PlanSettingsCard({ plan, settings, onChange }: Props) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="font-medium text-muted text-sm uppercase tracking-wide">{title}</h3>
+      <h3 className="font-medium text-muted text-xs uppercase tracking-wide">{title}</h3>
       {children}
     </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
-  const id = useId();
-  return (
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <label htmlFor={id}>{label}</label>
-      {children(id)}
-    </div>
-  );
-}
-
-function NumberInput({
-  id,
-  label,
-  value,
-  min,
-  max,
-  disabled,
-  wide,
-  onChange,
-}: {
-  id?: string;
-  label?: string;
-  value: number;
-  min: number;
-  max?: number;
-  disabled?: boolean;
-  wide?: boolean;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <input
-      id={id}
-      aria-label={label}
-      type="number"
-      inputMode="numeric"
-      min={min}
-      max={max}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => {
-        const n = Number(e.target.value);
-        if (Number.isInteger(n) && n >= min && (max === undefined || n <= max)) onChange(n);
-      }}
-      className={`${fieldClass} ${wide ? "w-28" : "w-16"} tabular-nums`}
-    />
   );
 }

@@ -110,3 +110,9 @@ export const useVillages = create<VillageState>()(
 
 export const useCurrentVillage = () =>
   useVillages((state) => (state.currentId ? state.villages[state.currentId] : undefined));
+
+/** A saved village's id in URLs: its tag without the `#`. */
+export const villageSlug = (id: string) => id.replace(/^#/, "");
+
+/** The saved village id for a URL slug. */
+export const villageIdFromSlug = (slug: string) => `#${slug}`;

@@ -13,13 +13,19 @@
     "typecheck": "tsc -p src/client && tsc -p src/worker && tsc -p test"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
     "@cocoon/coc-api": "workspace:*",
     "@cocoon/core": "workspace:*",
     "@cocoon/game-data": "workspace:*",
     "@tanstack/react-query": "5.108.8",
+    "@tanstack/react-router": "1.171.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "hono": "4.13.27",
+    "lucide-react": "1.94.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
     "zod": "4.6.7",
     "zustand": "5.1.0"
   },
@@ -30,9 +36,12 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "@vitest/browser-playwright": "5.1.2",
+    "playwright": "1.63.0",
     "tailwindcss": "4.3.5",
     "vite": "8.4.4",
     "vitest": "5.1.2",
+    "vitest-browser-react": "2.3.0",
     "wrangler": "4.175.0"
   }
 }

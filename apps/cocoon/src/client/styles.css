@@ -5,12 +5,14 @@
   --color-bg: #0e100c;
   --color-surface: #161912;
   --color-surface-2: #1e2219;
+  --color-surface-3: #272c21;
   --color-line: rgb(226 236 200 / 0.1);
   --color-fg: #e6ecd6;
   --color-muted: #9aa38a;
   --color-accent: #b8d46a;
   --color-accent-fg: #11140c;
   --color-danger: #e57361;
+  --color-danger-fg: #1a0b08;
 
   /* Chart tokens. Categorical slots validated on --color-surface (dark): see planner/categories.ts. */
   --color-series-1: #338ced;

@@ -1,49 +1,47 @@
 import { createSampleVillage } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { Field } from "../ui/Field";
+import { Select } from "../ui/Select";
 import { useVillages } from "../villages";
-import { buttonClass, Card, inputClass } from "./Card";
 
-const TOWN_HALLS = Array.from({ length: 15 }, (_, i) => i + 4);
+const TOWN_HALLS = Array.from({ length: 15 }, (_, i) => i + 4).map((th) => ({
+  value: th,
+  label: `Town Hall ${th}`,
+}));
 
-export function SampleVillage({ bundle }: { bundle: GameDataBundle }) {
-  const selectId = useId();
+export function SampleVillage({
+  bundle,
+  onSaved,
+}: {
+  bundle: GameDataBundle;
+  onSaved?: (id: string) => void;
+}) {
   const save = useVillages((state) => state.save);
   const [townHall, setTownHall] = useState(14);
 
   return (
-    <Card title="No export handy?">
-      <p className="text-muted text-sm">
-        Try the planner on a made-up village. It isn't anyone's real account.
-      </p>
-      <div className="flex gap-2">
-        <label className="sr-only" htmlFor={selectId}>
-          Town Hall level
-        </label>
-        <select
-          id={selectId}
-          className={inputClass}
-          value={townHall}
-          onChange={(e) => setTownHall(Number(e.target.value))}
-        >
-          {TOWN_HALLS.map((th) => (
-            <option key={th} value={th}>
-              Town Hall {th}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className={buttonClass}
-          onClick={() =>
-            save(
+    <Card
+      title="No export handy?"
+      description="Try the planner on a made-up village. It isn't anyone's real account."
+    >
+      <div className="flex flex-wrap items-end gap-2">
+        <Field label="Town Hall level" stacked>
+          <Select value={townHall} onValueChange={setTownHall} options={TOWN_HALLS} />
+        </Field>
+        <Button
+          onClick={() => {
+            const id = save(
               { ...createSampleVillage(bundle, townHall), tag: `#SAMPLE-TH${townHall}` },
               `Sample Town Hall ${townHall}`,
-            )
-          }
+            );
+            onSaved?.(id);
+          }}
         >
           Try it
-        </button>
+        </Button>
       </div>
     </Card>
   );
