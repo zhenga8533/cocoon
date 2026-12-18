@@ -77,6 +77,8 @@ export const SPECIAL_TITLES: { pattern: RegExp; key: string }[] = [
   // CAT: the Cannon/Archer Tower, which became the Multi-Gear Tower.
   { pattern: /^CAT_cannon_multi_gear_lvl(?<level>\d+)$/i, key: "multi-gear-tower" },
   { pattern: /^HeroGear_GW_Olympic_Torch/i, key: "heroic-torch" },
+  // Filed as a decoration, but it's the building.
+  { pattern: /^Decoration_HV_Sour_Elixir_Cauldron$/i, key: "sour-elixir-cauldron" },
 ];
 
 /**
