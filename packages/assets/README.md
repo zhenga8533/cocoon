@@ -22,8 +22,8 @@ raw/ (gitignored)  →  pnpm art:build  →  dist/art/ (gitignored)  →  pnpm a
 
 Neither raw nor processed art is committed: it's Supercell's, not MIT (see [NOTICE.md](NOTICE.md)),
 and a public repository full of it would be an asset pack. The Worker serves it from R2 instead
-(`apps/cocoon/src/worker/art.ts`). Until the bucket exists, `/art/*` answers 404 and the app shows
-its placeholder icons, so nothing depends on the art being there.
+(`apps/cocoon/src/worker/art.ts`). Until the bucket exists, the manifest is empty and the app shows its
+placeholder icons, so nothing depends on the art being there.
 
 ### 1. Put raw art in `raw/`
 

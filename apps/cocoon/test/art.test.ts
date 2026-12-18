@@ -6,6 +6,12 @@ const get = (path: string, init?: RequestInit) =>
   exports.default.fetch(`http://cocoon.test${path}`, init);
 
 describe("art", () => {
+  it("has an empty manifest before any art is uploaded", async () => {
+    const res = await get("/art/manifest.json");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ version: 1, icons: {} });
+  });
+
   it("serves a hashed icon, cached for good", async () => {
     await bucket.put("cannon-1.0123456789ab.webp", new Uint8Array([1, 2, 3]));
     const res = await get("/art/cannon-1.0123456789ab.webp");
