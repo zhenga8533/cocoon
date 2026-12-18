@@ -5,5 +5,5 @@
     "erasableSyntaxOnly": true,
     "resolveJsonModule": true
   },
-  "include": [".", "../src", "../pipeline"]
+  "include": [".", "../src", "../fankit"]
 }

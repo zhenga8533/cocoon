@@ -9,13 +9,7 @@ export default defineConfig({
     projects: [
       {
         // The Worker API, in the Workers runtime.
-        // The art bucket isn't in wrangler.jsonc until it exists; tests get a local one.
-        plugins: [
-          cloudflareTest({
-            wrangler: { configPath: "./wrangler.jsonc" },
-            miniflare: { r2Buckets: ["ART"] },
-          }),
-        ],
+        plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
         test: { name: "worker", include: ["test/**/*.test.ts"] },
       },
       {

@@ -50,7 +50,9 @@ export function VillagePage() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          {townHall > 0 && <GameIcon artKey="town-hall" level={townHall} className="size-16" />}
+          {townHall > 0 && (
+            <GameIcon artKey="town-hall" level={townHall} px={64} className="size-16" />
+          )}
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="truncate text-4xl text-game">{saved.label}</h1>
             <p className="text-muted text-sm">

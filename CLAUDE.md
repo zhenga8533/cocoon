@@ -16,8 +16,9 @@ Unofficial Clash of Clans companion. pnpm monorepo; see README.md and docs/ARCHI
   barrel). Colours only through theme tokens; big text through `text-game`; animations behind
   `motion-safe:`. Client tests run in Chromium (`*.test.tsx`); a new client package goes in
   `optimizeDeps.include` in `apps/cocoon/vitest.config.ts`.
-- Game art is never committed, raw or processed: it's built locally and served from R2 (see
-  `packages/assets/README.md`). Show it through `GameIcon`, always with a fallback.
+- Game art is never committed or re-hosted: the app links to Supercell's Fan Kit CDN through
+  `packages/assets/data/fankit.json` (see `packages/assets/README.md`). Show it through `GameIcon`,
+  always with a fallback.
 - Validate every external input (API responses, village exports, game data) with Zod.
 - `/api/*` errors use the `ApiError` shape in `apps/cocoon/src/shared/api.ts`.
 - Pin exact dependency versions.

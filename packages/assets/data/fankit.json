@@ -1,0 +1,985 @@
+{
+  "version": 1,
+  "icons": {
+    "air-bomb": {
+      "1": "BseMHEdim8KK6vMmPMJs.png",
+      "3": "JjoBWYzBekboS7bcgkbH.png",
+      "5": "BvKEj6Sb49r89c5f5gyk.png",
+      "7": "9dDuA8D6goQLYjHefVo9.png",
+      "9": "zx5HnPM2PiNyXCLFqGCg.png",
+      "11": "VsfTo5E1SY1gd7LRn8tp.png",
+      "14": "6Lux3MPJtGUjnf4e7Wd3.png"
+    },
+    "air-defense": {
+      "1": "5pdmDUq2vzC2YX5C6tCC.png",
+      "2": "gAdKuUDLnmkJLmdqwKRR.png",
+      "3": "ndXLzxJTo6VgQaehXkCP.png",
+      "4": "pS1R8oS1f2kG75zKRjXw.png",
+      "5": "WxTMDVs28J9pAfmZg3C6.png",
+      "6": "Mm2TqdtKP7ZMUzEjoamx.png",
+      "7": "HYH9YH2Qzffb2qHpD8YC.png",
+      "8": "7EyrjuHGU7nxQrTWpAPB.png",
+      "9": "aziyiTzq7RH68RZisS8G.png",
+      "10": "V3qpvkjNxBEqiRXhPejd.png",
+      "11": "yuhnrabeitD3JJobsuKy.png",
+      "12": "gN8EXnnkBqSDG5iNPivP.png",
+      "13": "UNmcKKGtgPzYqQ6RZyT5.png",
+      "14": "BzzhqwuwiYBpLvMe1oc1.png",
+      "15": "UbW9vDZp1HevV41CkGEY.png",
+      "16": "ChJ3kpsyThVH3ZzNP86d.png",
+      "17": "oJp4KmqrgmXWh2QXW8Xi.png"
+    },
+    "air-sweeper": {
+      "1": "gLWSsh1XdJVRNmbidbtN.png",
+      "2": "NpQCpSu9JyHGX3JyLFbB.png",
+      "3": "6W4ibzTTqwW8n4bf3Loy.png",
+      "4": "4WXDEWmDPrJ9mXU9FEaM.png",
+      "5": "xPaosEY81TR6kFoRCjUN.png",
+      "6": "jqkePdoCSXF3XexaTVAh.png",
+      "7": "yzbV3scN77ySYEMwMReH.png"
+    },
+    "angry-jelly": {
+      "0": "ZY4GBKJtriCRVdpuBgvt.png"
+    },
+    "apprentice-warden": {
+      "0": "7rKWg7ig7a7CpH1Pa1A7.png"
+    },
+    "archer": {
+      "0": "iJyG2xQ3izyyYQEjPyaz.png",
+      "14": "9cgfzHkMGA9or5JWxurB.png",
+      "15": "pz7gjR7fmcBmuyibdMTT.png"
+    },
+    "archer-puppet": {
+      "0": "G99Kon8fPwi9iwuqdSiz.png"
+    },
+    "archer-queen": {
+      "0": "v9zbBLv4GS2eHn5ZwkZN.png"
+    },
+    "archer-tower": {
+      "1": "Brz3PrXVqTYAhMx1PZhK.png",
+      "2": "LipyTrPVHyLpmEP96yfF.png",
+      "3": "XdEvNMMXgpfn8YjkwMB1.png",
+      "4": "Vgf4oY1YJc1GWH7iu3XK.png",
+      "5": "tzugWkuV33GRSPHWFXcN.png",
+      "6": "hbjr6HRN9uyBX39QU9ZY.png",
+      "7": "w6jjpJ5c8tNjwmz2eoDE.png",
+      "8": "UHBQrwDwQZECeiDEGnDC.png",
+      "9": "4b9P2f8YaZzDhYGq4ycv.png",
+      "10": "9u7Bsqf4o8JvYYzUDhYV.png",
+      "11": "aUNn1QeqhvVWLmmxULEM.png",
+      "12": "iqH2a4josgD4RVGYBJww.png",
+      "13": "2bdyTtvxixB1z5YSbeLY.png",
+      "14": "2jPAzpqSMWAJPyLqxJuC.png",
+      "15": "aHnJL1gdvz6j82cXapn1.png",
+      "16": "WtFvzkxTL7HYRhsfsfVW.png",
+      "17": "onYHRxypq7Tfo3Wvq2MJ.png",
+      "18": "opoDn5JdaPChLuzpF8KU.png",
+      "19": "pm5xbfmujAQU51uiBsKX.png",
+      "20": "KxPwfrW9eCwxrD9fF4ME.png",
+      "21": "jP5F7GPznS1w1evQc2nd.png",
+      "22": "6drzQbvJejSodBDkhht7.png"
+    },
+    "army-camp": {
+      "2": "ZChdhwXk17P22QNfd7t4.png",
+      "3": "RzAy94snyAY16umbG2Ss.png",
+      "4": "vSiPMbssE9V6pWdgqF8B.png",
+      "5": "w85Gg9eWHfczxp3wAnFM.png",
+      "6": "v3GmbpYPpbfGcyX9sAxd.png",
+      "7": "wh72r1W1XHcBaDkShuPy.png",
+      "8": "JaptBMuNgKa23Zk2zgr9.png",
+      "9": "9WFmYz6eSDw1fJU1fs1H.png",
+      "10": "jH4hWdJkrqBwM2Zpvqjy.png",
+      "11": "e4hDbVgaYG98rERR8uVL.png",
+      "12": "p5yFJEdKHD9QQ1vwkZE5.png",
+      "13": "kYhCy837Q7bcHmafauT8.png",
+      "14": "vdUJbahLW5GUFmx56qp6.png"
+    },
+    "baby-dragon": {
+      "0": "PofCVkvgQe6tD9cZWRi6.png",
+      "12": "w95MK8EQX486nViJUtLY.png",
+      "13": "S1XH6fNymgXkyLUhJW3Q.png"
+    },
+    "balloon": {
+      "0": "pzedtKtAECxamf3vRBN6.png",
+      "13": "7SKw7KnHMVSGSE6E7M7w.png",
+      "14": "4jWWndcUsLhVNGAaDqVZ.png"
+    },
+    "barbarian": {
+      "0": "aKXDZ14buktGRtmzKC7q.png",
+      "13": "RVmGmcN8hRvD1mas3PAx.png",
+      "14": "1uv5tJnPSbiXdEMoHSi7.png"
+    },
+    "barbarian-king": {
+      "0": "sndA3QeaVk2gLwPyT6td.png"
+    },
+    "barbarian-puppet": {
+      "0": "z3vtbAFPDutkj2ms6iNM.png"
+    },
+    "barracks": {
+      "1": "nZTVY845xPCF6QCD9egd.png",
+      "2": "ojkd8KpPQPbNYtkE7YUN.png",
+      "3": "JWJEU8eZ8LPMcXMb8oWH.png",
+      "4": "RYThuwBU6ZJgC8tWRaBy.png",
+      "5": "UaJXGVUT1hZBp4WsbJ9z.png",
+      "6": "GQY84qcZpZK1bmeQrvHP.png",
+      "7": "hvvhbRW3CnDu7xkweU48.png",
+      "8": "BCnEFRwjh4NBpHFk239G.png",
+      "9": "cRkWM3iR6dyysuB71tWF.png",
+      "10": "2WicnhZXRAHR5kfZfUWg.png",
+      "11": "pzNp4NhjWxr2QC9zBCqk.png",
+      "12": "QKn2UoTAgz9d91B948UN.png",
+      "13": "4SgScHEe11b4w7m1PG9x.png",
+      "14": "tVQ1tPEwJWGURL6aaeEM.png",
+      "15": "MCwJEStge92xjf3BvT4J.png",
+      "16": "rs7Y2rCfFL2eazFHdFUE.png",
+      "17": "xaujnS2wcpcdWqSpWdKN.png",
+      "18": "nJrQA9MXFCWa4SM44wSB.png",
+      "19": "UiBqBciH5SHWm2EcGHwP.png"
+    },
+    "bat-spell": {
+      "0": "DfTUjD23FgBrFmTKm59J.png"
+    },
+    "battle-blimp": {
+      "0": "GQ1gD1MeQBD4RdJibDDx.png",
+      "6": "9JGLzcvwDEWU91WCfHTd.png"
+    },
+    "battle-drill": {
+      "0": "U4trbDcTGsGVRvayyMqD.png",
+      "6": "DtMcD4GSirdPH1L7qE1a.png"
+    },
+    "blacksmith": {
+      "0": "fd8xdDswkmT9yHuRXACM.png",
+      "1": "nQH4Rxxq633tHr4Nzrr5.png",
+      "3": "iZt5VbPAfGceAZrVkDDN.png",
+      "5": "sgnvNB7PvedmZEpBMw2T.png",
+      "7": "AEyEyBcbPv7nAZXQ1LYa.png",
+      "9": "dSepJJSWUwXYXDbDoLqV.png",
+      "11": "C9ZcnwzvKuNvVUvtsMae.png"
+    },
+    "bomb": {
+      "1": "Q8iZGnpSnXPJ8gLtyZiZ.png",
+      "3": "oEwTYKy4EnRceVB6Hc4X.png",
+      "5": "rHVziN4Kq74q58eG39dL.png",
+      "7": "UauBUPE7BxBwjW6oWTaJ.png",
+      "9": "WEHAvNNLkP1HqumuqUMb.png",
+      "11": "cakBMkdQNqXsTnTbD1xY.png",
+      "13": "yVmhnjjTZjngAr4ppNiq.png"
+    },
+    "bomb-tower": {
+      "1": "u4XsNxcaALukSfJHuJq3.png",
+      "2": "e73SVcZF9SNDsDzswEdm.png",
+      "3": "ZgBKCsQn6bTvy4e1Y3Le.png",
+      "4": "jTefVK7sjZjiJKABhfaN.png",
+      "5": "7k6k7ivwTEaqbCpX2oK5.png",
+      "6": "14smu3GDq6ag5yWxu3Z2.png",
+      "7": "ML7pqjphZr86Ke8D4ja8.png",
+      "8": "F9ncw6opWtxtZqYLejia.png",
+      "9": "cj3WPzqUyZ3phc76qToW.png",
+      "10": "uCdD9fzqPv8pnTAu1Wzw.png",
+      "11": "FHoEJaGXQqnhgzCPoCCG.png",
+      "12": "pvqPGZVWXT3vciroyGJR.png",
+      "13": "NabwyvT35qsuogpWDvnd.png"
+    },
+    "bowler": {
+      "0": "uA2c64QsxcQ5GzqwmqXU.png",
+      "8": "XvS1kDP1ZmiCwvoBmCdc.png",
+      "10": "5Z3E1eiZ6SghyNABFXdp.png",
+      "11": "TSqfwjzDWa89PLf7BPX2.png"
+    },
+    "builders-hut": {
+      "5": "yVHiwmwNfZQFfVyRgvQF.png",
+      "6": "Qwkd4YxDaPQKYmyGWBMs.png",
+      "7": "BGSyzb8JSAWo6JRPUGK8.png",
+      "8": "pa6nt52EDRz7u4Cw2WSk.png",
+      "9": "7isdxaTEw9vLtpDc7WHa.png"
+    },
+    "cannon": {
+      "1": "hZaU8cW77WSD4566rAdq.png",
+      "2": "wshNzqWrQMgLZurnGozb.png",
+      "3": "iKfB6vxG6JdAxsUBxmSd.png",
+      "4": "3b6kYBfiTaD3uyQQHwax.png",
+      "5": "btZKQopzJyKHuUADAgFb.png",
+      "6": "ECB7XPhTaDQHVpRSKXzL.png",
+      "7": "LNPDh2qJrYEDYVBixKHg.png",
+      "8": "NzMjdbGM15UtPASPbtEu.png",
+      "9": "cqSwQdzMggJ5WLWHq8Uu.png",
+      "10": "mosoGSR11nXPo9zCYMvo.png",
+      "11": "hNEw14PP9r2suDQMGvqx.png",
+      "12": "bmkR9RtzMRz7iFSSPkGZ.png",
+      "13": "7z1FtuUPn3jbbi6VYGPK.png",
+      "14": "u416omBkN8Rm2F2heMTL.png",
+      "15": "H9BvgX2ZV8LnD6tAzGQW.png",
+      "16": "WzQNGGWBpMJvvw1oHooz.png",
+      "17": "ZypGzBQkspB534FugVYc.png",
+      "18": "viZegriGY2mND6CJ2kWC.png",
+      "19": "FxTkNKXDzNKLQ1g3MUwa.png",
+      "20": "fGdvDx4Ma5ZG2GUhycPL.png",
+      "21": "n6UzZKMNK6N9c6s4Pcpu.png"
+    },
+    "clan-castle": {
+      "1": "zyvhhTa9VedMVWxcjgqA.png",
+      "2": "dVbJLE2iFuJWX6Ept94C.png",
+      "3": "XhvpQazMDemKjwcRT4Nc.png",
+      "4": "su4k2pSYEXZPYQUUsngz.png",
+      "5": "bHDM3hvseQCP5nMoLScw.png",
+      "6": "HAEeiG9wLs7WBGk3f9GD.png",
+      "7": "s7oWDaaHFw8uRFpsadPv.png",
+      "8": "gW6ZwS1VT9gpcP7NRign.png",
+      "9": "FZXugsyuFUXtLNttuyjE.png",
+      "10": "B9JBodCjQgfjcY9porDw.png",
+      "11": "Ud6U2EgMfgaE2XE8UcV1.png",
+      "12": "R7RTGYtCbuBiXVM6KTpA.png",
+      "13": "tJWZNZxuWwDB4sXU2QdE.png",
+      "14": "wUMNBK6XJRA1sScCYRQo.png",
+      "15": "BgmoMmzGT4ZVFEZdRjpf.png"
+    },
+    "clone-spell": {
+      "0": "itmF63FpmGTicQUNm8WK.png"
+    },
+    "dark-barracks": {
+      "1": "f66eQzoFnVpt9PYFeSDG.png",
+      "2": "LBw5ZhKF8HLFzSh7ZWjC.png",
+      "3": "px8jiiG4L7nDtVU5Srvh.png",
+      "4": "34zkmu3AhoGi6XLPwo9r.png",
+      "5": "zKhUmjmBrVP8saa6hmGH.png",
+      "6": "jWutvmnqD3xNpU49ha7Q.png",
+      "7": "zwd4NcYH6mWB52Btd8oy.png",
+      "8": "T1Mrn2QshJGSptUrgF81.png",
+      "9": "z9VAKq9yAQJswnNjbH9k.png",
+      "10": "djUrLFJSjs1EVeZtXyqx.png",
+      "12": "HhfyvHpcnjJLJ6KvMF6h.png"
+    },
+    "dark-crown": {
+      "0": "JhTVb4Y3hfnpZN6dmaDZ.png"
+    },
+    "dark-elixir-drill": {
+      "1": "dg7PYpnLgtQKmxykBVFQ.png",
+      "2": "NAxKodKaq8BJ2nNCWQSR.png",
+      "3": "J43QBHoHt8LRumWqMSqF.png",
+      "4": "Nsi1ezQPt7kKoqhrw38W.png",
+      "5": "VM98Mfe12pa4kbS3KYfk.png",
+      "6": "26C84ueXzxEMYQyc6FeH.png",
+      "7": "KgsyJQSB45FratCKfzS3.png",
+      "8": "KhGdN3uHqX2U7VshdqRx.png",
+      "9": "MfMFPvg4ffdHH3dke1xy.png",
+      "10": "pBfKa87dboWqWhr9MM3K.png",
+      "11": "8GVFbiDQKanTW2gNxznb.png",
+      "12": "hb8qbkAorKbJj8negg8d.png"
+    },
+    "dark-elixir-storage": {
+      "1": "c4gEvPkTjWtxtXSXRW76.png",
+      "2": "1V8YLeES4gGv6P35ep6V.png",
+      "3": "b7DdiGCNLCdpfZEMSRgK.png",
+      "4": "MnSVzqSBVC9jrgqh9L8D.png",
+      "5": "CYS3BeWxVEKD49Zf7EvX.png",
+      "6": "3pUz4DoGmkXQEKcFGSbC.png",
+      "7": "wk8M1XTtckvx7xpR7ub5.png",
+      "8": "pMndYGRawbK4vm5AM4LJ.png",
+      "9": "GCjd9EY2huoVUUfxiHhg.png",
+      "10": "QahxbT5Q5PbaYQDSXV9A.png",
+      "11": "6fNVkri59eUBPXcM2ZT9.png",
+      "12": "SThckdk2hhjDD6ZYguPn.png",
+      "13": "vSyuofe9VNDhDiBYgRvW.png",
+      "19": "pgB6yv9NWSj6kRKqWgMd.png"
+    },
+    "dark-orb": {
+      "0": "94mxPG9QsoEZxU7YAUfx.png"
+    },
+    "dark-spell-factory": {
+      "1": "g5vfnd5vWGPHmmyfDM1g.png",
+      "2": "QasK1fWyKFuV9pDP7bFw.png",
+      "3": "K9tyxvxzZSZTf8ZkAgzD.png",
+      "4": "4FWmpbkRUyZzxaL726pu.png",
+      "5": "cNRZxgZzm1KH9QtEokER.png"
+    },
+    "diggy": {
+      "0": "bwKgWuqbhJENQga4Puij.png"
+    },
+    "dragon": {
+      "0": "cjrQXhMsq9LANfRUe9vt.png",
+      "13": "zRwv6GvU17RwBsC9JqJG.png",
+      "14": "JtiTjFGhCu3J8xWjcDyX.png"
+    },
+    "dragon-rider": {
+      "0": "cxRTT81NxbvTspWq4BjZ.png",
+      "6": "y1m5nJoNdCa5hcZyZiJx.png",
+      "7": "YNyh78y3eM9bvNqZT7Ub.png"
+    },
+    "druid": {
+      "0": "WxjUtRMswa47s7wWc7cc.png",
+      "6": "5NntwDUonTy4nJAYtveL.png",
+      "7": "dQGSzwBa73fvLYVZdtrp.png"
+    },
+    "eagle-artillery": {
+      "1": "v9zq8Y8p2NbTvRqatJhQ.png",
+      "2": "28eZf6NVvzp6vvYGaVdt.png",
+      "3": "Z3spyL66Re8LCc8QeGrb.png",
+      "4": "TP6RrZgaeo8tTCKxgJ52.png",
+      "5": "ATHcidCCtQDGzNKHSVsA.png",
+      "6": "4JYKtMC8EZdJ2DuDV9w1.png"
+    },
+    "earthquake-boots": {
+      "0": "upG7hj5NAE3nY4XRt23n.png"
+    },
+    "earthquake-spell": {
+      "0": "iGrm8yhEkyJFCAgpXgzc.png"
+    },
+    "electro-boots": {
+      "0": "N8bGNjoRcTf2Q9dtAahk.png"
+    },
+    "electro-dragon": {
+      "0": "o7Xeu5wU5bxt2GwQQCYL.png",
+      "8": "bN5t5H6HfAschxtPvR1f.png",
+      "9": "eAwT8DAJdW7XV8iR3Zfw.png",
+      "10": "iFWhayAk2FsM9i2cL8mi.png",
+      "12": "h4M9bGpayuvyx6jcu9wp.png"
+    },
+    "electro-owl": {
+      "0": "wuWZJEjbSWJawgodp9or.png"
+    },
+    "electro-titan": {
+      "0": "DSaB17Zp1wWSzXtFrxUN.png",
+      "5": "K1qL9ZC1aKbTJsjuYPye.png",
+      "6": "3Q9nVu4HbKw8nGkVZqi7.png"
+    },
+    "elixir-collector": {
+      "1": "VcUCAnsBwpLMMSb45AFV.png",
+      "2": "wC7HgpvUTiAfaDuHDuiw.png",
+      "3": "FsRDBWEYjgqvqNzjEHs1.png",
+      "4": "ot6SVbzw9yVC7d8TCN9L.png",
+      "5": "UCxhedRp3V6gRkfxxkYg.png",
+      "6": "R7vSaiLZqob8KoqyojcY.png",
+      "7": "1539BEdbSqT6Hie8ytwx.png",
+      "8": "AeuC6JmYbdCgS37JeAbC.png",
+      "9": "EjW2opCKprhPn4kDRfeW.png",
+      "10": "4KsQbFDQpZM1Et94cWEv.png",
+      "11": "GYr2su6hqBh131mbHjYb.png",
+      "12": "pVKFT3FKvqmQj2RiX6ew.png",
+      "13": "TMJGdsXCzNJYqLdpazYZ.png",
+      "14": "igFnRhbKdnQKqsiTthtF.png",
+      "15": "96gFgABxj2ugK6wn3L8E.png",
+      "16": "APJwCPtffrLhToZsbavf.png",
+      "17": "xxHXqyxr1QrSiWSWThTP.png",
+      "18": "WcnZu7V9en6hahuGkFNP.png"
+    },
+    "elixir-storage": {
+      "1": "11LRbXvGySmJisp1Qu5m.png",
+      "2": "HN4jxJfX7SV1zenQoZAq.png",
+      "3": "hUdgnqMP4Qop8g9k5P7X.png",
+      "4": "UqojT8KfRtMVWTVGRGi1.png",
+      "5": "fVjdemXD7K99K37YY3SK.png",
+      "6": "rF3YSQoCdu3KhipcB2U8.png",
+      "7": "b3zrAsJ71unYQTd3657z.png",
+      "8": "GZKFB6zebra6sbT5CNbC.png",
+      "9": "c7BZoMAfTZfixhqiF9AW.png",
+      "10": "4f4RvrkJj4hzw29HyM4f.png",
+      "11": "8Fqh6Q6dZPNotHQbEy2h.png",
+      "12": "2dpf5GqJEnPZHiQ7vNiW.png",
+      "13": "BuSexJBUPsVgUnfPBph2.png",
+      "14": "KbaUtybrNhiq3Wbti6qH.png",
+      "15": "QMqbxCuFHsbRbeY6YGJG.png",
+      "16": "HQgakvvEEauSxdvvqZJY.png",
+      "17": "dxUijHVxgg65f37mh7TT.png",
+      "18": "mka5wYxD3pnCDHsPBRMq.png",
+      "19": "hdPuCUxraBrukotz1gFj.png",
+      "20": "aSK6NFjVRSQXsWCgPUCc.png"
+    },
+    "eternal-tome": {
+      "0": "H1qq9yXGfbz6ZwTGuxQs.png"
+    },
+    "fireball": {
+      "0": "LN7MmoPzHCKgXv1oMe3s.png"
+    },
+    "firespitter": {
+      "1": "Ln5FLhKMA52naT2aNXJe.png",
+      "2": "t9ZX4pqtM7fjGK1ToMi9.png",
+      "3": "r5WtwUVdKEujUxYzDaph.png"
+    },
+    "flame-flinger": {
+      "0": "eYYh1piJ5677gMQ6nFDN.png"
+    },
+    "freeze-spell": {
+      "0": "spMp1Crc26orZgb3vauK.png"
+    },
+    "frost-flake": {
+      "0": "J5jCXrgZG52csP1trFCM.png"
+    },
+    "frosty": {
+      "0": "FwmAsp7yVFvw8GJVpVEa.png"
+    },
+    "frozen-arrow": {
+      "0": "E8QoiZv7ASaLb52honXn.png"
+    },
+    "furnace": {
+      "0": "C8xPoBFesZUJKspRc8EP.png"
+    },
+    "giant": {
+      "0": "8knTEGdRW3sBRpYUYnKz.png",
+      "13": "Rqc4qLWePRJKbMJyrQci.png",
+      "14": "81cNfCqPUSPfYXaLn3ZS.png",
+      "15": "J4UmXFc1yk8CW438Bb34.png"
+    },
+    "giant-arrow": {
+      "0": "ho7Tsf3QLTCKBxB5TKtH.png"
+    },
+    "giant-bomb": {
+      "1": "BvCxafijai2anQhB4L9F.png",
+      "3": "Ej8p5X6JuwGQhaJUNtEe.png",
+      "5": "yy6JEiyAfEVf21yFVEh2.png",
+      "7": "B3h86APEv84hXJyS6Sn8.png",
+      "9": "jhHwB3k4ubbQvpkANYf6.png",
+      "11": "ctgLTWYZ539fKFykDmRB.png"
+    },
+    "giant-gauntlet": {
+      "0": "XUTVeaSWY49A8r8vTgJh.png"
+    },
+    "giga-bomb": {
+      "0": "hPhxoSgR7jyxmE74qwD3.png",
+      "4": "Z3Pb3n7rTjTLMDwj6sCU.png"
+    },
+    "goblin": {
+      "0": "EhykjL7R2H8FTTLajVyA.png",
+      "10": "CshknSWCxm76HEmiYXv7.png",
+      "11": "GwrJV4hKGWH5anmw3Hbf.png"
+    },
+    "gold-mine": {
+      "1": "RJ6hKVQKfyZEopKNmKsw.png",
+      "2": "tbiBCf2Lij4SZYTSgQWK.png",
+      "3": "hKrP6wLFDaAYjgVpLUB5.png",
+      "4": "NQGUM6rBReXBrfYpBGgi.png",
+      "5": "zU85FHysMpmvHYZRSho3.png",
+      "6": "mDcTFYxymv4rcGBTMS67.png",
+      "7": "39Q7jCFJznrqUdAybyFQ.png",
+      "8": "R4y2eYMgR3YvNHWqvBi5.png",
+      "9": "j7g4Hk1L9TcqRNbTdGi1.png",
+      "10": "QHdi1VLEr7jP2nbyY4Ys.png",
+      "11": "aVgGrpQmdbqxgQhTwbcK.png",
+      "12": "C5iuXgkK9uvty2Z2XYGj.png",
+      "13": "WdNYj8wMAmwqibwjPcBG.png",
+      "14": "VRbiAunfrU78rcPTX72f.png",
+      "15": "H6Y5LuDqbBVkHidgMADK.png",
+      "16": "2Noz8GGFa6pfXDDvqwAQ.png",
+      "17": "ecCgjikpAAo9YNEQ92jy.png",
+      "18": "cbuyPDQbnua4ttcaMekX.png"
+    },
+    "gold-storage": {
+      "1": "6Y8ZmBTD8pPRj9mHVcF2.png",
+      "2": "fkvYaE5S9FFa1bGwRvNq.png",
+      "3": "RrzngkSWBASp1TGbf6Uz.png",
+      "4": "qtMkaGqpxAhH8KAc2tk9.png",
+      "5": "1iq6hZ9C8CDqrMwBepPH.png",
+      "6": "53rWCwLtKguWpRhcog6q.png",
+      "7": "nyGvFAV5uP3rnUwD86Jh.png",
+      "8": "kg8KkqdmznSbTdunBSF6.png",
+      "9": "k8aY7oeqRktjDrFNbVJ5.png",
+      "10": "VWQrNbj3p4SswVaVYdwq.png",
+      "11": "EHo9dtEBJ7pvHcAmGrz5.png",
+      "12": "2SbWoGKNGYpgRWzD7iJM.png",
+      "13": "MDA45HVu548ttCzDMFeD.png",
+      "14": "QZiFbNYa2u1pAmn7qmoH.png",
+      "15": "op3UCRDsnQf4tmNDKpDE.png",
+      "16": "immK3pf68enKChQvRHCN.png",
+      "17": "WbRdXKo5NaknKuRUWfBW.png",
+      "18": "Ek9NnLgtEewcmqR9zJHs.png",
+      "19": "vdgn6YvtyU9sSt3SkRW3.png",
+      "20": "ybSiNQWf7DktbMMBYdnR.png"
+    },
+    "golem": {
+      "0": "NXb755DxyHuKqdUiMPaP.png",
+      "15": "J6F7L2XF3YR74e4tMEfe.png",
+      "16": "2uRaPGdN23bzdQYJCnLz.png"
+    },
+    "grand-warden": {
+      "0": "RZwYbNXnEzBRRaz6VE2W.png"
+    },
+    "haste-spell": {
+      "0": "GzBUAtgiCazF5zEzhhqc.png"
+    },
+    "haste-vial": {
+      "0": "r1J581K5JfUPGVpWDN45.png"
+    },
+    "headhunter": {
+      "0": "G4H33kWW84CLgnJ8XV67.png"
+    },
+    "healer": {
+      "0": "khxLDCjKRHVTTwUkMELm.png",
+      "11": "BaSZKF7Fi7UYoTQ7uroJ.png",
+      "12": "zdc1X5kvbx6AKAZrkyVa.png"
+    },
+    "healer-puppet": {
+      "0": "DpSGEJ9mpuwmgoeNF2LL.png"
+    },
+    "healing-tome": {
+      "0": "W6icw7aWyG2ZKcYH4Wzj.png"
+    },
+    "helper-hut": {
+      "0": "MdsnGEs79N9wdLM4yCgk.png"
+    },
+    "henchmen-puppet": {
+      "0": "aZUDPQMXEZL3BLVwKHgA.png"
+    },
+    "hero-hall": {
+      "1": "fWFh7zzXjFnZxM6CFBbb.png",
+      "2": "sxmD6eKV9ARdbDQ37eg3.png",
+      "3": "1tXo32BeZypzL446HuDf.png",
+      "4": "hqG9upsEcWnc8id5cers.png",
+      "5": "w3PguQMShp4Ywpx9xEc5.png",
+      "6": "E9sRshx1W1kvaAASyBBC.png",
+      "7": "qvjoaNojkUW3tfUpSWbB.png",
+      "8": "MeA86nBxnTa4irZX859J.png",
+      "9": "zqFZR6Rj8zkhu2agp8zJ.png",
+      "10": "PpsstJ57n4a5pfubEdgZ.png",
+      "11": "F81HFHvW2dDAa4tagvZr.png"
+    },
+    "hidden-tesla": {
+      "1": "M8FUa5p7vkHFD3tdpDqs.png",
+      "2": "tHpW2BXgP1CWNzwtNa3r.png",
+      "3": "ww7Sx1DbqGa9RWbRgCwm.png",
+      "4": "goNqTMHyPpd8s2Mzi1W1.png",
+      "5": "r7cebrTK155Ye91cxeMC.png",
+      "6": "G9U5bnCg7RFfsPn2cxC6.png",
+      "7": "fuabPrkjbrzEMBoy7Wz4.png",
+      "8": "hCmDf633QdSXshA6T4yw.png",
+      "9": "H2C6sZjW7rEARGBxbN4j.png",
+      "10": "k6REqgGHCnDVVxB5rBTx.png",
+      "11": "mpbi41S5No4TkY2UkmSn.png",
+      "12": "4er4uE3tv9CnbZuy3xCe.png",
+      "13": "Ngs2XTSy62ELDXnY5SCD.png",
+      "14": "rrh6odzZeozY9NZxXUXQ.png",
+      "15": "KKej6BkDJ9dVisWQDTLE.png",
+      "16": "CjqtWk6M5dwGpVgekR6o.png",
+      "17": "dkBneKB83P57N1doMZa3.png",
+      "18": "uuxFtPE99cMLq7TLexF2.png"
+    },
+    "hog-rider": {
+      "0": "j4rNQ5b5spFtesefx1d5.png",
+      "13": "W3LNWG6UyoEpszbrPk9f.png",
+      "14": "BRyZoYcq8zxuC6qTRn4H.png",
+      "15": "ke1b5V4CVTVvBnh5e6nP.png",
+      "16": "LPCRvARSHHcJi2KKT2wv.png"
+    },
+    "ice-block-spell": {
+      "0": "nX4SyQChjCW7FZPKyhWN.png"
+    },
+    "ice-golem": {
+      "0": "5o8L2nqLsmCUANRwuTji.png"
+    },
+    "inferno-tower": {
+      "1": "CZ3tGDgcgj7To6UDwZu3.png",
+      "2": "KCKQWAwpZTVypVURGXFg.png",
+      "3": "yjziiRcCCQDrRiMb8CLV.png",
+      "4": "hzpKXq2S8KK145qmez7i.png",
+      "5": "iySWvGUgyYvPUCvw6T2F.png",
+      "6": "6Z6yReYdYyzXHeBHuFUb.png",
+      "7": "tFJxebmBFmF8jXBBy2Q1.png",
+      "8": "39r4FgqLyAKkqiTtJpvo.png",
+      "9": "gtdD22Sh6KAbgkUofvB9.png",
+      "10": "tBqx6z3fj5Hxhc7nhU8a.png",
+      "11": "JKYPWhgYysgpm22bGE84.png"
+    },
+    "invisibility-spell": {
+      "0": "sCJoioqiFBjn8yEeydkG.png"
+    },
+    "invisibility-vial": {
+      "0": "DoPzDEH88euWA7uBbAN2.png"
+    },
+    "jump-spell": {
+      "0": "VNUGZjaePkbbRnFb7obN.png"
+    },
+    "laboratory": {
+      "1": "NU4QCrKcMrEkjUT69DQQ.png",
+      "2": "jdWRkkBZu95t4S5U69dh.png",
+      "3": "4WxVkcmQ7n5WCoTta3of.png",
+      "4": "eQRpqDMbXZUNVMK8y5w7.png",
+      "5": "Hc2VepbAQpoed6N4SUPs.png",
+      "6": "7w5BmTCgQVjgt7x7Kfvn.png",
+      "7": "GZDH6bQXWoHmyqQUKQeD.png",
+      "8": "5MtPxDaRxmREhFRrxGyk.png",
+      "9": "hg8fUAbfoMHpVJEQSFx5.png",
+      "10": "t9EKs1Uu2uEHK2Y5ZZa3.png",
+      "11": "RyobFkPaNjzbQKTr7jmt.png",
+      "12": "zt17eNd8gJjCDDDGy6oq.png",
+      "13": "n47r8mDNpzaddYy6idqH.png",
+      "14": "GMBRMRAzx58A2uCizUAE.png",
+      "15": "Dt5gsMy2yj2GjTfPe5Zp.png",
+      "16": "9EJVdq33AJm79FY7guZC.png"
+    },
+    "lassi": {
+      "0": "iBuYtUPpccbvGhL668ws.png"
+    },
+    "lava-hound": {
+      "0": "1ukzJPWz5s14fRju9UpR.png",
+      "8": "jNzKRRykk4DhCGZuCSrB.png",
+      "9": "ybB24RiWvtgr97g5H7y8.png"
+    },
+    "lavaloon-puppet": {
+      "0": "Q2aYHAU2t7c6J5b1ecKd.png"
+    },
+    "life-gem": {
+      "0": "6TH61u52n3DCBF3tpmL9.png"
+    },
+    "lightning-spell": {
+      "0": "KGWTME4hXzo8U3vKHx29.png"
+    },
+    "log-launcher": {
+      "0": "oCAXkkU1pkmGwq4v4uAh.png"
+    },
+    "magic-mirror": {
+      "0": "imQG1Pr43wn4bBsrxbuJ.png"
+    },
+    "metal-pants": {
+      "0": "WgNawAjNSest2ATLukw1.png"
+    },
+    "meteor-golem": {
+      "4": "rdk6uMJZCo97HqbUK6RE.png"
+    },
+    "meteor-staff": {
+      "0": "fjH7ChuR2dd68v9oG1ru.png"
+    },
+    "mighty-yak": {
+      "0": "582CZW2g8LsKdbgNXgNa.png"
+    },
+    "miner": {
+      "0": "aAX3G2TTiJeeJKsJ9ryR.png",
+      "12": "cCdmq59e9cctU4gFv1JN.png",
+      "13": "Yu5mYUWM2Tg3EshAkd9S.png"
+    },
+    "minion": {
+      "0": "ppDQoiyzQs4ycDPDbBv9.png",
+      "13": "SL9x37Tt8H751LuamZpn.png",
+      "15": "BM5j4srXr4PcRgY8ywmV.png"
+    },
+    "minion-prince": {
+      "0": "1cx4Q3w29NAe5nQY84Cb.png"
+    },
+    "monolith": {
+      "1": "gb96nhuYuFZh9k55ey8R.png",
+      "2": "tfHhRBfpHjbVsqUuZer3.png",
+      "3": "qS1zjZZbfKGAxuZQDjox.png",
+      "4": "qXgWFdKjNv3nghi9MTup.png"
+    },
+    "mortar": {
+      "1": "tAA6Jx47KZhQBJaRD8HG.png",
+      "2": "NsppptB3pE99BHYaCLiE.png",
+      "3": "a94STnRzUgnYuWQXS2Ax.png",
+      "4": "3TqCsGqMExPUP8BHy6hM.png",
+      "5": "DpzN5enhdThC3WwQCjqG.png",
+      "6": "4Crx5CBKUyr85TwAZMEa.png",
+      "7": "X5ZE9k9fWK3HsBvPS3uH.png",
+      "8": "cSdstAPYRJskcULnjhpi.png",
+      "9": "AhDHMBfW6aXiwjGU5sVX.png",
+      "10": "Num4kcVMJHUDgmnywVHg.png",
+      "11": "Rcyxxo2R1eNEFepR8Drb.png",
+      "12": "jFyUBZqatjdvSxRbxg7h.png",
+      "13": "6zDCwcWkdRmaJy2qLgtA.png",
+      "14": "UEzjGk4JqDkFtTUVZgPF.png",
+      "15": "Evb3tgTMtPZuyBQHGbyh.png",
+      "16": "tS8sQY9uy9UTVSQG5Xnp.png",
+      "17": "Wwj3Vf46fnmGyvFh15KG.png"
+    },
+    "multi-archer-tower": {
+      "1": "ALp9KYPbSCvngFfLTvSb.png",
+      "2": "RkoDkAivgn2yw14fVyMU.png",
+      "3": "2rNZjNQ9Dv18nuWNEtWW.png",
+      "4": "UkKjQbYgEv4YxpsiWRHk.png"
+    },
+    "overgrowth-spell": {
+      "0": "RNeC8jmyd4ppbjfG1ont.png"
+    },
+    "pekka": {
+      "0": "xdATVE9wiuWJQr9jmxcL.png",
+      "13": "k49rUezs4YzgmFPraDkS.png",
+      "14": "Mm8Nox2aL3LnyVKjx15t.png"
+    },
+    "pet-house": {
+      "1": "jkvuAipg9wg2vZzthK4j.png",
+      "2": "Y8vDgX5RQ3XAisuih4pK.png",
+      "3": "uqyFcX2M7ZJyL2K1DLYd.png",
+      "4": "MYbDZ94vAFMsn1Tvi1Gu.png",
+      "5": "UcPTLZYfFLap8EyVVFQJ.png",
+      "6": "e6VP9EG4mK4AqfvAeXa1.png",
+      "7": "CWJZ9rLy9jK4itM6pe4p.png",
+      "8": "wtgbVDPpX5yrmhPSg83D.png",
+      "9": "D1UzPJ68ePEmWEK4joWH.png",
+      "11": "awtSwbSFUMJaP2yTpDWP.png",
+      "12": "afvUasp6KLfpn2A6QnPU.png"
+    },
+    "phoenix": {
+      "0": "LZN43Y6ZV7uavkLL2cQ2.png"
+    },
+    "poison-lizard": {
+      "0": "heSRvJXy1LXsJjX7dbxX.png"
+    },
+    "poison-spell": {
+      "0": "BNJjfWFy4HRm4XPvLWuK.png"
+    },
+    "rage-gem": {
+      "0": "KPWpUNeCeZ3uFCV7Wys2.png"
+    },
+    "rage-spell": {
+      "0": "FM8DRbDKjA8iBYmqSjqg.png"
+    },
+    "rage-vial": {
+      "0": "CRW4X3FoaTpMgMG8z4gY.png"
+    },
+    "recall-spell": {
+      "0": "4ZjpnpCN2haDdAdWug7B.png"
+    },
+    "resource-dark-elixir": {
+      "0": "Wx5h5SsBv89NGkfHFziZ.png"
+    },
+    "resource-elixir": {
+      "0": "9LAh1zushg8e5Luyd8L3.png"
+    },
+    "resource-gems": {
+      "0": "u7pauwgAjgRLZUNKg3jT.png"
+    },
+    "resource-glowy-ore": {
+      "0": "54BRhBgyLWvGDsg2UCsj.png"
+    },
+    "resource-gold": {
+      "0": "iNbJM5iFm2AZTSRgc5K5.png"
+    },
+    "resource-shiny-ore": {
+      "0": "vcy22P2s3SfB91tUm6HV.png"
+    },
+    "resource-starry-ore": {
+      "0": "zaS6mtw1tiftumPVcgPY.png"
+    },
+    "revenge-tower": {
+      "1": "Wm8sJtwRnxjnHknS6htY.png",
+      "2": "AuohMH2phuF59cNeJ7yo.png"
+    },
+    "revive-spell": {
+      "0": "dmiG69Yai55i8x247ENb.png"
+    },
+    "ricochet-cannon": {
+      "1": "vkqqKj1aVyr9QK9GY3wk.png",
+      "2": "tUvdw7z4Kpkf4qUPvLYY.png",
+      "3": "VQypjCGcm3oEjxKzgRxs.png",
+      "4": "zuoTKqF9YTUo7eyEqqLS.png",
+      "5": "kpNkyFinoBo7cyPgTZ6X.png"
+    },
+    "rocket-spear": {
+      "0": "8SBKAk1QhwKreVBwCxi7.png"
+    },
+    "root-rider": {
+      "0": "RU62YszUtdey3YGcNH4X.png",
+      "4": "rxm7PsikvavHzdAiWxyk.png",
+      "5": "7r1mTsMoGbHRJ6Jz89vy.png"
+    },
+    "royal-champion": {
+      "0": "HFfaXVxR4HxHbbHSdMyT.png"
+    },
+    "royal-gem": {
+      "0": "F8KLJGvNMY82qcKvjuox.png"
+    },
+    "scattershot": {
+      "1": "XTMjYeJmaZuo8xouoPNh.png",
+      "2": "KV8HcUDmM3Ku1nFWx2ne.png",
+      "3": "Mxmi4nz9AybTPWLNe6Er.png",
+      "4": "EqZXKyJny744xDg53kaP.png",
+      "5": "uRRgwpL1HAm4AuGfns2a.png",
+      "6": "rcdhxzcrkdib3gq5MaC6.png",
+      "7": "q7GKtmg1ZFAPg5PoQoha.png"
+    },
+    "seeking-air-mine": {
+      "1": "vGFk6phMZXUme2f8EFmH.png",
+      "3": "ju6tFuvK46mL3WJ12iYa.png",
+      "5": "ApWRE7wYUgGPqGG5NS6R.png"
+    },
+    "seeking-shield": {
+      "0": "9AoJDzHarE1eTKpTBzTV.png"
+    },
+    "siege-barracks": {
+      "0": "CaDaFuVctEzNm7r42mDP.png",
+      "6": "XeCm2BstSHxzWrbWG7Le.png"
+    },
+    "skeleton-spell": {
+      "0": "wkF7wuwt7XFExi1PU8Ez.png"
+    },
+    "skeleton-trap": {
+      "1": "9MQ7ph4pTvkyHP77jhZH.png",
+      "3": "1LfkQbGm9BrY3e1EDAYA.png"
+    },
+    "snake-bracelet": {
+      "0": "f82DPpieWERbFbt1JsVh.png"
+    },
+    "sneezy": {
+      "0": "Q8zKTRDHsJrrfNBnCK63.png"
+    },
+    "spell-factory": {
+      "1": "aAxRfnEhwztCcidRXThp.png",
+      "2": "ghuQ8wiu786GUsTA2KMh.png",
+      "3": "z28B5PxVEdHTYLGMXSuR.png",
+      "4": "fpdk1jBzcYvj2N2XofwZ.png",
+      "5": "qr3j3qmMeb9MDCzxHnmq.png",
+      "6": "gFt84dEZRUHP1UTAJkra.png",
+      "7": "x2DWXibzJiuTP5PJawBy.png",
+      "9": "kEtYPJxz5JYheHFcBNfN.png",
+      "10": "bQyhR2PTHdop6YNgNzLB.png"
+    },
+    "spiky-ball": {
+      "0": "prwWtENX2mXKJqpQ59nx.png"
+    },
+    "spirit-fox": {
+      "0": "ZBJNXV2aggNckQjALg9y.png"
+    },
+    "spring-trap": {
+      "1": "PMy2uoCBH98httUcatKP.png",
+      "3": "FyJDxS6CBB9JSC5DbrWf.png",
+      "5": "5A8WXe6t1Yn6BD9vFxKf.png",
+      "14": "mvyEWZe82xTr2N1QSGon.png"
+    },
+    "stick-horse": {
+      "0": "1pcS4MhAR65PnXo7kr2Y.png"
+    },
+    "stone-slammer": {
+      "0": "jMSqqLeLLkvCruQt4tZn.png",
+      "6": "tyhp3u41KQe72jqu2Hhd.png"
+    },
+    "super-wizard-tower": {
+      "1": "KF2uCnSQLEjJznN4Vaqb.png",
+      "2": "C3LdpmUXSJN64eB7Gx7u.png"
+    },
+    "thrower": {
+      "0": "zfudju9z4KDcNz3Nwbhv.png",
+      "4": "EaFgcaRudeWbpMxMoDeg.png",
+      "5": "LPR9C6o9TV5Kb1eACW88.png"
+    },
+    "tornado-trap": {
+      "1": "JEkyco2PMM9kK92dCsam.png",
+      "2": "Rxn52vwmYQkkgq5KWkpK.png"
+    },
+    "totem-spell": {
+      "0": "iTCd5qxzuinBaTVEfbf4.png"
+    },
+    "town-hall": {
+      "1": "YdaeTe13hddqLfbF1AWa.png",
+      "2": "jc1x2Pgqmi17UxKxbAtM.png",
+      "3": "hafRdqGsDdTzmSwppBrs.png",
+      "4": "cnS9Vf1ie95AvehZCthr.png",
+      "5": "agx8WigPyxC3twEF1vSp.png",
+      "6": "3N2KrrM4VTTFxEKFsDxb.png",
+      "7": "hkqAoNsvFEPx9YmNbFzJ.png",
+      "8": "EkiXEgNaJBf65dtRjyxo.png",
+      "9": "CRe5ypSFfDZ6eUPMxu7E.png",
+      "10": "33QB5s8vS4cJ9pMmJW6w.png",
+      "11": "Edcg6B2SmVhYK88jPe1z.png",
+      "12": "jDacTa8fr4ZXXKmaA85F.png",
+      "13": "jK8EyFyguX5xreGrVWWW.png",
+      "14": "3XUhvbLXbWUTRXLwwcS3.png",
+      "15": "1Dm7UFiA7AQF4x6aSkZm.png",
+      "16": "8g1jsLJBbjbDupP2Zoo3.png",
+      "17": "VGc26z7vEZC64RLrskki.png",
+      "18": "1z2oXetM1y2cE87U9yit.psd",
+      "19": "41uao8JJWRfX1N2MDSkf.psd"
+    },
+    "troop-launcher": {
+      "0": "HiDZ3pjinZXkQExN3XYm.png"
+    },
+    "unicorn": {
+      "0": "ZHgNNcVFTVPVNeatfk2B.png"
+    },
+    "valkyrie": {
+      "0": "NZnPdaYdehsARB1VKTdc.png",
+      "12": "6FUJ18LnbSexu5yjRq4U.png",
+      "13": "boarmk6ZCGxnAYXTL91C.png"
+    },
+    "vampstache": {
+      "0": "xVvwVgixdDVPX5Y5ajhT.png"
+    },
+    "wall": {
+      "1": "2mimPhjR8bBvUYRcK62J.png",
+      "2": "YUrT8dBFpRUJ8Fke15GK.png",
+      "3": "jx9r5NeMUo5Jma3xybiZ.png",
+      "4": "kbjgfzsUnokA2p2RYpru.png",
+      "5": "TpeUPwLP8adUBo1oGdBV.png",
+      "6": "Wu3yA1wxpnLYWieCGwZR.png",
+      "7": "QdcjcrwKwXAapsgKWpWX.png",
+      "8": "MQBSs3Dj1z2HxuesqAb6.png",
+      "9": "Ld2wUm1redTAT23tcHan.png",
+      "10": "pMjTYf4WeQVtjkcZZKio.png",
+      "11": "Xe7JwQTpRyXiiGP7CyEq.png",
+      "12": "EJQ4cReP7FZj92Wu46z8.png",
+      "13": "pPaRf7pxACUR77EWFjXb.png",
+      "14": "PdJMpwDbFE8E47ZoKxEQ.png",
+      "15": "YT799vRpM12wZcX15kSu.png",
+      "16": "VfTEaTQQg1Mm7XznuJLo.png",
+      "17": "yEhxv1Uo6zw67y3hQAez.png",
+      "18": "jVYjSa5Ss66VEfH287ZJ.png",
+      "19": "XVH4isH9tpQVXP44q4Bu.png",
+      "20": "vVDEgdzouC2B8xKej9k3.png"
+    },
+    "wall-breaker": {
+      "0": "YhMsAEUoAghXUUFRD5Am.png",
+      "11": "xR9xdHiS1AoREFEf14bP.png",
+      "14": "16x1zrMZhX3pECxqJuu1.png",
+      "15": "K4ADXzveA6pU7KpECKw3.png"
+    },
+    "wall-wrecker": {
+      "0": "5MuGEwqasGcdXcso7Qb9.png"
+    },
+    "witch": {
+      "0": "4rtnXwdAqFkDhr97o98z.png",
+      "8": "s3rZ1rEteZjvy67FyYiG.png",
+      "9": "SZQefHt9tHDEQxJnESGi.png"
+    },
+    "wizard": {
+      "0": "i9n3Kwxq4rDqybybgswW.png",
+      "13": "NgyvgStN7VUYCbqNh7TG.png",
+      "14": "WgMaxaXXxN6MzFPkWvrX.png",
+      "15": "fURUrds9rJgLw6U7WUZk.png"
+    },
+    "wizard-tower": {
+      "1": "LmNH2GJQwpVWfP18WvHV.png",
+      "2": "beRMS1JuG62H8MM1V1rU.png",
+      "3": "mbNg6RVjs7NrAc2WQ3CT.png",
+      "4": "RqxCgM5JYu7tV3tMAora.png",
+      "5": "MomyyiZAECaErgFFdrf5.png",
+      "6": "8jdXkjXEMQitHZ2urugS.png",
+      "7": "ELYuKoDiMY1K5nZNorsX.png",
+      "8": "e91STXCY5MawEHpkAMJb.png",
+      "9": "CPo35B7wWoHJYB9Jspcr.png",
+      "10": "cQbDhBnP7amBGCVsPtke.png",
+      "11": "L2pUGfNQJexkUK4pAEjH.png",
+      "12": "DDUTMu9tnWRDfZiAfvdE.png",
+      "13": "AxPAcsHUCuwfr9zNYGcw.png",
+      "14": "hZhUyf9s4hm5vAKwgcgC.png",
+      "15": "nceG5xt7amYnUxQRMMwp.png",
+      "16": "AWAxqxSQtZffws2bHqZu.png",
+      "17": "XNSwBTTQzZiRRS1tsGtC.png"
+    },
+    "workshop": {
+      "1": "tHBqxRVPcBugMo57gTom.png",
+      "2": "VQFfZbRUjanmMAnzbduu.png",
+      "3": "4CjNj48zW3o15Aqnn95B.png",
+      "4": "ZdpT9vS9SEPN7hTVoCSX.png",
+      "5": "1zUQU19rDHEYx4fxEJhJ.png",
+      "6": "s7bRJLqCx6hB4bCTqrZs.png",
+      "7": "JE3YaxgqRLvYrcZ6JMig.png",
+      "9": "VxZAs8z8kfBsNbmgUSBz.png"
+    },
+    "x-bow": {
+      "1": "8aGC9YbRvKrafzbrNQzB.png",
+      "2": "aGzHz1KTXsCYUnMMpErZ.png",
+      "3": "ZYrJcrm7NjW3rPDTCXrX.png",
+      "4": "hnpETqRCpMGCgWfMEMSc.png",
+      "5": "ARVAUgU4CgXoRXCqhKuj.png",
+      "6": "Y9WyQigWNo9cb6yvHSdc.png",
+      "7": "vAFTxpwYoG7mPGRBFZpX.png",
+      "8": "DSN6ziZo6jmYm7seV4gB.png",
+      "9": "ETj65H2bv1DxFYnh8QZn.png",
+      "10": "8kyHfz3o9H1x5Pjj9CTd.png",
+      "11": "CrFk563tvNbGTHUL1BHw.png",
+      "12": "3LxuD5yozF3avR89FF5A.png",
+      "13": "KZsGuDmZNFXNJ3PdQ5J3.png",
+      "14": "mttRFTjaee17rq7KqFUq.png"
+    },
+    "yeti": {
+      "0": "ao1Zrg857YSFgBkiRi1N.png",
+      "8": "Ew25jV4Ui2FQUaHwxzk6.png",
+      "9": "bn5jraL2yygirnFgLjRq.png"
+    }
+  }
+}
