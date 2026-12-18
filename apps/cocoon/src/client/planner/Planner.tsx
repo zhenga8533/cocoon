@@ -1,18 +1,32 @@
 import { PlanError, planVillage } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
-import { useDeferredValue, useMemo } from "react";
+import { ChartGantt, LayoutDashboard, ListChecks, SlidersHorizontal, Zap } from "lucide-react";
+import { type ReactNode, useDeferredValue, useMemo } from "react";
+import { Card } from "../ui/Card";
+import { Disclosure } from "../ui/Disclosure";
+import { Tabs } from "../ui/Tabs";
+import { useMediaQuery, WIDE } from "../useMediaQuery";
 import { type SavedVillage, useVillages } from "../villages";
 import { BuilderTimeline } from "./BuilderTimeline";
-import { PlanSettingsCard } from "./PlanSettingsCard";
+import { PlanSettingsForm, settingsSummary } from "./PlanSettingsForm";
 import { ProgressMeters } from "./ProgressMeters";
 import { ResourceTiles } from "./ResourceTiles";
 import { RushCard } from "./RushCard";
 import { BUDGETED, toPlanOptions } from "./settings";
 import { TimeTiles } from "./TimeTiles";
 import { UpgradeTable } from "./UpgradeTable";
+import type { PlanView } from "./views";
 
-export function Planner({ bundle, saved }: { bundle: GameDataBundle; saved: SavedVillage }) {
+interface Props {
+  bundle: GameDataBundle;
+  saved: SavedVillage;
+  view: PlanView;
+  onViewChange: (view: PlanView) => void;
+}
+
+export function Planner({ bundle, saved, view, onViewChange }: Props) {
   const updateSettings = useVillages((state) => state.updateSettings);
+  const wide = useMediaQuery(WIDE);
   const settings = saved.settings ?? {};
   // Planning several Town Halls ahead takes a moment: keep typing in the settings responsive.
   const deferred = useDeferredValue(settings);
@@ -37,33 +51,86 @@ export function Planner({ bundle, saved }: { bundle: GameDataBundle; saved: Save
     : {};
   const unaffordable = plan.schedule.unscheduled.length;
 
+  const form = (
+    <PlanSettingsForm
+      plan={plan}
+      settings={settings}
+      onChange={(changes) => updateSettings(saved.id, changes)}
+    />
+  );
+  const tabs = [
+    { value: "overview", label: <TabLabel icon={<LayoutDashboard />}>Overview</TabLabel> },
+    { value: "timeline", label: <TabLabel icon={<ChartGantt />}>Timeline</TabLabel> },
+    { value: "upgrades", label: <TabLabel icon={<ListChecks />}>Upgrades</TabLabel> },
+    ...(plan.rush
+      ? [{ value: "rush", label: <TabLabel icon={<Zap />}>Rush check</TabLabel> } as const]
+      : []),
+  ] as const;
+  // A rush check link to a village that isn't rushed shows the overview.
+  const shown: PlanView = view === "rush" && !plan.rush ? "overview" : view;
+
   return (
-    <div className="flex flex-col gap-6">
-      <PlanSettingsCard
-        plan={plan}
-        settings={settings}
-        onChange={(changes) => updateSettings(saved.id, changes)}
-      />
-      <TimeTiles plan={plan} />
-      {unaffordable > 0 && (
-        <p className="rounded-xl border border-line bg-surface p-4 text-danger text-sm">
-          {unaffordable.toLocaleString()} upgrades never become affordable with this income, so
-          they're left off the timeline. Add income for the resources they need.
-        </p>
+    <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      {wide ? (
+        <aside className="sticky top-20">
+          {/* Scrolls inside its own border when it's taller than the window. */}
+          <Card title="Plan settings" className="max-h-[calc(100dvh-6rem)] overflow-y-auto">
+            {form}
+          </Card>
+        </aside>
+      ) : (
+        <Disclosure
+          title="Plan settings"
+          summary={settingsSummary(plan, settings)}
+          icon={<SlidersHorizontal aria-hidden />}
+        >
+          {form}
+        </Disclosure>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_2fr]">
-        <ProgressMeters plan={plan} />
-        <ResourceTiles plan={plan} income={income} />
+
+      <div className="flex min-w-0 flex-col gap-6">
+        <TimeTiles plan={plan} />
+        {unaffordable > 0 && (
+          <p className="rounded-xl border border-line bg-surface p-4 text-danger text-sm">
+            {unaffordable.toLocaleString()} upgrades never become affordable with this income, so
+            they're left off the timeline. Add income for the resources they need.
+          </p>
+        )}
+        <Tabs
+          label="Plan sections"
+          variant="underline"
+          value={shown}
+          onValueChange={onViewChange}
+          tabs={tabs}
+        >
+          {shown === "overview" && (
+            <div className="grid items-start gap-6 xl:grid-cols-[2fr_3fr]">
+              <ProgressMeters plan={plan} />
+              <ResourceTiles plan={plan} income={income} />
+            </div>
+          )}
+          {shown === "timeline" && <BuilderTimeline plan={plan} budgeted={budgeted} />}
+          {shown === "upgrades" && <UpgradeTable plan={plan} />}
+          {shown === "rush" && plan.rush && <RushCard rush={plan.rush} />}
+        </Tabs>
+        {plan.unknownIds.length > 0 && (
+          <p className="text-muted text-sm">
+            {plan.unknownIds.length} items in your export aren't in Cocoon's game data yet (newer
+            than game {bundle.gameVersion ?? "data"}), so they're left out.
+          </p>
+        )}
       </div>
-      <BuilderTimeline plan={plan} budgeted={budgeted} />
-      {plan.rush && <RushCard rush={plan.rush} />}
-      <UpgradeTable plan={plan} />
-      {plan.unknownIds.length > 0 && (
-        <p className="text-muted text-sm">
-          {plan.unknownIds.length} items in your export aren't in Cocoon's game data yet (newer than
-          game {bundle.gameVersion ?? "data"}), so they're left out.
-        </p>
-      )}
     </div>
+  );
+}
+
+function TabLabel({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <span aria-hidden className="contents">
+        {icon}
+      </span>
+      {children}
+    </>
   );
 }

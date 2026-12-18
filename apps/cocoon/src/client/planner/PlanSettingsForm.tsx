@@ -1,0 +1,192 @@
+import type { Plan } from "@cocoon/core";
+import type { ReactNode } from "react";
+import { RESOURCE_LABELS } from "../format";
+import { Button } from "../ui/Button";
+import { Field } from "../ui/Field";
+import { NumberInput } from "../ui/NumberInput";
+import { RadioGroup } from "../ui/RadioGroup";
+import { Select } from "../ui/Select";
+import { Switch } from "../ui/Switch";
+import { BUDGETED, GOLD_PASS_STEPS, type PlanSettings } from "./settings";
+
+interface Props {
+  plan: Plan;
+  settings: PlanSettings;
+  onChange: (changes: Partial<PlanSettings>) => void;
+}
+
+const GOLD_PASS_OPTIONS = GOLD_PASS_STEPS.map((step) => ({
+  value: step as number,
+  label: step === 0 ? "None" : `${step}% faster`,
+}));
+
+const STRATEGIES = [
+  { value: "max", label: "After maxing the Town Hall before" },
+  { value: "rush", label: "As soon as a builder is free" },
+] as const;
+
+const POTIONS = [
+  ["builder", "Builder Potions"],
+  ["lab", "Research Potions"],
+  ["petHouse", "Pet Potions"],
+] as const;
+
+/** The plan's settings, in three groups: one column in the sidebar, three across below it. */
+export function PlanSettingsForm({ plan, settings, onChange }: Props) {
+  const townHalls = Array.from(
+    { length: plan.maxTownHall - plan.minTargetTownHall + 1 },
+    (_, i) => plan.minTargetTownHall + i,
+  ).map((level) => ({
+    value: level,
+    label: `Town Hall ${level}${level === plan.townHallLevel ? " (current)" : ""}`,
+  }));
+  const budgetOn = settings.budgetOn ?? false;
+
+  return (
+    <div className="grid gap-x-8 gap-y-6 md:grid-cols-3 lg:grid-cols-1 [&>*]:min-w-0">
+      <Group title="Goal">
+        <Field label="Plan up to">
+          <Select
+            value={plan.targetTownHall}
+            onValueChange={(targetTownHall) => onChange({ targetTownHall })}
+            options={townHalls}
+          />
+        </Field>
+        {plan.targetTownHall > plan.townHallLevel && (
+          <RadioGroup
+            label="Upgrade the Town Hall"
+            value={plan.strategy}
+            onValueChange={(strategy) => onChange({ strategy })}
+            options={STRATEGIES}
+          />
+        )}
+        <Field
+          label="Builders"
+          description={
+            settings.builders !== undefined && (
+              <Button variant="link" size="sm" onClick={() => onChange({ builders: undefined })}>
+                Use my huts
+              </Button>
+            )
+          }
+        >
+          <NumberInput
+            min={1}
+            max={10}
+            value={plan.builders}
+            onValueChange={(builders) => onChange({ builders })}
+          />
+        </Field>
+      </Group>
+
+      <Group title="Boosts">
+        <Field label="Gold Pass builders">
+          <Select
+            value={settings.goldPass?.builder ?? 0}
+            onValueChange={(builder) => onChange({ goldPass: { ...settings.goldPass, builder } })}
+            options={GOLD_PASS_OPTIONS}
+          />
+        </Field>
+        <Field label="Gold Pass research">
+          <Select
+            value={settings.goldPass?.research ?? 0}
+            onValueChange={(research) => onChange({ goldPass: { ...settings.goldPass, research } })}
+            options={GOLD_PASS_OPTIONS}
+          />
+        </Field>
+        {POTIONS.map(([pool, label]) => (
+          <Field key={pool} label={label}>
+            <NumberInput
+              min={0}
+              max={999}
+              value={settings.potions?.[pool] ?? 0}
+              disabled={!plan.potionsKnown}
+              onValueChange={(n) => onChange({ potions: { ...settings.potions, [pool]: n } })}
+            />
+          </Field>
+        ))}
+        {!plan.potionsKnown && (
+          <p className="text-muted text-xs">This game data has no potion strengths.</p>
+        )}
+      </Group>
+
+      <Group title="Income">
+        <Switch checked={budgetOn} onCheckedChange={(on) => onChange({ budgetOn: on })}>
+          Wait until I can afford each upgrade
+        </Switch>
+        <table className="text-sm">
+          <thead className="text-muted">
+            <tr>
+              <th className="pb-1 text-left font-normal">
+                <span className="sr-only">Resource</span>
+              </th>
+              <th className="pb-1 text-left font-normal">In storage</th>
+              <th className="pb-1 text-left font-normal">Per day</th>
+            </tr>
+          </thead>
+          <tbody>
+            {BUDGETED.map((resource) => {
+              const account = settings.budget?.[resource] ?? { stored: 0, perDay: 0 };
+              const set = (changes: Partial<typeof account>) =>
+                onChange({
+                  budget: { ...settings.budget, [resource]: { ...account, ...changes } },
+                });
+              return (
+                <tr key={resource}>
+                  <th scope="row" className="pr-2 text-left font-normal">
+                    {RESOURCE_LABELS[resource]}
+                  </th>
+                  <td className="py-0.5 pr-2">
+                    <NumberInput
+                      aria-label={`${RESOURCE_LABELS[resource]} in storage`}
+                      value={account.stored}
+                      disabled={!budgetOn}
+                      steppers={false}
+                      onValueChange={(stored) => set({ stored })}
+                    />
+                  </td>
+                  <td className="py-0.5">
+                    <NumberInput
+                      aria-label={`${RESOURCE_LABELS[resource]} per day`}
+                      value={account.perDay}
+                      disabled={!budgetOn}
+                      steppers={false}
+                      onValueChange={(perDay) => set({ perDay })}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="text-muted text-xs">
+          Upgrades are paid when they start. Storage caps and loot from wars, raids and events
+          aren't modelled: put an average in "Per day".
+        </p>
+      </Group>
+    </div>
+  );
+}
+
+/** One line describing the settings, shown while they're folded away. */
+export function settingsSummary(plan: Plan, settings: PlanSettings): string {
+  const parts = [
+    plan.targetTownHall > plan.townHallLevel
+      ? `Up to Town Hall ${plan.targetTownHall}`
+      : `Town Hall ${plan.townHallLevel}`,
+    `${plan.builders} builders`,
+  ];
+  const goldPass = Math.max(settings.goldPass?.builder ?? 0, settings.goldPass?.research ?? 0);
+  if (goldPass > 0) parts.push("Gold Pass");
+  if (settings.budgetOn) parts.push("income on");
+  return parts.join(" · ");
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="font-medium text-muted text-xs uppercase tracking-wide">{title}</h3>
+      {children}
+    </div>
+  );
+}

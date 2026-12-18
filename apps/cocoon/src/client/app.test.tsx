@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createAppRouter } from "./router";
 import { useVillages } from "./villages";
@@ -21,16 +22,27 @@ beforeEach(() => {
   useVillages.setState({ villages: {}, currentId: null });
 });
 
+// Tests run at a phone's width unless they widen the window.
+afterEach(async () => {
+  await page.viewport(414, 896);
+});
+
+async function trySample() {
+  const app = await renderApp();
+  await app.screen.getByRole("button", { name: "Try it" }).click();
+  await expect
+    .element(app.screen.getByRole("heading", { level: 1, name: "Sample Town Hall 14" }))
+    .toBeVisible();
+  return app;
+}
+
 describe("the app", () => {
   it("plans a sample village end to end", async () => {
-    const { screen, router } = await renderApp();
-    await expect.element(screen.getByRole("heading", { name: "Plan your village" })).toBeVisible();
-
-    await screen.getByRole("button", { name: "Try it" }).click();
-    await expect.element(screen.getByRole("heading", { name: "Plan", exact: true })).toBeVisible();
+    const { screen, router } = await trySample();
     expect(router.state.location.pathname).toBe("/villages/SAMPLE-TH14");
 
-    // Plan one Town Hall further.
+    // Plan one Town Hall further. On a phone the settings start folded away.
+    await screen.getByRole("button", { name: /Plan settings/ }).click();
     await screen.getByRole("combobox", { name: "Plan up to" }).click();
     await screen.getByRole("option", { name: "Town Hall 15" }).click();
     const tiles = screen.getByRole("region", { name: "Time to max" });
@@ -39,9 +51,7 @@ describe("the app", () => {
   });
 
   it("lists saved villages on the home page and removes one after confirming", async () => {
-    const { screen, router } = await renderApp();
-    await screen.getByRole("button", { name: "Try it" }).click();
-    await expect.element(screen.getByRole("heading", { name: "Plan", exact: true })).toBeVisible();
+    const { screen, router } = await trySample();
 
     await screen.getByRole("link", { name: "Villages" }).click();
     await expect.element(screen.getByRole("heading", { name: "Your villages" })).toBeVisible();
@@ -52,6 +62,39 @@ describe("the app", () => {
     await expect.element(screen.getByRole("heading", { name: "Plan your village" })).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
     expect(useVillages.getState().villages).toEqual({});
+  });
+
+  it("keeps the plan's section in the URL", async () => {
+    const { screen, router } = await trySample();
+    await expect.element(screen.getByRole("heading", { name: /Progress to max/ })).toBeVisible();
+
+    await screen.getByRole("tab", { name: "Timeline" }).click();
+    await expect.element(screen.getByRole("heading", { name: "Upgrade timeline" })).toBeVisible();
+    expect(router.state.location.search).toEqual({ view: "timeline" });
+
+    await router.navigate({
+      to: "/villages/$villageSlug",
+      params: { villageSlug: "SAMPLE-TH14" },
+      search: { view: "upgrades" },
+    });
+    await expect.element(screen.getByRole("heading", { name: "Upgrades left" })).toBeVisible();
+  });
+
+  it("shows the plan settings in a sidebar on wide screens", async () => {
+    await page.viewport(1280, 900);
+    const { screen } = await trySample();
+    await expect.element(screen.getByRole("heading", { name: "Plan settings" })).toBeVisible();
+    await expect.element(screen.getByRole("combobox", { name: "Plan up to" })).toBeVisible();
+  });
+
+  it("cycles the colour theme", async () => {
+    const { screen } = await renderApp();
+    await screen.getByRole("button", { name: "Theme: match the system" }).click();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    await screen.getByRole("button", { name: "Theme: light" }).click();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    await screen.getByRole("button", { name: "Theme: dark" }).click();
+    expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
   it("says when a village isn't saved in this browser", async () => {

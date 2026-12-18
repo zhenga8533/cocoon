@@ -37,16 +37,25 @@ export function HomePage() {
                 <Link
                   to="/villages/$villageSlug"
                   params={{ villageSlug: villageSlug(saved.id) }}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 hover:bg-surface-2"
+                  className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-accent/40 hover:bg-surface-2"
                 >
-                  <span className="flex flex-col gap-0.5">
-                    <span className="font-medium">{saved.label}</span>
+                  <span
+                    aria-hidden
+                    className="grid size-11 shrink-0 place-items-center rounded-lg bg-surface-3 font-semibold text-lg tabular-nums"
+                  >
+                    {townHall > 0 ? townHall : "?"}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate font-medium">{saved.label}</span>
                     <span className="text-muted text-sm">
                       {townHall > 0 && <>Town Hall {townHall} · </>}
                       saved {new Date(saved.savedAt).toLocaleDateString()}
                     </span>
                   </span>
-                  <ChevronRight aria-hidden className="size-4 text-muted" />
+                  <ChevronRight
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+                  />
                 </Link>
               </li>
             );

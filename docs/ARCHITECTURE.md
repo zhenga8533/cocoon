@@ -44,16 +44,23 @@ bundle them, so there is no per-package build step.
 | ------------- | ------------------------------------------------------------------------------------ |
 | `router.tsx`  | Routes (TanStack Router, defined in code): `/`, `/villages/$slug`, `/players[/$tag]` |
 | `pages/`      | One component per route, plus `AppShell` (header, nav, footer)                       |
-| `planner/`    | The planner's cards, its settings schema and the timeline                            |
+| `planner/`    | The planner: settings form, section tabs (`?view=`), cards and the timeline          |
 | `components/` | Pieces shared by pages (village import, sample village)                              |
 | `ui/`         | Cocoon's UI kit: small components on Base UI, styled with the theme tokens           |
 | `villages.ts` | Saved villages and their plan settings (Zustand, persisted, validated on load)       |
+| `theme.ts`    | The light / dark / system theme choice (Zustand, persisted)                          |
 
 - **UI kit.** Pages use `ui/` components rather than raw form elements: Base UI handles keyboard,
   focus and screen-reader behaviour, and the look lives in one place. Import each component from
   its own file (`../ui/Select`); there is deliberately no barrel file, so pages that are loaded
   lazily keep their components out of the first download.
 - **Theme.** Colours are tokens in `styles.css` (`--color-*`); components use only token names.
+  Each token is a `light-dark()` pair, so one set of class names serves both modes: the page
+  follows the system unless the header's toggle sets `data-theme` on `<html>`. Chart series
+  colours (`--color-series-*`) are validated for colour-blind separation in each mode.
+- **Layout.** From the `lg` breakpoint the village page puts the plan settings in a sticky
+  sidebar; below it they fold into a disclosure. The plan's sections are tabs, and the open one
+  is in the URL (`?view=timeline`), so it survives reloads and can be linked.
 - **Code splitting.** The village and player pages load on first visit; the game data bundle loads
   when a page first needs it.
 - **Tests.** `test/` holds Worker tests (Workers runtime). `src/client/**/*.test.tsx` run in real

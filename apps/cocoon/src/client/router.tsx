@@ -8,6 +8,7 @@ import {
 import { AppShell } from "./pages/AppShell";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { type PlanView, parsePlanView } from "./planner/views";
 
 const rootRoute = createRootRoute({ component: AppShell, notFoundComponent: NotFoundPage });
 
@@ -17,6 +18,11 @@ const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", comp
 const villageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/villages/$villageSlug",
+  // `?view=` picks the plan's section; the overview needs none.
+  validateSearch: (search: { view?: unknown }): { view?: PlanView } => {
+    const view = parsePlanView(search.view);
+    return view && view !== "overview" ? { view } : {};
+  },
   // The planner and its controls load with the first visit to a village.
   component: lazyRouteComponent(() => import("./pages/VillagePage"), "VillagePage"),
 });
