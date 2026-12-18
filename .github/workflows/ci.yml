@@ -46,7 +46,16 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run deploy
+      # Worker secrets go up with the new version. jq builds the JSON so no value passes
+      # through the shell; an unset secret is left out, which keeps the Worker's current one.
+      - name: Deploy
+        run: |
+          secrets="$RUNNER_TEMP/worker-secrets.json"
+          trap 'rm -f "$secrets"' EXIT
+          jq -n --arg coc "$WORKER_COC_API_TOKEN" \
+            'if $coc == "" then {} else {COC_API_TOKEN: $coc} end' > "$secrets"
+          pnpm --filter cocoon run deploy --secrets-file "$secrets"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_COC_API_TOKEN: ${{ secrets.COC_API_TOKEN }}

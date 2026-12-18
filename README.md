@@ -64,11 +64,18 @@ cp apps/cocoon/.dev.vars.example apps/cocoon/.dev.vars   # and fill in COC_API_T
 
 ## Deployment
 
-CI deploys `main` to Cloudflare once it's enabled:
+CI deploys `main` to Cloudflare once it's enabled. Everything is set in the GitHub repository
+(Settings → Secrets and variables → Actions):
 
-1. Add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-2. Set the API token on the Worker: `pnpm --filter cocoon exec wrangler secret put COC_API_TOKEN`.
+1. Add the repository secrets `CLOUDFLARE_API_TOKEN` (a Cloudflare token from the "Edit Cloudflare
+   Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
+2. Optionally add `COC_API_TOKEN`: a key from developer.clashofclans.com for the RoyaleAPI proxy
+   IP `45.79.218.79`. Each deploy uploads it as a Worker secret. Without it, player lookup answers
+   "not configured" and everything else works.
 3. Set the repository variable `DEPLOY_ENABLED` to `true`.
+
+To change the key, update the GitHub secret and re-run the latest CI run on `main`. For local
+development, put it in `apps/cocoon/.dev.vars` (see `.dev.vars.example`).
 
 ## License
 
