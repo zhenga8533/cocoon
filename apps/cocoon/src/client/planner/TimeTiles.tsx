@@ -1,26 +1,52 @@
 import { BUILDER_CATEGORIES, formatDuration, type Plan, sumTotals } from "@cocoon/core";
 import { Castle, FlaskConical, Hammer, PawPrint } from "lucide-react";
 import type { ReactNode } from "react";
+import { type Tone, toneText } from "../ui/Card";
+import { cn } from "../ui/cn";
+
+const tileTint: Record<Tone, string> = {
+  accent: "from-accent/14",
+  gold: "from-gold/16",
+  elixir: "from-elixir/14",
+  sky: "from-sky/14",
+  danger: "from-danger/14",
+};
 
 export function Tile({
   label,
   value,
   detail,
   icon,
+  tone = "accent",
 }: {
   label: string;
   value: ReactNode;
   detail?: ReactNode;
   icon?: ReactNode;
+  tone?: Tone;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4">
-      <span className="flex items-center gap-2 text-muted text-sm [&_svg]:size-4 [&_svg]:shrink-0">
-        {icon}
+    <div
+      className={cn(
+        "relative flex flex-col gap-1 overflow-hidden rounded-2xl border border-line bg-surface/85 bg-linear-to-br to-transparent p-4 shadow-card backdrop-blur-sm",
+        tileTint[tone],
+      )}
+    >
+      {icon && (
+        // A big faded copy of the icon in the corner, for a bit of character.
+        <span
+          aria-hidden
+          className={cn("-right-4 -bottom-5 absolute opacity-10 [&_svg]:size-18", toneText[tone])}
+        >
+          {icon}
+        </span>
+      )}
+      <span className="flex items-center gap-2 font-medium text-muted text-sm [&_svg]:size-4 [&_svg]:shrink-0">
+        {icon && <span className={toneText[tone]}>{icon}</span>}
         {label}
       </span>
-      <span className="font-semibold text-2xl tabular-nums tracking-tight">{value}</span>
-      {detail && <span className="text-muted text-xs">{detail}</span>}
+      <span className="relative text-3xl text-game tabular-nums">{value}</span>
+      {detail && <span className="relative max-w-[85%] text-muted text-xs">{detail}</span>}
     </div>
   );
 }
@@ -41,6 +67,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
     <section aria-label="Time to max" className="grid grid-cols-2 gap-4 md:grid-cols-4">
       <Tile
         label="Town Hall"
+        tone="gold"
         icon={<Castle aria-hidden />}
         value={
           plan.targetTownHall > plan.townHallLevel
@@ -51,18 +78,21 @@ export function TimeTiles({ plan }: { plan: Plan }) {
       />
       <Tile
         label="Builders done in"
+        tone="accent"
         icon={<Hammer aria-hidden />}
         value={done(pools.builder.makespanSeconds)}
         detail={`${plan.builders} builders · ${builder.upgrades.toLocaleString()} upgrades`}
       />
       <Tile
         label="Lab done in"
+        tone="elixir"
         icon={<FlaskConical aria-hidden />}
         value={done(pools.lab.makespanSeconds)}
         detail={`${plan.categories.research.upgrades.toLocaleString()} research levels`}
       />
       <Tile
         label="Pets done in"
+        tone="sky"
         icon={<PawPrint aria-hidden />}
         value={done(pools.petHouse.makespanSeconds)}
         detail={`${plan.categories.pets.upgrades.toLocaleString()} pet levels`}

@@ -23,12 +23,15 @@ export function Disclosure({
   return (
     <Collapsible.Root
       defaultOpen={defaultOpen}
-      className={cn("rounded-xl border border-line bg-surface", className)}
+      className={cn(
+        "rounded-2xl border border-line bg-surface/85 shadow-card backdrop-blur-sm",
+        className,
+      )}
     >
-      <Collapsible.Trigger className="group flex w-full items-center gap-3 rounded-xl p-4 text-left hover:bg-surface-2">
-        {icon && <span className="text-muted [&_svg]:size-5">{icon}</span>}
+      <Collapsible.Trigger className="group flex w-full items-center gap-3 rounded-2xl p-4 text-left hover:bg-surface-2/60">
+        {icon && <span className="text-accent [&_svg]:size-5">{icon}</span>}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-medium">{title}</span>
+          <span className="text-game text-lg leading-tight">{title}</span>
           {summary && <span className="truncate text-muted text-sm">{summary}</span>}
         </span>
         <ChevronDown

@@ -1,6 +1,13 @@
 import { PlanError, planVillage } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
-import { ChartGantt, LayoutDashboard, ListChecks, SlidersHorizontal, Zap } from "lucide-react";
+import {
+  ChartGantt,
+  Construction,
+  LayoutDashboard,
+  ListChecks,
+  SlidersHorizontal,
+  Zap,
+} from "lucide-react";
 import { type ReactNode, useDeferredValue, useMemo } from "react";
 import { Card } from "../ui/Card";
 import { Disclosure } from "../ui/Disclosure";
@@ -74,7 +81,11 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
       {wide ? (
         <aside className="sticky top-20">
           {/* Scrolls inside its own border when it's taller than the window. */}
-          <Card title="Plan settings" className="max-h-[calc(100dvh-6rem)] overflow-y-auto">
+          <Card
+            title="Plan settings"
+            icon={<SlidersHorizontal />}
+            className="max-h-[calc(100dvh-6rem)] overflow-y-auto"
+          >
             {form}
           </Card>
         </aside>
@@ -91,9 +102,15 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
       <div className="flex min-w-0 flex-col gap-6">
         <TimeTiles plan={plan} />
         {unaffordable > 0 && (
-          <p className="rounded-xl border border-line bg-surface p-4 text-danger text-sm">
-            {unaffordable.toLocaleString()} upgrades never become affordable with this income, so
-            they're left off the timeline. Add income for the resources they need.
+          <p className="overflow-hidden rounded-2xl border border-line bg-surface/85 text-sm shadow-card">
+            <span aria-hidden className="hazard block h-2" />
+            <span className="flex items-start gap-2 p-4">
+              <Construction aria-hidden className="mt-0.5 size-4 shrink-0 text-gold" />
+              <span>
+                {unaffordable.toLocaleString()} upgrades never become affordable with this income,
+                so they're left off the timeline. Add income for the resources they need.
+              </span>
+            </span>
           </p>
         )}
         <Tabs
@@ -104,14 +121,16 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
           tabs={tabs}
         >
           {shown === "overview" && (
-            <div className="grid items-start gap-6 xl:grid-cols-[2fr_3fr]">
+            <div className="grid items-start gap-6 motion-safe:animate-rise xl:grid-cols-[2fr_3fr]">
               <ProgressMeters plan={plan} />
               <ResourceTiles plan={plan} income={income} />
             </div>
           )}
-          {shown === "timeline" && <BuilderTimeline plan={plan} budgeted={budgeted} />}
-          {shown === "upgrades" && <UpgradeTable plan={plan} />}
-          {shown === "rush" && plan.rush && <RushCard rush={plan.rush} />}
+          <div key={shown} className="flex flex-col gap-6 motion-safe:animate-rise">
+            {shown === "timeline" && <BuilderTimeline plan={plan} budgeted={budgeted} />}
+            {shown === "upgrades" && <UpgradeTable plan={plan} />}
+            {shown === "rush" && plan.rush && <RushCard rush={plan.rush} />}
+          </div>
         </Tabs>
         {plan.unknownIds.length > 0 && (
           <p className="text-muted text-sm">

@@ -58,6 +58,12 @@ bundle them, so there is no per-package build step.
   Each token is a `light-dark()` pair, so one set of class names serves both modes: the page
   follows the system unless the header's toggle sets `data-theme` on `<html>`. Chart series
   colours (`--color-series-*`) are validated for colour-blind separation in each mode.
+- **Game look.** Headings, card titles and big numbers use the display font through the
+  `text-game` utility (Lilita One with a small drop shadow; never bold it). Cards take an `icon`
+  and a `tone` (accent, gold, elixir, sky, danger) that tints their header. Game colours (`gold`,
+  `elixir`, `dark-elixir`, the ores) are for icons, chips and tints; text stays in `fg` / `muted`.
+  Primary buttons are raised and press down; full meters turn gold and say "Max"; `hazard`
+  stripes mark warnings. Animations use `motion-safe:` so reduced motion turns them off.
 - **Layout.** From the `lg` breakpoint the village page puts the plan settings in a sticky
   sidebar; below it they fold into a disclosure. The plan's sections are tabs, and the open one
   is in the URL (`?view=timeline`), so it survives reloads and can be linked.

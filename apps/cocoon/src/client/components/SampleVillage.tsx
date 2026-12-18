@@ -1,5 +1,6 @@
 import { createSampleVillage } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
+import { Dices } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -25,6 +26,8 @@ export function SampleVillage({
   return (
     <Card
       title="No export handy?"
+      icon={<Dices />}
+      tone="elixir"
       description="Try the planner on a made-up village. It isn't anyone's real account."
     >
       <div className="flex flex-wrap items-end gap-2">

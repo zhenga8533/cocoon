@@ -1,4 +1,5 @@
 import { CATEGORIES, type Category, type RushCheck } from "@cocoon/core";
+import { Zap } from "lucide-react";
 import { useState } from "react";
 import { formatPercent } from "../format";
 import { Button } from "../ui/Button";
@@ -33,9 +34,9 @@ export function RushCard({ rush }: { rush: RushCheck }) {
   const shown = all ? behind : behind.slice(0, SHOWN);
 
   return (
-    <Card title={`Rush check: Town Hall ${rush.townHallLevel}`}>
+    <Card title={`Rush check: Town Hall ${rush.townHallLevel}`} icon={<Zap />} tone="elixir">
       <div className="flex items-baseline gap-3">
-        <span className="font-semibold text-2xl">{verdict(rush.rushed)}</span>
+        <span className="text-3xl text-game">{verdict(rush.rushed)}</span>
         <span className="text-muted text-sm">
           {formatPercent(rush.rushed)} short of a maxed Town Hall {rush.townHallLevel}
         </span>
