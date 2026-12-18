@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import mapFile from "../data/fankit.json" with { type: "json" };
-import { ArtMap, artFile, artWidth, FANKIT_CDN, iconUrl, resourceArtKey } from "../src/index";
+import {
+  ArtMap,
+  artFile,
+  artUrl,
+  artWidth,
+  FANKIT_CDN,
+  GameArtManifest,
+  iconUrl,
+  resourceArtKey,
+} from "../src/index";
 
 const map: ArtMap = {
   version: 1,
@@ -59,5 +68,36 @@ describe("data/fankit.json", () => {
       expect(artFile(parsed, key, 1), key).not.toBeNull();
     }
     expect(Object.keys(parsed.icons).length).toBeGreaterThan(120);
+  });
+});
+
+describe("artUrl", () => {
+  const game = GameArtManifest.parse({
+    version: 1,
+    fingerprint: "475cb6a2d13043762034ddd6a198bad23e0782eb",
+    icons: { archer: "icons/archer.0123456789ab.webp" },
+  });
+
+  it("prefers the game's own icon", () => {
+    expect(artUrl({ game, fankit: map }, "archer", 13)).toBe(
+      "/game/icons/archer.0123456789ab.webp",
+    );
+  });
+
+  it("falls back to Fan Kit art, then to nothing", () => {
+    expect(artUrl({ game, fankit: map }, "cannon", 5, 32)).toBe(
+      `${FANKIT_CDN}bbbbbb.png?width=64&format=webp`,
+    );
+    expect(artUrl({ game: null, fankit: null }, "cannon")).toBeNull();
+  });
+
+  it("rejects icon paths outside the icon folder", () => {
+    expect(
+      GameArtManifest.safeParse({
+        version: 1,
+        fingerprint: game.fingerprint,
+        icons: { archer: "../index.html" },
+      }).success,
+    ).toBe(false);
   });
 });

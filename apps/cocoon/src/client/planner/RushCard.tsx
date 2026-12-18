@@ -66,7 +66,9 @@ export function RushCard({ rush }: { rush: RushCheck }) {
                     artKey={item.key}
                     level={Math.max(1, lowestLevel)}
                     className="size-5"
-                    fallback={art ? <span className="size-5 shrink-0" /> : null}
+                    fallback={
+                      art?.game || art?.fankit ? <span className="size-5 shrink-0" /> : null
+                    }
                   />
                   <span>
                     {item.name}

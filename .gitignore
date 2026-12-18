@@ -12,3 +12,5 @@ test-results/
 # Raw game files (APK extracts, sprite sheets). Only processed output is published, never committed raw.
 packages/game-data/raw/
 packages/assets/raw/
+# Icons drawn from the game files at build time (pnpm icons:extract).
+apps/cocoon/public/game/

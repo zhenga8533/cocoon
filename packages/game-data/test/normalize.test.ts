@@ -109,6 +109,11 @@ describe("buildBundle", () => {
     ]);
   });
 
+  it("records research icons from the game files", () => {
+    expect(item("barbarian").icon).toEqual({ file: "sc/ui.sc", name: "icon_unit_barbarian" });
+    expect(item("lightning-spell").icon).toBeUndefined();
+  });
+
   it("separates builder base items that share a name", () => {
     expect(item("cannon-bb")).toMatchObject({ village: "builderBase", id: 1_000_009 });
   });
