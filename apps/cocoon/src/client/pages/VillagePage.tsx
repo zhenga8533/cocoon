@@ -2,6 +2,7 @@ import { townHallLevelOf } from "@cocoon/core";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { MapPinOff, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
+import { GameIcon } from "../components/GameIcon";
 import { useGameData } from "../gameData";
 import { Planner } from "../planner/Planner";
 import { Button, buttonVariants } from "../ui/Button";
@@ -48,12 +49,15 @@ export function VillagePage() {
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="truncate text-4xl text-game">{saved.label}</h1>
-          <p className="text-muted text-sm">
-            {townHall > 0 && <>Town Hall {townHall} · </>}
-            {saved.id} · saved {new Date(saved.savedAt).toLocaleDateString()}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          {townHall > 0 && <GameIcon artKey="town-hall" level={townHall} className="size-16" />}
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="truncate text-4xl text-game">{saved.label}</h1>
+            <p className="text-muted text-sm">
+              {townHall > 0 && <>Town Hall {townHall} · </>}
+              {saved.id} · saved {new Date(saved.savedAt).toLocaleDateString()}
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {others.length > 1 && (

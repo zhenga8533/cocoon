@@ -5,8 +5,12 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/art/*"]
   },
+  // Game art (see packages/assets). Uncomment once the bucket exists:
+  //   wrangler r2 bucket create cocoon-art
+  // Until then /art/* answers 404 and the app shows placeholder icons.
+  // "r2_buckets": [{ "binding": "ART", "bucket_name": "cocoon-art" }],
   "vars": {
     // Workers have no fixed outbound IP, and API keys are locked to whitelisted IPs, so requests go
     // through RoyaleAPI's community proxy. Create the key at developer.clashofclans.com with the

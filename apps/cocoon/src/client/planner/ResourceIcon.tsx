@@ -1,4 +1,6 @@
+import { resourceArtKey } from "@cocoon/assets";
 import type { Resource } from "@cocoon/game-data";
+import { GameIcon } from "../components/GameIcon";
 import { cn } from "../ui/cn";
 
 const COLOURS: Record<Resource, string> = {
@@ -27,10 +29,20 @@ const SHAPES: Record<Resource, string> = {
 };
 
 /**
- * A small glossy marker in a resource's colour. Decorative: the resource's name is always next
- * to it. Stands in until real resource art is available.
+ * A resource's icon, or a small glossy marker in its colour until there's art for it. Decorative:
+ * the resource's name is always next to it.
  */
 export function ResourceIcon({ resource, className }: { resource: Resource; className?: string }) {
+  return (
+    <GameIcon
+      artKey={resourceArtKey(resource)}
+      className={cn("size-4", className)}
+      fallback={<Marker resource={resource} className={className} />}
+    />
+  );
+}
+
+function Marker({ resource, className }: { resource: Resource; className?: string }) {
   return (
     <span
       aria-hidden

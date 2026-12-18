@@ -1,6 +1,7 @@
 import { townHallLevelOf } from "@cocoon/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { GameIcon } from "../components/GameIcon";
 import { Hero } from "../components/Hero";
 import { SampleVillage } from "../components/SampleVillage";
 import { VillageImport } from "../components/VillageImport";
@@ -40,12 +41,19 @@ export function HomePage() {
                   params={{ villageSlug: villageSlug(saved.id) }}
                   className="group flex items-center gap-3 rounded-2xl border border-line bg-surface/85 p-4 shadow-card backdrop-blur-sm transition-[translate,border-color] hover:border-accent/50 motion-safe:hover:-translate-y-0.5"
                 >
-                  <span
-                    aria-hidden
-                    className="grid size-12 shrink-0 rotate-[-4deg] place-items-center rounded-xl bg-linear-to-b from-gold-hi to-gold font-display text-2xl text-gold-fg shadow-[0_2px_0_var(--color-edge),inset_0_1px_0_rgb(255_255_255/0.5)] transition-transform group-hover:rotate-3"
-                  >
-                    {townHall > 0 ? townHall : "?"}
-                  </span>
+                  <GameIcon
+                    artKey="town-hall"
+                    level={townHall}
+                    className="size-12 transition-transform group-hover:-rotate-3"
+                    fallback={
+                      <span
+                        aria-hidden
+                        className="grid size-12 shrink-0 rotate-[-4deg] place-items-center rounded-xl bg-linear-to-b from-gold-hi to-gold font-display text-2xl text-gold-fg shadow-[0_2px_0_var(--color-edge),inset_0_1px_0_rgb(255_255_255/0.5)] transition-transform group-hover:rotate-3"
+                      >
+                        {townHall > 0 ? townHall : "?"}
+                      </span>
+                    }
+                  />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-medium">{saved.label}</span>
                     <span className="text-muted text-sm">
