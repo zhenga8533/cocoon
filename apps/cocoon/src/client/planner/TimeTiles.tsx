@@ -1,6 +1,7 @@
 import { BUILDER_CATEGORIES, formatDuration, type Plan, sumTotals } from "@cocoon/core";
 import { Castle, FlaskConical, Hammer, PawPrint } from "lucide-react";
 import type { ReactNode } from "react";
+import { GameIcon } from "../components/GameIcon";
 import { type Tone, toneText } from "../ui/Card";
 import { cn } from "../ui/cn";
 
@@ -36,12 +37,17 @@ export function Tile({
         // A big faded copy of the icon in the corner, for a bit of character.
         <span
           aria-hidden
-          className={cn("-right-4 -bottom-5 absolute opacity-10 [&_svg]:size-18", toneText[tone])}
+          className={cn(
+            "-right-4 -bottom-5 absolute opacity-10 [&_svg]:size-18",
+            // Real art goes in the label row instead.
+            "has-[img]:hidden",
+            toneText[tone],
+          )}
         >
           {icon}
         </span>
       )}
-      <span className="flex items-center gap-2 font-medium text-muted text-sm [&_svg]:size-4 [&_svg]:shrink-0">
+      <span className="flex items-center gap-2 font-medium text-muted text-sm [&_img]:size-8 [&_svg]:size-4 [&_svg]:shrink-0">
         {icon && <span className={toneText[tone]}>{icon}</span>}
         {label}
       </span>
@@ -68,7 +74,13 @@ export function TimeTiles({ plan }: { plan: Plan }) {
       <Tile
         label="Town Hall"
         tone="gold"
-        icon={<Castle aria-hidden />}
+        icon={
+          <GameIcon
+            artKey="town-hall"
+            level={plan.targetTownHall}
+            fallback={<Castle aria-hidden />}
+          />
+        }
         value={
           plan.targetTownHall > plan.townHallLevel
             ? `${plan.townHallLevel} → ${plan.targetTownHall}`
@@ -79,21 +91,21 @@ export function TimeTiles({ plan }: { plan: Plan }) {
       <Tile
         label="Builders done in"
         tone="accent"
-        icon={<Hammer aria-hidden />}
+        icon={<GameIcon artKey="builders-hut" fallback={<Hammer aria-hidden />} />}
         value={done(pools.builder.makespanSeconds)}
         detail={`${plan.builders} builders · ${builder.upgrades.toLocaleString()} upgrades`}
       />
       <Tile
         label="Lab done in"
         tone="elixir"
-        icon={<FlaskConical aria-hidden />}
+        icon={<GameIcon artKey="laboratory" fallback={<FlaskConical aria-hidden />} />}
         value={done(pools.lab.makespanSeconds)}
         detail={`${plan.categories.research.upgrades.toLocaleString()} research levels`}
       />
       <Tile
         label="Pets done in"
         tone="sky"
-        icon={<PawPrint aria-hidden />}
+        icon={<GameIcon artKey="pet-house" fallback={<PawPrint aria-hidden />} />}
         value={done(pools.petHouse.makespanSeconds)}
         detail={`${plan.categories.pets.upgrades.toLocaleString()} pet levels`}
       />

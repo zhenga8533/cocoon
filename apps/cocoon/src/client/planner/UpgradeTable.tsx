@@ -1,6 +1,8 @@
 import { CATEGORIES, type Category, formatDuration, type ItemPlan, type Plan } from "@cocoon/core";
 import { ListChecks } from "lucide-react";
 import { useState } from "react";
+import { useArt } from "../art";
+import { GameIcon } from "../components/GameIcon";
 import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
 import { Tabs } from "../ui/Tabs";
@@ -12,6 +14,9 @@ const levelRange = (plan: ItemPlan) => {
   const high = Math.max(...levels);
   return `${low === high ? low : `${low}–${high}`} → ${plan.maxLevel}`;
 };
+
+/** The lowest level any copy is at, for its icon. */
+const lowestLevel = (plan: ItemPlan) => Math.max(1, Math.min(...plan.copies.map((c) => c.level)));
 
 const copiesLeft = (plan: ItemPlan) => {
   const total = plan.copies.reduce((sum, c) => sum + c.count, 0);
@@ -34,6 +39,8 @@ const costText = (plan: ItemPlan) =>
     .join(", ");
 
 export function UpgradeTable({ plan }: { plan: Plan }) {
+  // With some art loaded, items without any keep their names lined up.
+  const art = useArt();
   const available = CATEGORIES.filter((c) => plan.items.some((i) => i.category === c));
   const [category, setCategory] = useState<Category>(available[0] ?? "buildings");
   const inCategory = plan.items.filter((i) => i.category === category);
@@ -85,8 +92,20 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
                 {todo.map((item) => (
                   <tr key={item.item.key} className="border-line border-b last:border-0">
                     <td className="py-2 pr-4">
-                      {item.item.name}
-                      {note(item) && <span className="ml-2 text-muted text-xs">{note(item)}</span>}
+                      <span className="flex items-center gap-2">
+                        <GameIcon
+                          artKey={item.item.key}
+                          level={lowestLevel(item)}
+                          className="size-7"
+                          fallback={art ? <span className="size-7 shrink-0" /> : null}
+                        />
+                        <span>
+                          {item.item.name}
+                          {note(item) && (
+                            <span className="ml-2 text-muted text-xs">{note(item)}</span>
+                          )}
+                        </span>
+                      </span>
                     </td>
                     {showCopies && <td className="py-2 pr-4 tabular-nums">{copiesLeft(item)}</td>}
                     <td className="py-2 pr-4 tabular-nums">{levelRange(item)}</td>

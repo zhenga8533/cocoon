@@ -1,6 +1,8 @@
 import { CATEGORIES, type Category, type RushCheck } from "@cocoon/core";
 import { Zap } from "lucide-react";
 import { useState } from "react";
+import { useArt } from "../art";
+import { GameIcon } from "../components/GameIcon";
 import { formatPercent } from "../format";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -22,6 +24,8 @@ const verdict = (rushed: number) =>
 
 /** How far the village is from maxing the Town Hall below its own. */
 export function RushCard({ rush }: { rush: RushCheck }) {
+  // With some art loaded, items without any keep their names lined up.
+  const art = useArt();
   const [all, setAll] = useState(false);
   const rows = SCORED.filter((c) => rush.categories[c].total > 0);
   // Biggest gaps first; walls last, since they don't count.
@@ -57,9 +61,17 @@ export function RushCard({ rush }: { rush: RushCheck }) {
           <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {shown.map(({ item, maxLevel, lowestLevel, copiesBelow }) => (
               <li key={item.key} className="flex justify-between gap-3">
-                <span>
-                  {item.name}
-                  {copiesBelow > 1 && <span className="text-muted"> ×{copiesBelow}</span>}
+                <span className="flex items-center gap-2">
+                  <GameIcon
+                    artKey={item.key}
+                    level={Math.max(1, lowestLevel)}
+                    className="size-5"
+                    fallback={art ? <span className="size-5 shrink-0" /> : null}
+                  />
+                  <span>
+                    {item.name}
+                    {copiesBelow > 1 && <span className="text-muted"> ×{copiesBelow}</span>}
+                  </span>
                 </span>
                 <span className="text-muted tabular-nums">
                   {lowestLevel === 0 ? "not built" : `from ${lowestLevel}`} / {maxLevel}

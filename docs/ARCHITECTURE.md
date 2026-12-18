@@ -67,6 +67,9 @@ bundle them, so there is no per-package build step.
 - **Layout.** From the `lg` breakpoint the village page puts the plan settings in a sticky
   sidebar; below it they fold into a disclosure. The plan's sections are tabs, and the open one
   is in the URL (`?view=timeline`), so it survives reloads and can be linked.
+- **Game art.** `<GameIcon>` shows an icon from the art manifest, or a placeholder while there's
+  no art. Art is built by `packages/assets` and served by the Worker from R2 at `/art/*`; it
+  isn't committed (see that package's README).
 - **Code splitting.** The village and player pages load on first visit; the game data bundle loads
   when a page first needs it.
 - **Tests.** `test/` holds Worker tests (Workers runtime). `src/client/**/*.test.tsx` run in real

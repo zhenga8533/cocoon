@@ -7,7 +7,16 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "art:build": "node pipeline/build.ts",
+    "art:upload": "node pipeline/upload.ts",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json && tsc -p test"
+    "typecheck": "tsc -p tsconfig.json && tsc -p pipeline && tsc -p test"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cocoon/game-data": "workspace:*",
+    "sharp": "0.35.6"
   }
 }
