@@ -227,6 +227,16 @@ export function maxLevelAt(item: Upgradable, townHallLevel: number): number {
   return max;
 }
 
+/** The village's Town Hall level, or 0 when the export has none. */
+export function townHallLevelOf(bundle: GameDataBundle, village: VillageExport): number {
+  const townHall = bundle.items.find((i) => i.key === TOWN_HALL && i.village === "home");
+  if (!townHall) return 0;
+  return Math.max(
+    0,
+    ...village.buildings.filter((b) => b.data === townHall.id).map((b) => b.lvl ?? 0),
+  );
+}
+
 /** Copies of a placed item allowed at a Town Hall. */
 const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
   item.countByHall?.[townHallLevel - 1] ?? fallback;

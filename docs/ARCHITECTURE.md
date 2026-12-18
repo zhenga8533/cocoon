@@ -38,10 +38,31 @@ edge by normalised tag to stay well inside the API's rate limits.
 Packages export TypeScript source directly (`"exports": "./src/index.ts"`); Vite and Wrangler
 bundle them, so there is no per-package build step.
 
+## The app (`apps/cocoon/src/client`)
+
+| Folder / file | What it holds                                                                        |
+| ------------- | ------------------------------------------------------------------------------------ |
+| `router.tsx`  | Routes (TanStack Router, defined in code): `/`, `/villages/$slug`, `/players[/$tag]` |
+| `pages/`      | One component per route, plus `AppShell` (header, nav, footer)                       |
+| `planner/`    | The planner's cards, its settings schema and the timeline                            |
+| `components/` | Pieces shared by pages (village import, sample village)                              |
+| `ui/`         | Cocoon's UI kit: small components on Base UI, styled with the theme tokens           |
+| `villages.ts` | Saved villages and their plan settings (Zustand, persisted, validated on load)       |
+
+- **UI kit.** Pages use `ui/` components rather than raw form elements: Base UI handles keyboard,
+  focus and screen-reader behaviour, and the look lives in one place. Import each component from
+  its own file (`../ui/Select`); there is deliberately no barrel file, so pages that are loaded
+  lazily keep their components out of the first download.
+- **Theme.** Colours are tokens in `styles.css` (`--color-*`); components use only token names.
+- **Code splitting.** The village and player pages load on first visit; the game data bundle loads
+  when a page first needs it.
+- **Tests.** `test/` holds Worker tests (Workers runtime). `src/client/**/*.test.tsx` run in real
+  Chromium through Vitest browser mode: component tests for the kit, and app flows through the
+  router (`createAppRouter({ initialPath })`).
+
 ## Planned additions
 
 - **Persistence:** villages are in localStorage today (Zustand `persist`, validated on load);
   move to IndexedDB if saved data outgrows it, and D1 for optional sync.
-- **Routing:** TanStack Router once there is more than one page.
 - **Clan tools:** Cron Triggers polling wars and raids into D1.
 - **Layout engine:** a separate package run in a Web Worker; Rust → WASM if it needs the speed.

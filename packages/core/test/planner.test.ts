@@ -1,7 +1,7 @@
 import type { GameDataBundle, Upgradable, UpgradeLevel } from "@cocoon/game-data";
 import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
-import { type Plan, PlanError, planVillage, sumTotals } from "../src/planner";
+import { type Plan, PlanError, planVillage, sumTotals, townHallLevelOf } from "../src/planner";
 import { createSampleVillage } from "../src/sampleVillage";
 import { VillageExport } from "../src/villageExport";
 
@@ -171,6 +171,11 @@ describe("planVillage at the current Town Hall", () => {
 
   it("sums categories", () => {
     expect(sumTotals(plan, ["buildings", "walls"]).cost).toEqual({ gold: 500, gems: 750 });
+  });
+
+  it("reads the Town Hall level on its own", () => {
+    expect(townHallLevelOf(bundle, village)).toBe(2);
+    expect(townHallLevelOf(bundle, VillageExport.parse({}))).toBe(0);
   });
 
   it("needs a Town Hall", () => {

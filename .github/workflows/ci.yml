@@ -25,11 +25,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      # The app's component tests run in Chromium, at the version the pinned Playwright expects.
+      - run: pnpm --filter cocoon exec playwright install --with-deps chromium
       - run: pnpm test
       - run: pnpm build
 
-  # Off until Cloudflare is set up: add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets,
-  # then set the repository variable DEPLOY_ENABLED to true.
+  # Runs when the repository variable DEPLOY_ENABLED is true; secrets are listed in the README.
   deploy:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'

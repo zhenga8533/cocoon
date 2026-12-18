@@ -1,29 +1,33 @@
 import { parseVillageExport, summarizeVillageExport } from "@cocoon/core";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { cn } from "../ui/cn";
+import { Field } from "../ui/Field";
+import { controlClass } from "../ui/Input";
 import { useVillages } from "../villages";
-import { buttonClass, Card, inputClass } from "./Card";
 
-export function VillageImport({ onDone }: { onDone?: () => void }) {
-  const textareaId = useId();
+export function VillageImport({ onSaved }: { onSaved?: (id: string) => void }) {
   const save = useVillages((state) => state.save);
   const [text, setText] = useState("");
   const result = useMemo(() => (text.trim() ? parseVillageExport(text) : null), [text]);
   const summary = result?.ok ? summarizeVillageExport(result.value) : null;
 
   return (
-    <Card title="Import your village">
-      <label className="text-muted text-sm" htmlFor={textareaId}>
-        The API doesn't include building levels. In game, copy your village data from Settings and
-        paste it here. It stays in your browser.
-      </label>
-      <textarea
-        id={textareaId}
-        className={`${inputClass} h-32 resize-y font-mono text-xs`}
-        placeholder='{"tag":"#2PP","buildings":[…]}'
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        spellCheck={false}
-      />
+    <Card
+      title="Import your village"
+      description="The API doesn't include building levels. In game, copy your village data from Settings and paste it here. It stays in your browser."
+    >
+      <Field label="Village data" stacked>
+        <textarea
+          className={cn(controlClass, "h-32 w-full resize-y py-2 font-mono text-xs")}
+          placeholder='{"tag":"#2PP","buildings":[…]}'
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          spellCheck={false}
+          aria-invalid={result ? !result.ok : undefined}
+        />
+      </Field>
       {result && !result.ok && <p className="text-danger text-sm">{result.error}</p>}
       {summary && result?.ok && (
         <>
@@ -32,17 +36,16 @@ export function VillageImport({ onDone }: { onDone?: () => void }) {
             <Stat label="Traps" value={summary.traps} />
             <Stat label="Upgrading" value={summary.upgradesInProgress} />
           </dl>
-          <button
-            type="button"
-            className={buttonClass}
+          <Button
+            className="self-start"
             onClick={() => {
-              save(result.value);
+              const id = save(result.value);
               setText("");
-              onDone?.();
+              onSaved?.(id);
             }}
           >
             Save and plan
-          </button>
+          </Button>
         </>
       )}
     </Card>

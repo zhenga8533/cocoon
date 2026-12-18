@@ -1,8 +1,8 @@
 import type { Plan } from "@cocoon/core";
 import { sumTotals } from "@cocoon/core";
 import type { Resource } from "@cocoon/game-data";
-import { Card } from "../components/Card";
 import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
+import { Card } from "../ui/Card";
 
 /** Daily income per budgeted resource, when the player turned budgeting on. */
 type Income = Partial<Record<Resource, number>>;
