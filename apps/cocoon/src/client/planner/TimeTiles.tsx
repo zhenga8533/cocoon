@@ -57,6 +57,10 @@ export function Tile({
   );
 }
 
+/** The highest level the village has of an item, to show its art as the player knows it. */
+const levelOf = (plan: Plan, key: string) =>
+  Math.max(1, ...(plan.items.find((p) => p.item.key === key)?.copies.map((c) => c.level) ?? []));
+
 const done = (seconds: number) => (seconds > 0 ? formatDuration(seconds) : "Done");
 
 function townHallDetail(plan: Plan) {
@@ -91,21 +95,39 @@ export function TimeTiles({ plan }: { plan: Plan }) {
       <Tile
         label="Builders done in"
         tone="accent"
-        icon={<GameIcon artKey="builders-hut" fallback={<Hammer aria-hidden />} />}
+        icon={
+          <GameIcon
+            artKey="builders-hut"
+            level={levelOf(plan, "builders-hut")}
+            fallback={<Hammer aria-hidden />}
+          />
+        }
         value={done(pools.builder.makespanSeconds)}
         detail={`${plan.builders} builders · ${builder.upgrades.toLocaleString()} upgrades`}
       />
       <Tile
         label="Lab done in"
         tone="elixir"
-        icon={<GameIcon artKey="laboratory" fallback={<FlaskConical aria-hidden />} />}
+        icon={
+          <GameIcon
+            artKey="laboratory"
+            level={levelOf(plan, "laboratory")}
+            fallback={<FlaskConical aria-hidden />}
+          />
+        }
         value={done(pools.lab.makespanSeconds)}
         detail={`${plan.categories.research.upgrades.toLocaleString()} research levels`}
       />
       <Tile
         label="Pets done in"
         tone="sky"
-        icon={<GameIcon artKey="pet-house" fallback={<PawPrint aria-hidden />} />}
+        icon={
+          <GameIcon
+            artKey="pet-house"
+            level={levelOf(plan, "pet-house")}
+            fallback={<PawPrint aria-hidden />}
+          />
+        }
         value={done(pools.petHouse.makespanSeconds)}
         detail={`${plan.categories.pets.upgrades.toLocaleString()} pet levels`}
       />

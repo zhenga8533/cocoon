@@ -4,10 +4,9 @@ import { Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { ZodError } from "zod";
 import type { ApiError, ApiErrorCode } from "../shared/api";
-import { serveArt } from "./art";
 
-/** COC_API_TOKEN is a secret and ART an R2 bucket that may not exist yet: both are optional. */
-type Bindings = Env & { COC_API_TOKEN?: string; ART?: R2Bucket };
+/** COC_API_TOKEN is a secret, so it may not be set (locally, or before the first deploy). */
+type Bindings = Env & { COC_API_TOKEN?: string };
 
 /** How long player lookups are cached at the edge. The game updates profiles every few minutes. */
 const PLAYER_CACHE_SECONDS = 120;
@@ -63,9 +62,4 @@ function upstreamFailure(err: unknown): Response {
   return fail("upstream_error", "The Clash of Clans API couldn't be reached.", 502);
 }
 
-export default {
-  fetch(request, env, ctx) {
-    if (new URL(request.url).pathname.startsWith("/art/")) return serveArt(request, env.ART);
-    return app.fetch(request, env, ctx);
-  },
-} satisfies ExportedHandler<Bindings>;
+export default app;

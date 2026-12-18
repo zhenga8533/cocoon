@@ -28,6 +28,9 @@ const SHAPES: Record<Resource, string> = {
   starryOre: "rotate-45 rounded-[2px]",
 };
 
+// These Fan Kit icons leave most of their square empty; scaled up, they match the ores.
+const PADDED = new Set<Resource>(["gold", "elixir", "darkElixir"]);
+
 /**
  * A resource's icon, or a small glossy marker in its colour until there's art for it. Decorative:
  * the resource's name is always next to it.
@@ -36,7 +39,7 @@ export function ResourceIcon({ resource, className }: { resource: Resource; clas
   return (
     <GameIcon
       artKey={resourceArtKey(resource)}
-      className={cn("size-4", className)}
+      className={cn("size-4", PADDED.has(resource) && "scale-175", className)}
       fallback={<Marker resource={resource} className={className} />}
     />
   );

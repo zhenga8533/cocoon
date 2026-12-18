@@ -1,41 +1,31 @@
-import { type AssetManifest, iconUrl, ManifestFile } from "@cocoon/assets";
+import { type ArtMap, iconUrl } from "@cocoon/assets";
 import { useQuery } from "@tanstack/react-query";
 
-/** Where the Worker serves game art (see packages/assets and src/worker/art.ts). */
-const ART_BASE = "/art";
-
 /**
- * The game art manifest, or null when there's no art: the bucket isn't set up yet, or the
- * manifest couldn't be loaded. Icons then show their placeholders; nothing here is an error.
+ * Which Fan Kit image to show for each item (packages/assets/data/fankit.json), or null if it
+ * couldn't be loaded; icons then show their placeholders. It's a separate chunk, loaded once.
  */
-export async function fetchArtManifest(): Promise<AssetManifest | null> {
+export async function loadArt(): Promise<ArtMap | null> {
   try {
-    const res = await fetch(`${ART_BASE}/manifest.json`);
-    if (!res.ok || !res.headers.get("Content-Type")?.includes("json")) return null;
-    const parsed = ManifestFile.safeParse(await res.json());
-    if (!parsed.success) {
-      console.warn("Ignoring an invalid art manifest", parsed.error.issues);
-      return null;
-    }
-    return { baseUrl: ART_BASE, icons: parsed.data.icons };
+    return (await import("@cocoon/assets/data/fankit.json")).default as ArtMap;
   } catch {
     return null;
   }
 }
 
-/** Loads the art manifest once per visit. */
+/** The art map, once loaded. */
 export function useArt() {
   return useQuery({
-    queryKey: ["art-manifest"],
-    queryFn: fetchArtManifest,
+    queryKey: ["art"],
+    queryFn: loadArt,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
     retry: false,
   }).data;
 }
 
-/** The URL of an item's icon at a level, once the manifest has loaded and has art for it. */
-export function useIconUrl(artKey: string, level?: number): string | null {
-  const manifest = useArt();
-  return manifest ? iconUrl(manifest, artKey, level) : null;
+/** The URL of an item's icon at a level, sized for `px` CSS pixels, once the map has loaded. */
+export function useIconUrl(artKey: string, level?: number, px?: number): string | null {
+  const art = useArt();
+  return art ? iconUrl(art, artKey, level, px) : null;
 }

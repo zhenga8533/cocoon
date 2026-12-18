@@ -1,20 +1,63 @@
 import { describe, expect, it } from "vitest";
-import { type AssetManifest, iconUrl } from "../src/index";
+import mapFile from "../data/fankit.json" with { type: "json" };
+import { ArtMap, artFile, artWidth, FANKIT_CDN, iconUrl, resourceArtKey } from "../src/index";
 
-const manifest: AssetManifest = {
-  baseUrl: "https://assets.example/",
-  icons: { cannon: { 1: "cannon-1.a1.webp", 5: "cannon-5.b2.webp", 9: "cannon-9.c3.webp" } },
+const map: ArtMap = {
+  version: 1,
+  icons: {
+    cannon: { 1: "aaaaaa.png", 5: "bbbbbb.png", 9: "cccccc.png" },
+    "army-camp": { 5: "dddddd.png", 9: "eeeeee.png" },
+    archer: { 0: "icon01.png", 13: "ffffff.png" },
+  },
 };
 
-describe("iconUrl", () => {
+describe("artFile", () => {
   it("uses the closest lower level with its own art", () => {
-    expect(iconUrl(manifest, "cannon", 1)).toBe("https://assets.example/cannon-1.a1.webp");
-    expect(iconUrl(manifest, "cannon", 7)).toBe("https://assets.example/cannon-5.b2.webp");
-    expect(iconUrl(manifest, "cannon", 21)).toBe("https://assets.example/cannon-9.c3.webp");
+    expect(artFile(map, "cannon", 1)).toBe("aaaaaa.png");
+    expect(artFile(map, "cannon", 7)).toBe("bbbbbb.png");
+    expect(artFile(map, "cannon", 21)).toBe("cccccc.png");
   });
 
-  it("returns null for unknown items and levels below the first art", () => {
-    expect(iconUrl(manifest, "mortar")).toBeNull();
-    expect(iconUrl(manifest, "cannon", 0)).toBeNull();
+  it("uses the first image below the first level with art", () => {
+    expect(artFile(map, "army-camp", 2)).toBe("dddddd.png");
+  });
+
+  it("uses level-less art until a level has its own", () => {
+    expect(artFile(map, "archer", 4)).toBe("icon01.png");
+    expect(artFile(map, "archer", 13)).toBe("ffffff.png");
+  });
+
+  it("returns null for items without art", () => {
+    expect(artFile(map, "mortar")).toBeNull();
+  });
+});
+
+describe("iconUrl", () => {
+  it("links to the Fan Kit CDN at a sharp width, as WebP", () => {
+    expect(iconUrl(map, "cannon", 7, 28)).toBe(`${FANKIT_CDN}bbbbbb.png?width=64&format=webp`);
+    expect(iconUrl(map, "cannon", 7, 64)).toBe(`${FANKIT_CDN}bbbbbb.png?width=128&format=webp`);
+    expect(iconUrl(map, "mortar")).toBeNull();
+  });
+
+  it("asks for a few widths only", () => {
+    expect([8, 16, 32, 33, 100, 400].map(artWidth)).toEqual([64, 64, 64, 128, 256, 512]);
+  });
+});
+
+describe("resourceArtKey", () => {
+  it("kebab-cases resource names", () => {
+    expect(resourceArtKey("gold")).toBe("resource-gold");
+    expect(resourceArtKey("darkElixir")).toBe("resource-dark-elixir");
+  });
+});
+
+describe("data/fankit.json", () => {
+  const parsed = ArtMap.parse(mapFile);
+
+  it("covers the main buildings at every level they're shown at", () => {
+    for (const key of ["town-hall", "builders-hut", "laboratory", "pet-house", "cannon"]) {
+      expect(artFile(parsed, key, 1), key).not.toBeNull();
+    }
+    expect(Object.keys(parsed.icons).length).toBeGreaterThan(120);
   });
 });

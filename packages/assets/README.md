@@ -2,67 +2,85 @@
 
 Game art for Cocoon: icons for buildings, troops, spells, heroes, pets, equipment and resources.
 
-## Sources, in order of preference
+## Where the art comes from
 
-1. **Supercell Fan Kit**: official renders published for fan projects.
-2. **Official API**: league icons, clan badges and labels come as URLs in API responses. Use those
-   URLs; don't copy the files here.
-3. **Game files**: for icons the Fan Kit lacks (per-level art, for example). Only what the Fan Kit
-   doesn't cover.
+All of it comes from [Supercell's Fan Kit](https://fankit.supercell.com/),
+the art Supercell publishes for fan projects. The app links to each image on the Fan Kit's CDN
+(`media.ffycdn.net`). **No art is copied into this repository or hosted by Cocoon.** It's
+Supercell's, not MIT (see [NOTICE.md](NOTICE.md)).
 
-Never hotlink wiki images, and never use Supercell's logos or fonts for Cocoon's own branding.
+The only thing committed here is [`data/fankit.json`](data/fankit.json): for each item, the levels
+that have their own image, each mapped to that image's file name on the CDN.
 
-## How art reaches the app
-
-```
-raw/ (gitignored)  →  pnpm art:build  →  dist/art/ (gitignored)  →  pnpm art:upload  →  R2 bucket
-                                                                                         ↓
-                                     app  ←  /art/manifest.json, /art/<key>-<level>.<hash>.webp
-```
-
-Neither raw nor processed art is committed: it's Supercell's, not MIT (see [NOTICE.md](NOTICE.md)),
-and a public repository full of it would be an asset pack. The Worker serves it from R2 instead
-(`apps/cocoon/src/worker/art.ts`). Until the bucket exists, the manifest is empty and the app shows its
-placeholder icons, so nothing depends on the art being there.
-
-### 1. Put raw art in `raw/`
-
-Name each image after the item's `key` in `@cocoon/game-data`, plus `@<level>` when the art
-changes with level. Subfolders are fine.
-
-```
-raw/town-hall@14.png      Town Hall from level 14 (until another file starts a later level)
-raw/town-hall@15.png
-raw/barbarian-king.png    the same art at every level
-raw/resource-gold.png     resources are resource-<name>: gold, elixir, dark-elixir, shiny-ore…
+```json
+{
+  "version": 1,
+  "icons": { "cannon": { "1": "AbC123.png", "2": "DeF456.png" }, "lassi": { "0": "GhI789.png" } }
+}
 ```
 
-PNG, WebP or JPEG; transparent PNGs work best. Files that don't follow the naming are ignored,
-and keys that aren't in the game data are listed and skipped.
+Level `0` means the image isn't of one particular level, such as a troop's icon.
 
-### 2. Build
+Other sources stay as they are:
+
+- **Official API**: league icons and clan badges come as URLs in API responses. Use those URLs.
+- Never hotlink wiki images. Never use Supercell's logos or fonts for Cocoon's own branding.
+
+## Keeping the map up to date
 
 ```sh
-pnpm --filter @cocoon/assets art:build
+pnpm fankit:sync
 ```
 
-Each image is trimmed of transparent edges, fitted into 192 × 192 and encoded as WebP. Its name
-gets a hash of its content, so a changed image gets a new name and can be cached forever.
-`dist/art/manifest.json` lists every file by key and level. The build also lists home village items
-that have no art yet.
+This reads the Fan Kit's public listing of Clash of Clans images, matches each title to an item
+and level, and rewrites `data/fankit.json` if anything changed. Add `--check` to only report
+whether it would change. The **Sync Fan Kit art** workflow runs it every Monday. When the map
+changes, the workflow commits it to `main`, which deploys.
 
-### 3. Upload (once the bucket exists)
+The sync stops without writing if far fewer items match than before. That protects the map from
+a broken listing.
 
-```sh
-pnpm --filter cocoon exec wrangler r2 bucket create cocoon-art   # once
-pnpm --filter @cocoon/assets art:upload
-```
+### How titles are matched
 
-Then uncomment the `r2_buckets` binding in `apps/cocoon/wrangler.jsonc` and deploy. Icons are
-uploaded before the manifest, so the app never sees a manifest that names missing files.
+Fan Kit titles are written by hand, but most follow a few patterns:
+
+| Title                                  | Item and level      |
+| -------------------------------------- | ------------------- |
+| `Building_HV_Archer_Tower_level_12`    | archer-tower, 12    |
+| `Building_HV_Bomb_level_3&4`           | bomb, 3 (and so 4)  |
+| `Troop_HV_Goblin_lvl10`, `golem_lvl16` | goblin 10, golem 16 |
+| `Icon_HV_Spell_Lightning_new`          | lightning-spell, 0  |
+| `Hero_Equipment_BK_Rage_Vial`          | rage-vial, 0        |
+| `Icon_HV_Resource_Gold_1`              | resource-gold, 0    |
+
+[`fankit/match.ts`](fankit/match.ts) has the matching logic, with tests in `test/match.test.ts`.
+[`fankit/rules.ts`](fankit/rules.ts) lists the exceptions: allowed prefixes and suffixes,
+aliases, and special titles.
+
+Each image is matched in four steps:
+
+1. The words before the name must be a known prefix. This drops the builder base (`_BB_`), the
+   clan capital (`_CC_`), skins, event renders and Multi-/Merged- variants of other items.
+2. The name must be the item's name, or one of its aliases.
+3. A level comes only after `level` or `lvl`. A bare trailing number is a variant (`_2`).
+4. Any word after the level that isn't listed rules the image out (`_empty`, `_marketing`...).
+
+When several images fit the same item and level, the closest to a plain image wins. Next comes
+one that isn't tiny, then one that's bigger.
+
+The sync ends by listing items with no art. If the Fan Kit has an image for one under an odd
+title, add an alias or a special title to `rules.ts`, add a test, and rerun the sync.
 
 ## In the app
 
-`useArt()` loads the manifest once per visit. `<GameIcon artKey level fallback />` shows the art,
-or its fallback while there's no art for that item (or the image fails to load). `iconUrl()`
-picks the closest lower level that has its own art.
+The app loads `data/fankit.json` as its own small chunk. `useArt()` gives the map.
+`<GameIcon artKey level px fallback />` shows the art, or the fallback while there's no art for the
+item or the image fails to load.
+
+`iconUrl()` picks an image in this order:
+
+- the closest lower level that has its own image;
+- otherwise the first image there is.
+
+It asks the CDN for WebP at one of a few widths, sharp at `px` on a 2× screen. Images load with
+`referrerPolicy="no-referrer"`, so page URLs (which hold player tags) aren't sent to the CDN.
