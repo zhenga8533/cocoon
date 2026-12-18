@@ -24,6 +24,7 @@ const items = artItems([
   { key: "healing-spell", name: "Healing Spell", kind: "spell", village: "home" },
   { key: "hog-rider-puppet", name: "Hog Rider Puppet", kind: "equipment", village: "home" },
   { key: "heroic-torch", name: "Heroic Torch", kind: "equipment", village: "home" },
+  { key: "noble-iron", name: "Noble Iron", kind: "equipment", village: "home" },
   { key: "cannon-bb", name: "Cannon", kind: "building", village: "builderBase" },
 ]);
 
@@ -85,6 +86,7 @@ describe("matchTitle", () => {
   it("knows items the Fan Kit titles by another name", () => {
     expect(match("Hero_Equipment_RC_Hog_Rider_Doll")).toEqual(["hog-rider-puppet@0"]);
     expect(match("HeroGear_GW_Olympic_Torch_hh0000")).toEqual(["heroic-torch@0"]);
+    expect(match("Hero_Equipment_MP_PowerPump")).toEqual(["noble-iron@0"]);
     expect(match("Icon_HV_Spell_Heal")).toEqual(["healing-spell@0"]);
     expect(match("Icon_CC_Spell_Heal")).toEqual([]);
     expect(match("Healer_lvl_11")).toEqual(["healer@11"]);
