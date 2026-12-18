@@ -53,6 +53,8 @@ export const ALIASES: Record<string, string[]> = {
   "henchmen-puppet": ["henchman"],
   "meteor-staff": ["meteoritesceptre"],
   "metal-pants": ["ironpants"],
+  // A dumbbell: "pumping iron".
+  "noble-iron": ["powerpump"],
   "stick-horse": ["stickfirehorse"],
   "hog-rider-puppet": ["hogriderdoll"],
   "action-figure": ["wweactionfigure"],
