@@ -1,3 +1,4 @@
+import bundleJson from "@cocoon/game-data/data/game-data.json";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -37,6 +38,18 @@ async function trySample() {
 }
 
 describe("the app", () => {
+  it("offers sample villages up to the game's highest Town Hall", async () => {
+    const top = bundleJson.items.find((item) => item.key === "town-hall")?.levels.length;
+    const app = await renderApp();
+    await app.screen.getByLabelText("Town Hall level").click();
+    await expect
+      .element(app.screen.getByRole("option", { name: `Town Hall ${top}`, exact: true }))
+      .toBeVisible();
+    await expect
+      .element(app.screen.getByRole("option", { name: `Town Hall ${Number(top) + 1}` }))
+      .not.toBeInTheDocument();
+  });
+
   it("plans a sample village end to end", async () => {
     const { screen, router } = await trySample();
     expect(router.state.location.pathname).toBe("/villages/SAMPLE-TH14");
