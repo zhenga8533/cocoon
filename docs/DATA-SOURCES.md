@@ -5,7 +5,7 @@
 | Player profile; troop, spell, hero and equipment levels; clans, wars, CWL, raids | [Official API](https://developer.clashofclans.com) | Keys are locked to whitelisted IPs; no CORS. Called only from the Worker.       |
 | Building, trap and wall levels                                                   | In-game village export (copied from Settings)      | The API doesn't return these. Parsed by `parseVillageExport` in `@cocoon/core`. |
 | Static data: costs, times, HP, DPS, sizes, hall limits                           | Game CSV files from the asset CDN                  | Extracted into the `@cocoon/game-data` bundle.                                  |
-| Icons                                                                            | Game `.sc` files from the asset CDN; Fan Kit       | Drawn at build time by `@cocoon/assets`; never committed.                       |
+| Icons                                                                            | Game `.sc` files from the asset CDN                | Drawn at build time by `@cocoon/assets`; never committed.                       |
 | Cross-checks                                                                     | Fandom wiki, coc.py's static data                  | Check licenses before copying anything (wiki text is CC BY-SA).                 |
 | Account ownership                                                                | API `POST /players/{tag}/verifytoken`              | Player enters the API token from in-game settings. No passwords.                |
 

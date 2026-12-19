@@ -3,8 +3,9 @@
  *
  *   pnpm icons:extract [--out <dir>]
  *
- * Reads the art references in @cocoon/game-data's bundle: each research item's `icon`, and each
- * building and trap level's `art`, drawn over its `base` from `sc/building_bases.sc`. Downloads the
+ * Reads the art references in @cocoon/game-data's bundle: each research item's and resource's
+ * `icon`, and each building and trap level's `art`, drawn over its `base` from
+ * `sc/building_bases.sc`. Downloads the
  * `.sc` files (and the `.sctx` textures they use) for the bundle's fingerprint, kept under
  * `raw/<fingerprint>/` (gitignored), draws each icon and writes `icons/<key>.<hash>.webp` and
  * `icons.json` into `<out>` (by default the app's `public/game/`, also gitignored). Nothing here is
@@ -20,7 +21,7 @@ import { parseArgs } from "node:util";
 import { GameDataBundle } from "@cocoon/game-data";
 import bundleJson from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import sharp from "sharp";
-import { GAME_ICON_SIZE, GameArtManifest } from "../src/index.ts";
+import { GAME_ICON_SIZE, GameArtManifest, resourceArtKey } from "../src/index.ts";
 import { type Layer, RenderError, renderLayers, TextureCache, texturesOf } from "./render.ts";
 import { readSc, type ScFile } from "./sc.ts";
 import { readSctx } from "./sctx.ts";
@@ -126,6 +127,9 @@ for (const item of bundle.items) {
     const under = base ? [{ file: BASES_FILE, name: base, optional: true }] : [];
     jobs.push({ key: item.key, level, layers: [...under, main] });
   }
+}
+for (const [resource, icon] of Object.entries(bundle.resourceIcons ?? {})) {
+  jobs.push({ key: resourceArtKey(resource), level: 1, layers: [icon] });
 }
 // Draw file by file, so each file's textures are decoded while its icons are drawn.
 jobs.sort((a, b) => (a.layers.at(-1)?.file ?? "").localeCompare(b.layers.at(-1)?.file ?? ""));

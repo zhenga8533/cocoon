@@ -409,8 +409,28 @@ export function buildBundle(input: BundleInput): BundleResult {
     extractedAt: input.extractedAt,
     items,
     boosts: readBoosts(tables.globals),
+    resourceIcons: readResourceIcons(tables.resources, warnings),
   });
   return { bundle, warnings };
+}
+
+/** The icon of each resource the bundle uses, from `IconSWF` and `IconExportName`. */
+export function readResourceIcons(
+  table: CsvTable,
+  warnings: string[],
+): Partial<Record<Resource, ArtRef>> {
+  const icons: Partial<Record<Resource, ArtRef>> = {};
+  for (const entry of table.entries) {
+    const resource = RESOURCES[entry.name];
+    if (!resource) continue;
+    const ref = ArtRef.safeParse({
+      file: text(entryValue(entry, "IconSWF")),
+      name: text(entryValue(entry, "IconExportName")),
+    });
+    if (ref.success) icons[resource] = ref.data;
+    else warnings.push(`resources/${entry.name}: unreadable icon reference, skipped`);
+  }
+  return icons;
 }
 
 /** Potion strengths, from the `BOOSTER_*` rows of `logic/globals.csv`. */

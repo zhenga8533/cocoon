@@ -1,7 +1,7 @@
 {
   "fingerprint": "475cb6a2d13043762034ddd6a198bad23e0782eb",
   "gameVersion": "18.0.2",
-  "extractedAt": "2026-12-19T03:53:23.681Z",
+  "extractedAt": "2026-12-19T04:23:04.156Z",
   "items": [
     {
       "id": 1000000,
@@ -44236,6 +44236,44 @@
     "petHouse": {
       "factor": 24,
       "durationSeconds": 3600
+    }
+  },
+  "resourceIcons": {
+    "gems": {
+      "file": "sc/ui.sc",
+      "name": "info_icon_gem"
+    },
+    "gold": {
+      "file": "sc/ui.sc",
+      "name": "icon_gold1"
+    },
+    "elixir": {
+      "file": "sc/ui.sc",
+      "name": "icon_elixir1"
+    },
+    "darkElixir": {
+      "file": "sc/ui.sc",
+      "name": "icon_dark_elixir1"
+    },
+    "builderGold": {
+      "file": "sc/ui.sc",
+      "name": "icon_gold2"
+    },
+    "builderElixir": {
+      "file": "sc/ui.sc",
+      "name": "icon_elixir2"
+    },
+    "shinyOre": {
+      "file": "sc/ui.sc",
+      "name": "herogear_resource_default"
+    },
+    "glowyOre": {
+      "file": "sc/ui.sc",
+      "name": "herogear_resource_special1"
+    },
+    "starryOre": {
+      "file": "sc/ui.sc",
+      "name": "herogear_resource_special2"
     }
   }
 }

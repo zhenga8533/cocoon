@@ -109,5 +109,7 @@ export const GameDataBundle = z.object({
   items: Upgradable.array(),
   /** Potion strengths; absent from bundles made before they were extracted. */
   boosts: Boosts.optional(),
+  /** Each resource's icon in the game files, from `logic/resources.csv`. */
+  resourceIcons: z.partialRecord(Resource, ArtRef).optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

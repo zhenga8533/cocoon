@@ -97,9 +97,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
                           artKey={item.item.key}
                           level={lowestLevel(item)}
                           className="size-7"
-                          fallback={
-                            art?.game || art?.fankit ? <span className="size-7 shrink-0" /> : null
-                          }
+                          fallback={art ? <span className="size-7 shrink-0" /> : null}
                         />
                         <span>
                           {item.item.name}

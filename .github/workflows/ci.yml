@@ -4,7 +4,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Started by the Fan Kit sync after it commits, since its commits don't trigger push runs.
   workflow_dispatch:
 
 permissions:

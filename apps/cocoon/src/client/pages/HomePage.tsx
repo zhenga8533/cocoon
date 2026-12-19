@@ -44,7 +44,6 @@ export function HomePage() {
                   <GameIcon
                     artKey="town-hall"
                     level={townHall}
-                    px={48}
                     className="size-12 transition-transform group-hover:-rotate-3"
                     fallback={
                       <span
