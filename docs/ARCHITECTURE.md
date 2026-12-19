@@ -67,11 +67,12 @@ bundle them, so there is no per-package build step.
 - **Layout.** From the `lg` breakpoint the village page puts the plan settings in a sticky
   sidebar; below it they fold into a disclosure. The plan's sections are tabs, and the open one
   is in the URL (`?view=timeline`), so it survives reloads and can be linked.
-- **Game art.** `<GameIcon>` shows an item's icon, or a placeholder while there's no art. Icons
-  of troops, spells, heroes, pets and equipment are drawn from the game's own files at build time
-  (`pnpm icons:extract`, cached in CI) and served by the app from `/game/`; others link to
-  Supercell's Fan Kit CDN (allowed in the CSP's `img-src`). No art is committed: only the game
-  data's icon names and a Fan Kit map (see `packages/assets/README.md`).
+- **Game art.** `<GameIcon>` shows an item's icon at a level, or a placeholder while there's no
+  art. Icons of buildings, traps, troops, spells, heroes, pets and equipment are drawn from the
+  game's own files at build time (`pnpm icons:extract`, cached in CI) and served by the app from
+  `/game/`; resource icons link to Supercell's Fan Kit CDN (allowed in the CSP's `img-src`). No
+  art is committed: only the game data's art names and a Fan Kit map (see
+  `packages/assets/README.md`).
 - **Code splitting.** The village and player pages load on first visit; the game data bundle loads
   when a page first needs it.
 - **Tests.** `test/` holds Worker tests (Workers runtime). `src/client/**/*.test.tsx` run in real

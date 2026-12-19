@@ -11,6 +11,7 @@ export {
   Cost,
   GameDataBundle,
   Kind,
+  LevelArt,
   Resource,
   Upgradable,
   UpgradeLevel,

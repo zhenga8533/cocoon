@@ -47,6 +47,10 @@ the content version; files are served at `game-assets.clashofclans.com/<sha>/<pa
 - **`icon`** (troops, spells, heroes, pets, equipment) names the item's icon in the game files:
   `{ file: "sc/ui.sc", name: "icon_unit_barbarian" }`, from `IconSWF` and `IconExportName`.
   `@cocoon/assets` draws the icons from it at build time.
+- **`art`** (each level of a building or trap) names how the village shows it at that level:
+  `{ file: "sc/buildings.sc", name: "basic_turret_lvl21", base: "basic_cannon_lvl11_base" }`, from
+  `SWF`, `ExportName` and `ExportNameBase` (blank cells repeat the row above). `base` is the ground
+  drawn underneath, kept in `sc/building_bases.sc`.
 - **`boosts`** (potion strength and length) come from the `BOOSTER_*` rows of `globals.csv`.
 
 Skipped for now: super and seasonal troops, guardians, supercharges, Town Hall weapons, clan

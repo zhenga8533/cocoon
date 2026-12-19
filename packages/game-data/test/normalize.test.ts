@@ -114,6 +114,14 @@ describe("buildBundle", () => {
     expect(item("lightning-spell").icon).toBeUndefined();
   });
 
+  it("records each building level's art, repeating blank cells from the row above", () => {
+    expect(item("cannon").levels.map((level) => level.art)).toEqual([
+      { file: "sc/buildings.sc", name: "cannon_lvl1", base: "cannon_base" },
+      { file: "sc/buildings.sc", name: "cannon_lvl2", base: "cannon_base" },
+    ]);
+    expect(item("barracks").levels[0]?.art).toBeUndefined();
+  });
+
   it("separates builder base items that share a name", () => {
     expect(item("cannon-bb")).toMatchObject({ village: "builderBase", id: 1_000_009 });
   });

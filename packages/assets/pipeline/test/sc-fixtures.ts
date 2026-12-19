@@ -46,15 +46,18 @@ export interface Scene {
     children: number[];
     names?: number[];
     blend?: number[];
-    /** Elements of the first (only) frame: [child, matrix, colour], 0xffff for none. */
+    /** Elements of every frame in turn: [child, matrix, colour], 0xffff for none. */
     elements: [number, number, number][];
+    /** Elements in each frame; by default one frame holding them all. */
+    frames?: number[];
   }[];
   matrices: number[][];
   colors: number[][];
   masks: number[];
   /** Export name (index into strings) to object id. */
   exports: [number, number][];
-  texture: Uint8Array;
+  /** A KTX container, or the name of the `.sctx` file holding the texture. */
+  texture: Uint8Array | string;
   textureSize: [number, number];
 }
 
@@ -197,9 +200,12 @@ export function buildSc(scene: Scene): Uint8Array {
       const children = scalars(b, clip.children, 2);
       const names = scalars(b, clip.names ?? clip.children.map(() => 0), 4);
       const blend = scalars(b, clip.blend ?? clip.children.map(() => 0), 1);
-      b.startVector(8, 1, 4);
-      b.addInt32(0); // label
-      b.addInt32(clip.elements.length);
+      const counts = clip.frames ?? [clip.elements.length];
+      b.startVector(8, counts.length, 4);
+      for (const count of [...counts].reverse()) {
+        b.addInt32(0); // label
+        b.addInt32(count);
+      }
       const frames = b.endVector();
       b.startObject(13);
       b.addFieldInt16(0, clip.id, 0);
@@ -233,12 +239,16 @@ export function buildSc(scene: Scene): Uint8Array {
   });
 
   const textures = built((b) => {
-    const data = b.createByteVector(scene.texture);
+    const external = typeof scene.texture === "string";
+    const data =
+      typeof scene.texture === "string"
+        ? b.createString(scene.texture)
+        : b.createByteVector(scene.texture);
     b.startObject(6);
-    b.addFieldInt8(0, 8, 0); // KhronosTexture
+    b.addFieldInt8(0, external ? 0 : 8, 0); // KhronosTexture
     b.addFieldInt16(2, scene.textureSize[0], 0);
     b.addFieldInt16(3, scene.textureSize[1], 0);
-    b.addFieldOffset(4, data, 0);
+    b.addFieldOffset(external ? 5 : 4, data, 0);
     const highres = b.endObject();
     b.startObject(2);
     b.addFieldOffset(1, highres, 0);
@@ -268,4 +278,24 @@ export function buildSc(scene: Scene): Uint8Array {
   start.set([0x53, 0x43]);
   new DataView(start.buffer).setUint32(2, 6, true);
   return concat([start, sized(header), compressed]);
+}
+
+/** An `.sctx` file holding `blocks` (4x4 ASTC, row by row), optionally zstd-compressed. */
+export function sctx(width: number, height: number, blocks: Uint8Array[], compress = false) {
+  const raw = concat(blocks);
+  const header = built((b) => {
+    b.startObject(8);
+    b.addFieldInt32(1, 204, 0); // ASTC 4x4
+    b.addFieldInt16(2, width, 0);
+    b.addFieldInt16(3, height, 0);
+    b.addFieldInt32(6, compress ? 1 : 0, 0);
+    b.addFieldInt32(7, raw.length, 0);
+    return b.endObject();
+  });
+  const mipTable = new Uint8Array(8); // contents unused by the reader
+  return concat([
+    sized(header),
+    sized(mipTable),
+    compress ? new Uint8Array(zstdCompressSync(raw)) : raw,
+  ]);
 }

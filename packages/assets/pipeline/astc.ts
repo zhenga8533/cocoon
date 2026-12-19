@@ -653,7 +653,7 @@ export function decodeBlock(block: Uint8Array, bw: number, bh: number, out: Uint
   return true;
 }
 
-/** A lazily decoded ASTC texture (KTX1 container). */
+/** A lazily decoded ASTC texture: 16-byte blocks of `bw`×`bh` texels, row by row. */
 export class AstcTexture {
   readonly width: number;
   readonly height: number;
@@ -665,7 +665,20 @@ export class AstcTexture {
   /** Blocks decoded so far that were invalid or unsupported. */
   errors = 0;
 
-  constructor(ktx: Uint8Array) {
+  constructor(data: Uint8Array, width: number, height: number, bw: number, bh: number) {
+    this.width = width;
+    this.height = height;
+    this.bw = bw;
+    this.bh = bh;
+    this.blocksX = Math.ceil(width / bw);
+    const needed = this.blocksX * Math.ceil(height / bh) * 16;
+    if (data.length < needed)
+      throw new Error(`ASTC data has ${data.length} bytes, needs ${needed}`);
+    this.data = data;
+  }
+
+  /** The texture in a KTX1 container, as `.sc` files store it inline. */
+  static fromKtx(ktx: Uint8Array): AstcTexture {
     const v = new DataView(ktx.buffer, ktx.byteOffset, ktx.byteLength);
     const id = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x31, 0x31, 0xbb];
     if (!id.every((b, i) => ktx[i] === b)) throw new Error("not KTX1");
@@ -682,14 +695,11 @@ export class AstcTexture {
     };
     const bs = sizes[fmt] ?? sizes[fmt - 0x20];
     if (!bs) throw new Error(`unsupported KTX format 0x${fmt.toString(16)}`);
-    [this.bw, this.bh] = bs;
-    this.width = v.getUint32(36, true);
-    this.height = v.getUint32(40, true);
     const kv = v.getUint32(60, true);
     const at = 64 + kv;
     const size = v.getUint32(at, true);
-    this.data = ktx.subarray(at + 4, at + 4 + size);
-    this.blocksX = Math.ceil(this.width / this.bw);
+    const data = ktx.subarray(at + 4, at + 4 + size);
+    return new AstcTexture(data, v.getUint32(36, true), v.getUint32(40, true), bs[0], bs[1]);
   }
 
   private block(bx: number, by: number): Uint8Array {
@@ -705,7 +715,7 @@ export class AstcTexture {
   }
 
   /** RGBA of the texel at integer coords (clamped). */
-  texel(x: number, y: number, out: number[], o = 0): void {
+  texel(x: number, y: number, out: { [i: number]: number }, o = 0): void {
     x = x < 0 ? 0 : x >= this.width ? this.width - 1 : x;
     y = y < 0 ? 0 : y >= this.height ? this.height - 1 : y;
     const px = this.block((x / this.bw) | 0, (y / this.bh) | 0);
