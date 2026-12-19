@@ -40,7 +40,7 @@ apps/cocoon/          Deployable Worker: src/worker (API), src/client (SPA), src
 packages/core/        Pure domain logic: planner, builder scheduler, village export parser, tags
 packages/coc-api/     Typed client for the official Clash of Clans API
 packages/game-data/   Static game data: schemas, extraction pipeline, generated bundle
-packages/assets/      Icons drawn from the game files at build time, Fan Kit art map; licensing
+packages/assets/      Icons drawn from the game files at build time; licensing
 docs/                 Architecture, data sources, roadmap
 ```
 

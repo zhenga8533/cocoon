@@ -122,6 +122,13 @@ describe("buildBundle", () => {
     expect(item("barracks").levels[0]?.art).toBeUndefined();
   });
 
+  it("records the icons of the resources it uses", () => {
+    expect(bundle.resourceIcons).toEqual({
+      gold: { file: "sc/ui.sc", name: "icon_gold1" },
+      shinyOre: { file: "sc/ui.sc", name: "herogear_resource_default" },
+    });
+  });
+
   it("separates builder base items that share a name", () => {
     expect(item("cannon-bb")).toMatchObject({ village: "builderBase", id: 1_000_009 });
   });

@@ -4,14 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./data/fankit.json": "./data/fankit.json"
+    ".": "./src/index.ts"
   },
   "scripts": {
-    "fankit:sync": "node fankit/sync.ts",
     "icons:extract": "node pipeline/icons.ts",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json && tsc -p fankit && tsc -p pipeline && tsc -p test"
+    "typecheck": "tsc -p tsconfig.json && tsc -p pipeline && tsc -p test"
   },
   "dependencies": {
     "zod": "4.6.7"

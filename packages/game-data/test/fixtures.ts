@@ -92,6 +92,13 @@ export const rawFiles: Record<keyof Tables, string> = {
     "BOOSTER_PET_SHOP_SPEEDUP,24,",
     "BOOSTER_PET_SHOP_DURATION,3600,",
   ),
+  resources: csv(
+    "Name,IconSWF,IconExportName",
+    "String,String,String",
+    "Gold,sc/ui.sc,icon_gold1",
+    "Medals,sc/ui.sc,war_medal_icon",
+    "CommonOre,sc/ui.sc,herogear_resource_default",
+  ),
 };
 
 export const tables = Object.fromEntries(
