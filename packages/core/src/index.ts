@@ -1,5 +1,12 @@
 export { formatDuration } from "./duration";
 export {
+  applyMagicItems,
+  MAGIC_ITEM_ORDER,
+  MAGIC_ITEMS,
+  type MagicItem,
+  type MagicTask,
+} from "./magicItems";
+export {
   BUILDER_CATEGORIES,
   CATEGORIES,
   type Category,

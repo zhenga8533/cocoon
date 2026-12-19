@@ -1,4 +1,4 @@
-import type { Plan } from "@cocoon/core";
+import { formatDuration, MAGIC_ITEMS, type MagicItem, type Plan } from "@cocoon/core";
 import type { ReactNode } from "react";
 import { formatAmount, RESOURCE_LABELS } from "../format";
 import { Button } from "../ui/Button";
@@ -31,7 +31,18 @@ const POTIONS = [
   ["petHouse", "Pet Potions"],
 ] as const;
 
-/** The plan's settings, in three groups: one column in the sidebar, three across below it. */
+/** Book and Hammer pairs, by what they work on. */
+const MAGIC_ROWS = [
+  ["Building", "bookOfBuilding", "hammerOfBuilding"],
+  ["Fighting", "bookOfFighting", "hammerOfFighting"],
+  ["Spells", "bookOfSpells", "hammerOfSpells"],
+  ["Heroes and pets", "bookOfHeroes", "hammerOfHeroes"],
+] as const;
+
+/** Upgrades listed under the magic items before the rest are summed up. */
+const MAGIC_SHOWN = 5;
+
+/** The plan's settings, in four groups: one column in the sidebar, two across below it. */
 export function PlanSettingsForm({ plan, settings, onChange }: Props) {
   const townHalls = Array.from(
     { length: plan.maxTownHall - plan.minTargetTownHall + 1 },
@@ -49,7 +60,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
     .join(", ");
 
   return (
-    <div className="grid gap-x-8 gap-y-6 md:grid-cols-3 lg:grid-cols-1 [&>*]:min-w-0">
+    <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
       <Group title="Goal">
         <Field label="Plan up to">
           <Select
@@ -113,6 +124,69 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
         ))}
         {!plan.potionsKnown && (
           <p className="text-muted text-xs">This game data has no potion strengths.</p>
+        )}
+      </Group>
+
+      <Group title="Books and Hammers">
+        <table className="text-sm">
+          <thead className="text-muted">
+            <tr>
+              <th className="pb-1 text-left font-normal">
+                <span className="sr-only">Works on</span>
+              </th>
+              <th className="pb-1 text-left font-normal">Books</th>
+              <th className="pb-1 text-left font-normal">Hammers</th>
+            </tr>
+          </thead>
+          <tbody>
+            {MAGIC_ROWS.map(([label, ...pair]) => (
+              <tr key={label}>
+                <th scope="row" className="pr-2 text-left font-normal">
+                  {label}
+                </th>
+                {pair.map((magicItem) => (
+                  <td key={magicItem} className="py-0.5 pr-2 last:pr-0">
+                    <MagicCount
+                      magicItem={magicItem}
+                      settings={settings}
+                      onChange={onChange}
+                      steppers={false}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <Field label="Book of Everything">
+          <MagicCount magicItem="bookOfEverything" settings={settings} onChange={onChange} />
+        </Field>
+        {plan.magicItemsUsed.length > 0 ? (
+          <ul className="flex flex-col gap-1 text-xs">
+            {plan.magicItemsUsed.slice(0, MAGIC_SHOWN).map((task) => (
+              <li key={task.id}>
+                <span className="text-muted">
+                  {task.magicItem && MAGIC_ITEMS[task.magicItem].name}:
+                </span>{" "}
+                {task.name} {task.level}, saves {formatDuration(task.savedSeconds ?? 0)}
+              </li>
+            ))}
+            {plan.magicItemsUsed.length > MAGIC_SHOWN && (
+              <li className="text-muted">
+                and {plan.magicItemsUsed.length - MAGIC_SHOWN} more, saving{" "}
+                {formatDuration(
+                  plan.magicItemsUsed
+                    .slice(MAGIC_SHOWN)
+                    .reduce((sum, task) => sum + (task.savedSeconds ?? 0), 0),
+                )}
+              </li>
+            )}
+          </ul>
+        ) : (
+          <p className="text-muted text-xs">
+            Each one does the longest upgrade it can: books finish one, hammers do one from the
+            start for free.
+          </p>
         )}
       </Group>
 
@@ -185,8 +259,33 @@ export function settingsSummary(plan: Plan, settings: PlanSettings): string {
   ];
   const goldPass = Math.max(settings.goldPass?.builder ?? 0, settings.goldPass?.research ?? 0);
   if (goldPass > 0) parts.push("Gold Pass");
+  const magic = Object.values(settings.magicItems ?? {}).reduce((sum, n) => sum + n, 0);
+  if (magic > 0) parts.push(`${magic} ${magic === 1 ? "book or hammer" : "books and hammers"}`);
   if (settings.budgetOn) parts.push("income on");
   return parts.join(" · ");
+}
+
+function MagicCount({
+  magicItem,
+  settings,
+  onChange,
+  steppers,
+}: {
+  magicItem: MagicItem;
+  settings: PlanSettings;
+  onChange: Props["onChange"];
+  steppers?: boolean;
+}) {
+  return (
+    <NumberInput
+      aria-label={MAGIC_ITEMS[magicItem].name}
+      min={0}
+      max={999}
+      value={settings.magicItems?.[magicItem] ?? 0}
+      {...(steppers === undefined ? {} : { steppers })}
+      onValueChange={(n) => onChange({ magicItems: { ...settings.magicItems, [magicItem]: n } })}
+    />
+  );
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {

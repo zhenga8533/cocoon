@@ -1,4 +1,5 @@
 import type { GameDataBundle, Resource, Upgradable, UpgradeLevel } from "@cocoon/game-data";
+import { applyMagicItems, type MagicItem, type MagicTask } from "./magicItems";
 import {
   POOLS,
   type Pool,
@@ -6,7 +7,6 @@ import {
   type ScheduleOptions,
   type Speedup,
   scheduleUpgrades,
-  type UpgradeTask,
 } from "./scheduler";
 import type { VillageExport, VillageExportItem } from "./villageExport";
 
@@ -68,7 +68,7 @@ export interface ItemPlan {
   remaining: Totals;
 }
 
-export interface PlannedTask extends UpgradeTask {
+export interface PlannedTask extends MagicTask {
   key: string;
   name: string;
   category: Category;
@@ -124,6 +124,8 @@ export interface Plan {
   unknownIds: number[];
   /** What the village's storages and Town Hall hold now. Budgeted savings never exceed it. */
   storageCapacity: ResourceTotals;
+  /** Upgrades a Book or Hammer does, longest first. */
+  magicItemsUsed: PlannedTask[];
 }
 
 export interface PlanOptions {
@@ -138,6 +140,8 @@ export interface PlanOptions {
   potions?: Partial<Record<Pool, number>>;
   /** Resources to budget: in storage now, and earned per day. Others are treated as free. */
   budget?: Partial<Record<Resource, { stored: number; perDay: number }>>;
+  /** Books and Hammers to spend; each goes to the longest upgrade it can do. */
+  magicItems?: Partial<Record<MagicItem, number>>;
 }
 
 export class PlanError extends Error {
@@ -268,6 +272,8 @@ const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
  * - Each upgrade waits for the Town Hall it needs and, for research, pets and heroes, for the
  *   Laboratory, Pet House or Hero Hall level behind it. The builder count stays the same at every
  *   Town Hall (extra Builder's Huts are bought with gems).
+ * - Books and Hammers go to the longest upgrades they can do (see `applyMagicItems`). Remaining
+ *   totals still count the time and cost they save.
  * - Potions are drunk from now, when every worker is busy. Budgeted savings stop at what the
  *   storages and Town Hall hold, which grows as their upgrades finish; loot kept in the Clan
  *   Castle treasury isn't counted.
@@ -394,7 +400,14 @@ export function planVillage(
       for (let n = 0; n < copy.count; n++) {
         const copyId = isTownHall ? TOWN_HALL : `${item.key}:${index}:${n}`;
         const idOf = (level: number) => (isTownHall ? townHallTaskId(level) : `${copyId}:${level}`);
-        const base = { key: item.key, name: item.name, category, copy: copyId, pool };
+        const base = {
+          key: item.key,
+          name: item.name,
+          kind: item.kind,
+          category,
+          copy: copyId,
+          pool,
+        };
 
         if (copy.inProgressSeconds) {
           if (isPlaced(item)) reached(item, copy.level + 1, idOf(copy.level + 1));
@@ -516,6 +529,7 @@ export function planVillage(
     };
   }
 
+  const magicItemsUsed = applyMagicItems(tasks, options.magicItems ?? {});
   const schedule = scheduleUpgrades(tasks, {
     workers: { builder: builders, lab: 1, petHouse: 1 },
     speedups,
@@ -553,6 +567,7 @@ export function planVillage(
     potionsKnown: Boolean(boosts),
     unknownIds: [...unknownIds].sort((a, b) => a - b),
     storageCapacity,
+    magicItemsUsed,
   };
 }
 
