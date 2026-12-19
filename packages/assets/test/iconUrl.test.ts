@@ -73,15 +73,31 @@ describe("data/fankit.json", () => {
 
 describe("artUrl", () => {
   const game = GameArtManifest.parse({
-    version: 1,
+    version: 2,
     fingerprint: "475cb6a2d13043762034ddd6a198bad23e0782eb",
-    icons: { archer: "icons/archer.0123456789ab.webp" },
+    icons: {
+      archer: { 1: "icons/archer.0123456789ab.webp" },
+      "gold-mine": {
+        1: "icons/gold-mine.000000000001.webp",
+        4: "icons/gold-mine.000000000004.webp",
+      },
+    },
   });
 
   it("prefers the game's own icon", () => {
     expect(artUrl({ game, fankit: map }, "archer", 13)).toBe(
       "/game/icons/archer.0123456789ab.webp",
     );
+  });
+
+  it("picks the icon of the closest level at or below", () => {
+    const at = (level: number) => artUrl({ game, fankit: null }, "gold-mine", level);
+    expect([at(1), at(3), at(4), at(9)]).toEqual([
+      "/game/icons/gold-mine.000000000001.webp",
+      "/game/icons/gold-mine.000000000001.webp",
+      "/game/icons/gold-mine.000000000004.webp",
+      "/game/icons/gold-mine.000000000004.webp",
+    ]);
   });
 
   it("falls back to Fan Kit art, then to nothing", () => {
@@ -94,9 +110,9 @@ describe("artUrl", () => {
   it("rejects icon paths outside the icon folder", () => {
     expect(
       GameArtManifest.safeParse({
-        version: 1,
+        version: 2,
         fingerprint: game.fingerprint,
-        icons: { archer: "../index.html" },
+        icons: { archer: { 1: "../index.html" } },
       }).success,
     ).toBe(false);
   });

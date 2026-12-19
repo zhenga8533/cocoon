@@ -5,10 +5,11 @@ Game art for Cocoon: icons for buildings, troops, spells, heroes, pets, equipmen
 **No art is committed to this repository.** It's Supercell's, not MIT (see [NOTICE.md](NOTICE.md)).
 Art comes from two places:
 
-| Items                                   | Source                                               | How                                    |
-| --------------------------------------- | ---------------------------------------------------- | -------------------------------------- |
-| Troops, spells, heroes, pets, equipment | The game's own files (`sc/ui.sc`)                    | Drawn at build time, served by the app |
-| Buildings, traps, resources (for now)   | [Supercell's Fan Kit](https://fankit.supercell.com/) | Linked on the Fan Kit's CDN            |
+| Items                                   | Source                                                       | How                                    |
+| --------------------------------------- | ------------------------------------------------------------ | -------------------------------------- |
+| Troops, spells, heroes, pets, equipment | The game's own files (`sc/ui.sc`)                            | Drawn at build time, served by the app |
+| Buildings and traps, at every level     | The game's own files (`sc/buildings.sc`, `sc/buildings2.sc`) | Drawn at build time, served by the app |
+| Resources (for now)                     | [Supercell's Fan Kit](https://fankit.supercell.com/)         | Linked on the Fan Kit's CDN            |
 
 The app prefers the game's icon and falls back to Fan Kit art, then to a placeholder.
 
@@ -18,16 +19,37 @@ The app prefers the game's icon and falls back to Fan Kit art, then to a placeho
 pnpm icons:extract
 ```
 
-The game's data files name each item's icon: `characters.csv` has `IconSWF = sc/ui.sc` and
-`IconExportName = icon_unit_barbarian`, and so on for spells, heroes, pets and equipment. The
-game-data pipeline copies those names into each item's `icon` field. This script:
+The game's data files say where each item's art is, and the game-data pipeline copies that into
+the bundle:
 
-1. downloads the `.sc` files those icons are in, for the game version of the game-data bundle
-   (`game-assets.clashofclans.com/<fingerprint>/sc/ui.sc`, kept in `raw/`, gitignored);
-2. draws each icon (`pipeline/sc.ts` reads the file, `pipeline/astc.ts` decodes its textures,
-   `pipeline/render.ts` draws the first frame of the exported clip);
+- Research items name an icon: `characters.csv` has `IconSWF = sc/ui.sc` and
+  `IconExportName = icon_unit_barbarian`, and so on for spells, heroes, pets and equipment. It
+  becomes the item's `icon`.
+- Buildings and traps name, per level, the art the village shows: `SWF = sc/buildings.sc`,
+  `ExportName = basic_turret_lvl21`, and for buildings the ground drawn under it,
+  `ExportNameBase = basic_cannon_lvl11_base`, kept in `sc/building_bases.sc`. It becomes each
+  level's `art`.
+
+This script:
+
+1. downloads the `.sc` files that art is in, and the `.sctx` texture files they use, for the game
+   version of the game-data bundle (`game-assets.clashofclans.com/<fingerprint>/sc/ui.sc`, kept in
+   `raw/`, gitignored);
+2. draws each icon (`pipeline/sc.ts` reads the file, `pipeline/sctx.ts` its texture files,
+   `pipeline/astc.ts` decodes textures, `pipeline/render.ts` draws the exported clips, base first);
 3. writes `icons/<key>.<hash>.webp` (128 px) and `icons.json` into `apps/cocoon/public/game/`,
-   gitignored.
+   gitignored. `icons.json` lists, for each item, the levels whose icon changes (troops and the
+   like have one, at level 1):
+
+   ```json
+   {
+     "version": 2,
+     "fingerprint": "475cb6a2…",
+     "icons": { "cannon": { "1": "icons/cannon.3f2a….webp", "2": "icons/cannon.9b1c….webp" } }
+   }
+   ```
+
+A full run draws about 900 icons in a minute or two, plus downloading about 100 MB of game files.
 
 CI runs it before every build. Its output only depends on the game data and this pipeline, so it
 is cached on them: a normal build reuses the last icons, and a game data update draws new ones.
@@ -41,17 +63,30 @@ stops the run.
 
 `.sc` files are Supercell's Flash-like UI bundles: shapes (textured triangle strips), movie clips
 that place shapes and other clips with a matrix and a colour transform, and textures. Version 6
-(the current one) is a FlatBuffers header and a zstd body; textures are ASTC 4×4 in KTX
-containers. The reader follows [sc-workshop/SupercellFlash](https://github.com/sc-workshop/SupercellFlash)
-(MIT); the ASTC decoder follows the Khronos Data Format Specification.
+(the current one) is a FlatBuffers header and a zstd body. Textures are ASTC, either inside the
+file in KTX containers (`ui.sc`) or in separate `.sctx` files next to it (`buildings_0.sctx`...).
+The readers follow [sc-workshop/SupercellFlash](https://github.com/sc-workshop/SupercellFlash) and
+[sc-workshop/SupercellTexture](https://github.com/sc-workshop/SupercellTexture) (MIT); the ASTC
+decoder follows the Khronos Data Format Specification.
+
+Each clip is drawn at its first frame. Children with an instance name are parts the game's code
+finds and changes at run time; they're drawn as they are, except for a short list of the game's
+own layer names in `pipeline/render.ts` (`LAYER_RULES`):
+
+- **Hidden**: run-time UI and effects, such as `progress_bar`, `hero_health_bar`, `gearup` (the
+  lever shown while upgrading), `builder_out`, smoke and `effect_*`.
+- **Drawn at their last frame**: how full a storage is (`resource`, `CoinsFrontFull`...), so
+  storages look full rather than empty.
+
+These names are shared by every item that has the part, so new items need no new rules. A few
+clips exist only as numbered variants that the game picks from at run time (`push_trap_lvl10_idle_1`,
+`_2`...); the first stands in for them.
 
 What the drawing leaves out:
 
-- **Text fields**, and **children with an instance name** (`bounds`, `alt_mode`,
-  `hero_health_bar`...): names are how the game's code finds what it fills in or toggles at run
-  time, such as level labels and health bars. The art itself is unnamed.
-- **Masks**, and blend modes other than normal, screen and add, aren't supported. The script
-  reports them; no current icon uses them.
+- **Text fields**: level labels, clan names and the like.
+- **Masks**, and blend modes other than normal, multiply, screen and add, aren't supported. The
+  script reports them; no current icon uses them.
 
 Tests in `pipeline/test/` build small made-up `.sc` files, so they need none of Supercell's files.
 

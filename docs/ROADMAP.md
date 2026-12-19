@@ -15,5 +15,5 @@
 5. **Accounts and clans:** verify-token sign-in, D1 sync, war/CWL/raid tracking via Cron Triggers,
    push notifications when builders free up.
 6. **Layouts:** grid editor → analyzer (defense coverage heatmaps) → generator.
-7. **Assets** (icons for research items drawn from the game files; the rest from the Fan Kit):
-   next, buildings and traps from `sc/buildings.sc`, then resources, then drop the Fan Kit.
+7. **Assets** (icons for research items, buildings and traps drawn from the game files):
+   next, resources, then drop the Fan Kit.

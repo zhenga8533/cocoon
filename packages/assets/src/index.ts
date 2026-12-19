@@ -39,11 +39,19 @@ export const ArtMap = z.object({
 });
 export type ArtMap = z.infer<typeof ArtMap>;
 
-/** `/game/icons.json`: the extracted icon of each item, and the game version it came from. */
+/**
+ * `/game/icons.json`: the game version the icons came from, and for each item the levels whose
+ * look changes, each mapped to its icon (troops and the like have one, at level 1).
+ */
 export const GameArtManifest = z.object({
-  version: z.literal(1),
+  version: z.literal(2),
   fingerprint: z.string().regex(/^[0-9a-f]{40}$/),
-  icons: z.record(z.string().regex(ART_KEY), z.string().regex(GAME_ICON_FILE)),
+  icons: z.record(
+    z.string().regex(ART_KEY),
+    z
+      .record(z.string().regex(/^\d+$/), z.string().regex(GAME_ICON_FILE))
+      .refine((levels) => Object.keys(levels).length > 0, "an item needs at least one icon"),
+  ),
 });
 export type GameArtManifest = z.infer<typeof GameArtManifest>;
 
@@ -55,7 +63,7 @@ export interface Art {
 
 /** The icon to show for an item: the game's own icon when there is one, else Fan Kit art. */
 export function artUrl(art: Art, key: string, level = 1, px = 48): string | null {
-  const file = art.game?.icons[key];
+  const file = art.game && atLevel(art.game.icons[key], level);
   if (file) return `${GAME_ART_BASE}${file}`;
   return art.fankit ? iconUrl(art.fankit, key, level, px) : null;
 }
@@ -78,7 +86,11 @@ export function artWidth(px: number): number {
  * without its own image uses the closest lower level that has one; below the first, the lowest.
  */
 export function artFile(map: ArtMap, key: string, level = 1): string | null {
-  const levels = map.icons[key];
+  return atLevel(map.icons[key], level);
+}
+
+/** The entry for `level` in a by-level map: its own, else the closest lower, else the lowest. */
+function atLevel(levels: Record<string, string> | undefined, level: number): string | null {
   if (!levels) return null;
   const available = Object.keys(levels)
     .map(Number)

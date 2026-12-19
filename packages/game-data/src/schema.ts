@@ -22,6 +22,25 @@ export type Village = z.infer<typeof Village>;
 export const Kind = z.enum(["building", "trap", "troop", "spell", "hero", "pet", "equipment"]);
 export type Kind = z.infer<typeof Kind>;
 
+/** An export name in a `.sc` file, e.g. `icon_unit_barbarian`. */
+const ExportName = z.string().regex(/^[A-Za-z0-9_]+$/);
+
+/** Where the game keeps a piece of art: a movie clip exported from one of its `.sc` files. */
+export const ArtRef = z.object({
+  /** Path on the game's asset CDN, e.g. `sc/ui.sc`. */
+  file: z.string().regex(/^sc\/[A-Za-z0-9_]+\.sc$/),
+  /** Export name in that file, e.g. `icon_unit_barbarian`. */
+  name: ExportName,
+});
+export type ArtRef = z.infer<typeof ArtRef>;
+
+/** How a building or trap looks at one level: its art, drawn over the ground it stands on. */
+export const LevelArt = ArtRef.extend({
+  /** Export name of the ground drawn underneath, kept in `sc/building_bases.sc`. */
+  base: ExportName.optional(),
+});
+export type LevelArt = z.infer<typeof LevelArt>;
+
 /**
  * One level of an item. Every kind uses the same convention: `cost` and `durationSeconds` are what
  * it takes to reach this level from the one below, and `hallLevel` is the Town Hall (or Builder
@@ -38,17 +57,10 @@ export const UpgradeLevel = z.object({
   hitpoints: z.number().nonnegative().optional(),
   /** Damage per second; negative for healers (healing per second). */
   dps: z.number().optional(),
+  /** Buildings and traps: the level's look in the game files. */
+  art: LevelArt.optional(),
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
-
-/** Where the game keeps a piece of art: a movie clip exported from one of its `.sc` files. */
-export const ArtRef = z.object({
-  /** Path on the game's asset CDN, e.g. `sc/ui.sc`. */
-  file: z.string().regex(/^sc\/[A-Za-z0-9_]+\.sc$/),
-  /** Export name in that file, e.g. `icon_unit_barbarian`. */
-  name: z.string().regex(/^[A-Za-z0-9_]+$/),
-});
-export type ArtRef = z.infer<typeof ArtRef>;
 
 export const Upgradable = z.object({
   /** Global id, matching the `data` field of the in-game village export. */

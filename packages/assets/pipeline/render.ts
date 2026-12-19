@@ -1,15 +1,30 @@
 /**
- * Renders the first frame of an exported movie clip from an `.sc` file to RGBA pixels.
+ * Renders exported movie clips from `.sc` files to RGBA pixels, at frame 0.
  *
  * Shapes are textured triangle strips; clips place children with an affine matrix and a colour
- * transform. What the game fills in or toggles at run time is left out: text fields, and children
- * with an instance name (`bounds`, `alt_mode`, `hero_health_bar`...), since names are how the
- * game's code finds them; the art itself is unnamed. Blend modes normal, screen and add are
- * drawn; masks and other blend modes are not supported and are reported (masks skipped, other
- * modes drawn as normal).
+ * transform. Text fields are left out. Children with an instance name are parts the game's code
+ * finds and changes at run time; they are drawn as they are unless `LAYER_RULES` says otherwise.
+ * Blend modes normal, multiply, screen and add are drawn; masks and other blend modes are not
+ * supported and are reported (masks skipped, other modes drawn as normal).
  */
 import { AstcTexture } from "./astc.ts";
 import type { ScFile } from "./sc.ts";
+
+/**
+ * What to do with a named child, by name; any other name is drawn as it is. These are the game's
+ * own layer names, shared by every item that has the part, so new items need no new rules.
+ */
+const LAYER_RULES: readonly [RegExp, "hide" | "last"][] = [
+  // How full a storage is: the last frame is full.
+  [/^(resource|Coins(Back|Front|Roof)Full)$/, "last"],
+  // Run-time UI: health and progress bars, the upgrade lever, the builder at work...
+  [/^(alt_mode|hero_health_bar|progress_bar|heal_ability|gearup|builder_out|clock_fast)$/, "hide"],
+  [/^Coins(Back|Front|Roof)Half$/, "hide"],
+  // Effects that play over the art: smoke, fire, sparkles.
+  [/smoke|^effect_/, "hide"],
+];
+
+const layerRule = (name: string) => LAYER_RULES.find(([pattern]) => pattern.test(name))?.[1];
 
 type Matrix = readonly [number, number, number, number, number, number];
 interface ColorTransform {
@@ -18,7 +33,7 @@ interface ColorTransform {
 }
 
 /** Blend modes, as numbered in `.sc` files (after Flash's). */
-const BLEND = { normal: 0, screen: 4, add: 8 } as const;
+const BLEND = { normal: 0, multiply: 3, screen: 4, add: 8 } as const;
 const SUPPORTED_BLENDS = new Set<number>(Object.values(BLEND));
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
@@ -45,6 +60,7 @@ const combine = (p: ColorTransform, c: ColorTransform): ColorTransform => ({
 });
 
 interface Triangle {
+  textures: TextureCache;
   texture: number;
   /** Draw command it came from: a pixel is blended once per command, so shared edges leave no seam. */
   command: number;
@@ -69,48 +85,97 @@ export class RenderError extends Error {
   }
 }
 
-/** Decoded textures of one file, shared across renders. */
+const noExternalTextures = (name: string): never => {
+  throw new RenderError(`no loader for the external texture ${name}`);
+};
+
+/** One export to draw, from the file it is in. */
+export interface Layer {
+  sc: ScFile;
+  textures: TextureCache;
+  name: string;
+}
+
+/** Indexes of the textures an export can use, in any frame. */
+export function texturesOf(sc: ScFile, exportName: string): Set<number> {
+  const used = new Set<number>();
+  const seen = new Set<number>();
+  const visit = (id: number) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    for (const command of sc.shapes.get(id) ?? []) used.add(command.texture);
+    for (const child of sc.clips.get(id)?.children ?? []) visit(child);
+  };
+  const root = sc.exports.get(exportName);
+  if (root !== undefined) visit(root);
+  return used;
+}
+
+/**
+ * Decoded textures of one file, shared across renders. Only the most recently used few stay
+ * decoded: files like `buildings.sc` have far more texture than is worth holding in memory.
+ */
 export class TextureCache {
   private readonly sc: ScFile;
+  private readonly external: (name: string) => AstcTexture;
   private readonly decoded = new Map<number, AstcTexture>();
+  private evictedErrors = 0;
+  static readonly KEEP = 8;
 
-  constructor(sc: ScFile) {
+  /** `external` loads a texture the file keeps in a separate `.sctx` file. */
+  constructor(sc: ScFile, external: (name: string) => AstcTexture = noExternalTextures) {
     this.sc = sc;
+    this.external = external;
   }
 
   get(index: number): AstcTexture {
     let texture = this.decoded.get(index);
-    if (!texture) {
+    if (texture) {
+      this.decoded.delete(index); // re-inserted below as the most recently used
+    } else {
       const source = this.sc.textures[index];
       if (!source) throw new RenderError(`missing texture ${index}`);
-      texture = new AstcTexture(source.ktx);
-      this.decoded.set(index, texture);
+      texture = source.ktx ? AstcTexture.fromKtx(source.ktx) : this.external(source.external ?? "");
+      for (const [oldest, old] of this.decoded) {
+        if (this.decoded.size < TextureCache.KEEP) break;
+        this.evictedErrors += old.errors;
+        this.decoded.delete(oldest);
+      }
     }
+    this.decoded.set(index, texture);
     return texture;
   }
 
+  /** Invalid or unsupported blocks met so far. */
   get errors(): number {
-    let total = 0;
+    let total = this.evictedErrors;
     for (const texture of this.decoded.values()) total += texture.errors;
     return total;
   }
 }
 
-function collect(sc: ScFile, exportName: string, warnings: Set<string>): Triangle[] {
+/** Counts draw commands across the layers of one render. */
+interface Counter {
+  commands: number;
+}
+
+function collect(layer: Layer, warnings: Set<string>, counter: Counter): Triangle[] {
+  const { sc, textures, name: exportName } = layer;
   const triangles: Triangle[] = [];
-  let commandCount = 0;
+  /** `frame` -1 is the clip's last frame. */
   const visit = (
     id: number,
     matrix: Matrix,
     color: ColorTransform,
     blend: number,
     depth: number,
+    frame: number,
   ) => {
     if (depth > 32) throw new RenderError(`${exportName}: clips nest too deeply`);
     const commands = sc.shapes.get(id);
     if (commands) {
       for (const command of commands) {
-        const commandId = commandCount++;
+        const commandId = counter.commands++;
         const xy: number[] = [];
         for (let k = 0; k < command.count; k++) {
           const x = command.xy[k * 2];
@@ -123,6 +188,7 @@ function collect(sc: ScFile, exportName: string, warnings: Set<string>): Triangl
         for (let k = 0; k + 2 < command.count; k++) {
           const corners = [k, k + 1, k + 2];
           triangles.push({
+            textures,
             texture: command.texture,
             command: commandId,
             xy: corners.flatMap((i) => [xy[i * 2], xy[i * 2 + 1]]),
@@ -141,14 +207,18 @@ function collect(sc: ScFile, exportName: string, warnings: Set<string>): Triangl
     }
     const bank = sc.banks[clip.bank];
     if (!bank) throw new RenderError(`${exportName}: missing matrix bank ${clip.bank}`);
-    const count = clip.frames[0] ?? 0;
-    for (let e = 0; e < count; e++) {
+    const shown = frame < 0 ? clip.frames.length - 1 : frame;
+    let first = 0;
+    for (let f = 0; f < shown; f++) first += clip.frames[f];
+    const last = first + (clip.frames[shown] ?? 0);
+    for (let e = first; e < last; e++) {
       const child = clip.elements[e * 3];
       const m = clip.elements[e * 3 + 1];
       const c = clip.elements[e * 3 + 2];
       const childId = clip.children[child];
       if (childId === undefined) throw new RenderError(`${exportName}: bad child index ${child}`);
-      if (clip.names[child]) continue;
+      const rule = clip.names[child] ? layerRule(clip.names[child]) : undefined;
+      if (rule === "hide") continue;
       // A child's own blend mode applies to everything under it.
       let childBlend = clip.blend[child] || blend;
       if (!SUPPORTED_BLENDS.has(childBlend)) {
@@ -173,25 +243,24 @@ function collect(sc: ScFile, exportName: string, warnings: Set<string>): Triangl
         combine(color, childColor),
         childBlend,
         depth + 1,
+        rule === "last" ? -1 : 0,
       );
     }
   };
   const root = sc.exports.get(exportName);
   if (root === undefined) throw new RenderError(`no export named ${exportName}`);
-  visit(root, IDENTITY, NO_COLOR, BLEND.normal, 0);
+  visit(root, IDENTITY, NO_COLOR, BLEND.normal, 0, 0);
   return triangles;
 }
 
-/** Render an export so that its longer side is `size` pixels. */
-export function renderExport(
-  sc: ScFile,
-  exportName: string,
-  size: number,
-  cache: TextureCache,
-): Rendered {
+/** Render exports over one another, the first at the bottom, so the longer side is `size` px. */
+export function renderLayers(layers: Layer[], size: number): Rendered {
   const warnings = new Set<string>();
-  const triangles = collect(sc, exportName, warnings);
-  if (!triangles.length) throw new RenderError(`${exportName}: nothing to draw`);
+  const counter: Counter = { commands: 0 };
+  const triangles = layers.flatMap((layer) => collect(layer, warnings, counter));
+  if (!triangles.length) {
+    throw new RenderError(`${layers.map((layer) => layer.name).join(" + ")}: nothing to draw`);
+  }
 
   let x0 = Number.POSITIVE_INFINITY;
   let y0 = Number.POSITIVE_INFINITY;
@@ -210,11 +279,11 @@ export function renderExport(
   const height = Math.max(1, Math.ceil((y1 - y0) * scale));
   const out = new Float32Array(width * height * 4); // premultiplied, 0..1
   const blended = new Int32Array(width * height).fill(-1);
-  const sum = [0, 0, 0, 0];
-  const texel = [0, 0, 0, 0];
+  const sum = new Float64Array(4);
+  const texel = new Float64Array(16);
 
   for (const t of triangles) {
-    const texture = cache.get(t.texture);
+    const texture = t.textures.get(t.texture);
     const p = [0, 1, 2].map((k) => [(t.xy[k * 2] - x0) * scale, (t.xy[k * 2 + 1] - y0) * scale]);
     const area =
       (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
@@ -242,15 +311,17 @@ export function renderExport(
         const iy = Math.floor(v);
         const fx = u - ix;
         const fy = v - iy;
-        sum.fill(0);
-        for (const [dx, dy, weight] of [
-          [0, 0, (1 - fx) * (1 - fy)],
-          [1, 0, fx * (1 - fy)],
-          [0, 1, (1 - fx) * fy],
-          [1, 1, fx * fy],
-        ] as const) {
-          texture.texel(ix + dx, iy + dy, texel);
-          for (let c = 0; c < 4; c++) sum[c] = sum[c] + texel[c] * weight;
+        // Unrolled: this loop runs for every pixel of every triangle.
+        texture.texel(ix, iy, texel, 0);
+        texture.texel(ix + 1, iy, texel, 4);
+        texture.texel(ix, iy + 1, texel, 8);
+        texture.texel(ix + 1, iy + 1, texel, 12);
+        const w00 = (1 - fx) * (1 - fy);
+        const w10 = fx * (1 - fy);
+        const w01 = (1 - fx) * fy;
+        const w11 = fx * fy;
+        for (let c = 0; c < 4; c++) {
+          sum[c] = texel[c] * w00 + texel[4 + c] * w10 + texel[8 + c] * w01 + texel[12 + c] * w11;
         }
         const alpha = (sum[3] / 255) * t.color.mul[3];
         if (alpha <= 0) continue;
@@ -265,7 +336,9 @@ export function renderExport(
               ? Math.min(1, src + dst)
               : t.blend === BLEND.screen
                 ? src + dst - src * dst
-                : src + dst * (1 - alpha);
+                : t.blend === BLEND.multiply
+                  ? src * dst + src * (1 - out[o + 3]) + dst * (1 - alpha)
+                  : src + dst * (1 - alpha);
         }
         out[o + 3] = alpha + out[o + 3] * (1 - alpha);
       }
@@ -281,4 +354,14 @@ export function renderExport(
     }
   }
   return { width, height, rgba, warnings: [...warnings] };
+}
+
+/** Render one export so that its longer side is `size` pixels. */
+export function renderExport(
+  sc: ScFile,
+  exportName: string,
+  size: number,
+  textures: TextureCache,
+): Rendered {
+  return renderLayers([{ sc, textures, name: exportName }], size);
 }

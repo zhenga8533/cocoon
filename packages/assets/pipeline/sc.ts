@@ -7,8 +7,9 @@
  *   at `Header.resources_offset` six u32-sized chunks in order: export names, text fields, shapes,
  *   movie clips, movie clip modifiers and textures.
  *
- * Only what icon rendering needs is read. Files with external matrix banks or external texture
- * files fail loudly rather than render wrongly.
+ * Only what icon rendering needs is read. Textures are either inline KTX containers or, in newer
+ * files, the name of a separate `.sctx` file (see `sctx.ts`). Files with external matrix banks fail
+ * loudly rather than render wrongly.
  */
 import { zstdDecompressSync } from "node:zlib";
 import { Table } from "./flatbuffers.ts";
@@ -52,8 +53,10 @@ export interface MatrixBank {
 export interface Texture {
   width: number;
   height: number;
-  /** A KTX1 container. */
-  ktx: Uint8Array;
+  /** A KTX1 container, when the texture is inside the `.sc` file. */
+  ktx?: Uint8Array;
+  /** Otherwise the `.sctx` file holding it, next to the `.sc` file, e.g. `buildings_0.sctx`. */
+  external?: string;
 }
 
 export interface ScFile {
@@ -210,13 +213,20 @@ export function readSc(file: Uint8Array): ScFile {
     .tables(0)
     .map((set, i): Texture => {
       const data = set.table(1);
-      const ktx = data?.bytes(4);
-      if (!data || !ktx)
-        throw new ScFormatError(`texture ${i}: external textures are not supported`);
+      if (!data) throw new ScFormatError(`texture ${i}: no high resolution texture`);
+      const size = { width: data.u16(2), height: data.u16(3) };
+      const ktx = data.bytes(4);
+      if (!ktx) {
+        const external = data.string(5);
+        if (!external || !/^[A-Za-z0-9_]+\.sctx$/.test(external)) {
+          throw new ScFormatError(`texture ${i}: no data and no readable external file name`);
+        }
+        return { ...size, external };
+      }
       if (!(data.u8(0) & KHRONOS_TEXTURE)) {
         throw new ScFormatError(`texture ${i}: only KTX textures are supported`);
       }
-      return { width: data.u16(2), height: data.u16(3), ktx };
+      return { ...size, ktx };
     });
 
   return { exports, shapes, clips, banks, masks, textures };

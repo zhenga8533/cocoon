@@ -90,7 +90,7 @@ describe("blocks", () => {
 
 describe("AstcTexture", () => {
   it("reads a KTX container and samples texels by block", () => {
-    const texture = new AstcTexture(
+    const texture = AstcTexture.fromKtx(
       ktx(8, 4, [voidExtent([255, 0, 0, 255]), voidExtent([0, 0, 255, 255])]),
     );
     expect([texture.width, texture.height]).toEqual([8, 4]);

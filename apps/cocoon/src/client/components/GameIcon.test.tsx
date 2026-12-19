@@ -40,9 +40,9 @@ describe("GameIcon", () => {
 
   it("prefers the icon drawn from the game files", async () => {
     const game = {
-      version: 1 as const,
+      version: 2 as const,
       fingerprint: "475cb6a2d13043762034ddd6a198bad23e0782eb",
-      icons: { cannon: "icons/cannon.0123456789ab.webp" },
+      icons: { cannon: { 1: "icons/cannon.0123456789ab.webp" } },
     };
     const screen = await renderIcon({ game, fankit });
     await expect

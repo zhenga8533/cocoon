@@ -4,6 +4,7 @@ import {
   type Cost,
   GameDataBundle,
   type Kind,
+  LevelArt,
   type Resource,
   type Upgradable,
   type UpgradeLevel,
@@ -200,6 +201,13 @@ export function buildBundle(input: BundleInput): BundleResult {
     // A blank resource cell means "same as the level above" (Builder's Huts switch from gems to
     // gold at level 2 and leave later rows blank).
     let resourceName = entryValue(entry, "BuildResource");
+    // Art cells left blank repeat the row above, too.
+    const art: Record<"file" | "name" | "base", string | undefined> = {
+      file: undefined,
+      name: undefined,
+      base: undefined,
+    };
+    let badArt = false;
     const levels = entry.rows.map((row, i): UpgradeLevel => {
       const level = i + 1;
       const stated = int(row, "BuildingLevel");
@@ -207,6 +215,11 @@ export function buildBundle(input: BundleInput): BundleResult {
         throw new PipelineError(context, `row ${level} says it is level ${stated}`);
       }
       resourceName = row.BuildResource ?? resourceName;
+      art.file = text(row.SWF) ?? art.file;
+      art.name = text(row.ExportName) ?? art.name;
+      art.base = text(row.ExportNameBase) ?? art.base;
+      const look = art.file && art.name ? LevelArt.safeParse(art) : undefined;
+      if (look && !look.success) badArt = true;
       const alternative = row.AltBuildResource;
       return {
         level,
@@ -220,8 +233,10 @@ export function buildBundle(input: BundleInput): BundleResult {
         ...((int(row, "DPS") ?? int(row, "Damage")) !== undefined
           ? { dps: int(row, "DPS") ?? int(row, "Damage") }
           : {}),
+        ...(look?.success ? { art: look.data } : {}),
       };
     });
+    if (badArt) warnings.push(`${context}: unreadable art reference, skipped`);
     const size = int(entry.rows[0], "Width");
     const counts = countsByName.get(entry.name);
     push(entry, ID_BASE[table], table === "buildings" ? "building" : "trap", village, levels, {
