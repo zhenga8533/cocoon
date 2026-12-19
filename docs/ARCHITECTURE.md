@@ -7,7 +7,8 @@
 - **Pure core.** Game logic (`@cocoon/core`) is deterministic TypeScript with no I/O, so it is easy
   to test and runs anywhere: the browser, the Worker, a Web Worker, a future Discord bot.
 - **Data is a build artifact.** Static game data is extracted and validated by a pipeline, never
-  typed in by hand. A game update is a pull request with a reviewable JSON diff.
+  typed in by hand. A game update is a pull request with a reviewable JSON diff, opened and merged by a
+  daily workflow once CI passes.
 - **One deployable.** A single Cloudflare Worker serves the SPA and the `/api/*` routes, so
   there is one thing to deploy and one origin (no CORS).
 

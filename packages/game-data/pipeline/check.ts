@@ -1,28 +1,37 @@
 /**
- * Checks whether the game has been updated since the data was taken.
+ * Checks whether the game has new content since the data was taken.
  *
  *   pnpm data:check
  *
- * Compares the app version on the App Store with the bundle's `appVersion`. Prints the result,
- * and in GitHub Actions also writes `store`, `data` and `outdated` (true or false) to the step's
- * outputs. The **Check for game updates** workflow runs it daily and opens an issue when the
- * game is newer.
+ * Reads `assets/fingerprint.json` out of the newest Android app package (only that file is
+ * transferred) and compares its content version with the bundle's `gameVersion`. Prints the
+ * result, and in GitHub Actions also writes `fingerprint`, `game-version`, `app-version` and
+ * `outdated` (true or false) to the step's outputs. The **Update game data** workflow runs it
+ * daily and updates the data when the game is newer.
  */
 import { appendFile } from "node:fs/promises";
 import bundleJson from "../data/game-data.json" with { type: "json" };
-import { APP_STORE_LOOKUP, isOutdated, storeVersion } from "./appVersion.ts";
+import { isNewer, latestRelease } from "./release.ts";
 
-const response = await fetch(APP_STORE_LOOKUP);
-if (!response.ok) throw new Error(`GET ${APP_STORE_LOOKUP}: HTTP ${response.status}`);
-const store = storeVersion(await response.json());
-const data: string | undefined = (bundleJson as { appVersion?: string }).appVersion;
-const outdated = isOutdated(data, store);
+const bundle = bundleJson as { fingerprint: string; gameVersion?: string };
+const latest = await latestRelease();
+const outdated =
+  latest.fingerprint !== bundle.fingerprint && isNewer(latest.gameVersion, bundle.gameVersion);
 
-console.log(`App Store: ${store}; game data: ${data ?? "unknown app version"}`);
-console.log(outdated ? "The game has been updated since the data was taken." : "Up to date.");
+console.log(
+  `Newest app${latest.appVersion ? ` ${latest.appVersion}` : ""}: content ${latest.gameVersion} (${latest.fingerprint})`,
+);
+console.log(`Game data: content ${bundle.gameVersion ?? "unknown"} (${bundle.fingerprint})`);
+console.log(outdated ? "The game has new content since the data was taken." : "Up to date.");
 if (process.env.GITHUB_OUTPUT) {
   await appendFile(
     process.env.GITHUB_OUTPUT,
-    `store=${store}\ndata=${data ?? ""}\noutdated=${outdated}\n`,
+    [
+      `fingerprint=${latest.fingerprint}`,
+      `game-version=${latest.gameVersion}`,
+      `app-version=${latest.appVersion ?? ""}`,
+      `outdated=${outdated}`,
+      "",
+    ].join("\n"),
   );
 }

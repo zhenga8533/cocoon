@@ -1,25 +1,32 @@
 name: Update game data
 
-# Run by hand after a game update (the daily "Check for game updates" opens an issue saying so):
-# downloads that version's data files, rebuilds the bundle, opens a pull request with the diff
-# and starts CI on it (pull requests opened by workflows don't start it themselves). Needs "Allow
-# GitHub Actions to create and approve pull requests" (Settings → Actions → General).
+# Daily, and on demand: finds which content the newest Android app ships with (only
+# assets/fingerprint.json is read out of the package, not the whole app). When that is newer than
+# the bundle's, it downloads that version's data files, rebuilds the bundle, opens a pull request,
+# runs CI on it and merges it once CI passes, then starts the deploy. If anything fails, it opens
+# an issue (or comments on the open one) with a link to the run.
+#
+# Pull requests and merges made with the workflow's own token don't start other workflows, so this
+# starts CI itself. Needs "Allow GitHub Actions to create and approve pull requests" (Settings →
+# Actions → General).
 on:
+  schedule:
+    - cron: "41 15 * * *"
   workflow_dispatch:
     inputs:
       fingerprint:
-        description: Content fingerprint (sha) of the game version, from assets/fingerprint.json
-        required: true
+        description: Optional. Take this content fingerprint (sha) instead of the newest app's
+        required: false
         type: string
       app-version:
-        description: The App Store version this content belongs to, e.g. 19.32.24
-        required: true
+        description: Optional, with a fingerprint. The app version that content belongs to
+        required: false
         type: string
 
 permissions:
   actions: write
   contents: write
-  issues: read
+  issues: write
   pull-requests: write
 
 concurrency:
@@ -29,6 +36,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -37,44 +45,107 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm data:fetch --fingerprint "$FINGERPRINT"
+
+      - id: check
+        if: ${{ !inputs.fingerprint }}
+        run: pnpm --silent data:check
+      - id: target
         env:
-          FINGERPRINT: ${{ inputs.fingerprint }}
+          INPUT_FINGERPRINT: ${{ inputs.fingerprint }}
+          INPUT_APP_VERSION: ${{ inputs.app-version }}
+          OUTDATED: ${{ steps.check.outputs.outdated }}
+          LATEST_FINGERPRINT: ${{ steps.check.outputs.fingerprint }}
+          LATEST_APP_VERSION: ${{ steps.check.outputs.app-version }}
+        run: |
+          if [ -n "$INPUT_FINGERPRINT" ]; then
+            echo "fingerprint=$INPUT_FINGERPRINT" >> "$GITHUB_OUTPUT"
+            echo "app-version=$INPUT_APP_VERSION" >> "$GITHUB_OUTPUT"
+          elif [ "$OUTDATED" = true ]; then
+            echo "fingerprint=$LATEST_FINGERPRINT" >> "$GITHUB_OUTPUT"
+            echo "app-version=$LATEST_APP_VERSION" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.target.outputs.fingerprint
+        run: pnpm data:fetch --fingerprint "$FINGERPRINT"
+        env:
+          FINGERPRINT: ${{ steps.target.outputs.fingerprint }}
       - id: extract
+        if: steps.target.outputs.fingerprint
         env:
-          APP_VERSION: ${{ inputs.app-version }}
+          APP_VERSION: ${{ steps.target.outputs.app-version }}
         run: |
           {
             echo 'summary<<EOF'
-            pnpm --silent data:extract --app-version "$APP_VERSION" 2>&1
+            pnpm --silent data:extract ${APP_VERSION:+--app-version "$APP_VERSION"} 2>&1
             echo 'EOF'
+            echo "game-version=$(jq -r '.gameVersion // "unknown"' packages/game-data/data/game-data.json)"
           } >> "$GITHUB_OUTPUT"
-      - run: pnpm test --filter @cocoon/game-data
-      - id: issue
+      - if: steps.target.outputs.fingerprint
+        run: pnpm test --filter @cocoon/game-data
+      - id: issues
+        if: steps.target.outputs.fingerprint
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          number=$(gh issue list --state open --search "\"Game update:\" in:title" --json number --jq '.[0].number')
-          echo "closes=${number:+Closes #$number}" >> "$GITHUB_OUTPUT"
+          {
+            echo 'closes<<EOF'
+            gh issue list --state open --search '"Game update" in:title' --json number \
+              --jq '.[] | "Closes #\(.number)"'
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
       - id: pr
+        if: steps.target.outputs.fingerprint
         uses: peter-evans/create-pull-request@v7
         with:
-          branch: game-data/${{ inputs.fingerprint }}
-          commit-message: Update game data to ${{ inputs.app-version }}
-          title: Update game data to ${{ inputs.app-version }}
+          branch: game-data/${{ steps.target.outputs.fingerprint }}
+          commit-message: Update game data to ${{ steps.extract.outputs.game-version }}
+          title: Update game data to ${{ steps.extract.outputs.game-version }}
           add-paths: packages/game-data/data/game-data.json
           body: |
-            Extracted from the game files of app version ${{ inputs.app-version }} (fingerprint `${{ inputs.fingerprint }}`). CI draws the icons for the new data.
+            Game content ${{ steps.extract.outputs.game-version }} (fingerprint `${{ steps.target.outputs.fingerprint }}`), shipped with app version ${{ steps.target.outputs.app-version || 'unknown' }}. Opened by the **Update game data** workflow, which merges it once CI (which also draws the icons for the new data) passes.
 
             ```
             ${{ steps.extract.outputs.summary }}
             ```
 
-            Review the warnings and spot-check a few items against the game before merging.
+            ${{ steps.issues.outputs.closes }}
 
-            ${{ steps.issue.outputs.closes }}
+      # CI on the pull request, then merge, then CI on main (which deploys).
       - if: steps.pr.outputs.pull-request-number
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
-        run: gh workflow run ci.yml --ref "$BRANCH"
+          SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+          TITLE: Update game data to ${{ steps.extract.outputs.game-version }}
+        run: |
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run ci.yml --ref "$BRANCH"
+          run=""
+          for _ in $(seq 1 30); do
+            sleep 10
+            run=$(gh run list --workflow ci.yml --branch "$BRANCH" --event workflow_dispatch \
+              --json databaseId,headSha,createdAt \
+              --jq "map(select(.headSha == \"$SHA\" and .createdAt >= \"$since\"))[0].databaseId // empty")
+            [ -n "$run" ] && break
+          done
+          [ -n "$run" ] || { echo "CI didn't start on $BRANCH"; exit 1; }
+          echo "Waiting for CI run $run"
+          gh run watch "$run" --exit-status --interval 30 > /dev/null
+          gh pr merge "$PR" --squash --subject "$TITLE (#$PR)"
+          gh workflow run ci.yml --ref main
+
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          message="The automatic game data update failed: $RUN"
+          open=$(gh issue list --state open --search '"Game update" in:title' --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$message"
+          else
+            gh issue create --title "Game update failed" --body "$message
+
+          The **Update game data** workflow runs daily and retries on its own; this issue is closed by its next successful update."
+          fi
