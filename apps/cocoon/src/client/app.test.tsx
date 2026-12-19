@@ -63,6 +63,21 @@ describe("the app", () => {
     expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.targetTownHall).toBe(15);
   });
 
+  it("hands Books and Hammers to the longest upgrades", async () => {
+    const { screen } = await trySample();
+    await screen.getByRole("button", { name: /Plan settings/ }).click();
+    const book = screen.getByLabelText("Book of Everything", { exact: true });
+    await book.fill("2");
+    await screen.getByLabelText("Hammer of Heroes", { exact: true }).click();
+    const used = screen.getByRole("listitem").filter({ hasText: /^Book of Everything:/ });
+    await expect.element(used.first()).toBeVisible();
+    expect(used.all()).toHaveLength(2);
+    await expect.element(screen.getByText(/2 books and hammers/)).toBeInTheDocument();
+    expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.magicItems).toEqual({
+      bookOfEverything: 2,
+    });
+  });
+
   it("lists saved villages on the home page and removes one after confirming", async () => {
     const { screen, router } = await trySample();
 

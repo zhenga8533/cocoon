@@ -1,4 +1,4 @@
-import type { PlanOptions } from "@cocoon/core";
+import { MAGIC_ITEM_ORDER, type MagicItem, type PlanOptions } from "@cocoon/core";
 import { z } from "zod";
 
 /** Resources the planner can budget; the ones income is earned in. */
@@ -18,6 +18,9 @@ export const PlanSettings = z.object({
   strategy: z.enum(["max", "rush"]).optional(),
   goldPass: z.object({ builder: z.number(), research: z.number() }).partial().optional(),
   potions: z.object({ builder: count, lab: count, petHouse: count }).partial().optional(),
+  magicItems: z
+    .partialRecord(z.enum(MAGIC_ITEM_ORDER as [MagicItem, ...MagicItem[]]), count)
+    .optional(),
   budgetOn: z.boolean().optional(),
   budget: z
     .partialRecord(z.enum(BUDGETED), z.object({ stored: amount, perDay: amount }))
@@ -40,6 +43,7 @@ export function toPlanOptions(settings: PlanSettings = {}): PlanOptions {
       lab: percent(settings.goldPass?.research),
     },
     potions: settings.potions ?? {},
+    magicItems: settings.magicItems ?? {},
     ...(settings.budgetOn && settings.budget ? { budget: settings.budget } : {}),
   };
 }
