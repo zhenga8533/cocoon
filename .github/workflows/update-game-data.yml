@@ -139,6 +139,10 @@ jobs:
           gh run watch "$run" --exit-status --interval 30 > /dev/null
           gh pr merge "$PR" --squash --subject "$TITLE (#$PR)"
           gh workflow run ci.yml --ref main
+          # Merges made with the workflow's token don't act on "Closes #n", so close them here.
+          for issue in $(gh issue list --state open --search '"Game update" in:title' --json number --jq '.[].number'); do
+            gh issue close "$issue" --comment "Updated by #$PR."
+          done
 
       - if: failure()
         env:
