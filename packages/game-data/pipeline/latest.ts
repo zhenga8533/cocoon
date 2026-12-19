@@ -35,6 +35,7 @@ const { values } = parseArgs({
   options: {
     "key-version": { type: "string" },
     "app-version": { type: "string" },
+    host: { type: "string" },
     verbose: { type: "boolean", default: false },
   },
 });
@@ -53,7 +54,7 @@ async function appVersion(): Promise<string> {
 
 function hello(version: AppVersion, fingerprint: string, keyVersion: number) {
   return new Promise<ServerAnswer & { raw: Buffer }>((resolve, reject) => {
-    const socket = connect({ host: GAME_HOST, port: GAME_PORT });
+    const socket = connect({ host: values.host ?? GAME_HOST, port: GAME_PORT });
     let data = Buffer.alloc(0);
     const finish = (error?: Error) => {
       socket.destroy();
