@@ -1,6 +1,6 @@
 import type { Plan } from "@cocoon/core";
 import type { ReactNode } from "react";
-import { RESOURCE_LABELS } from "../format";
+import { formatAmount, RESOURCE_LABELS } from "../format";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { NumberInput } from "../ui/NumberInput";
@@ -41,6 +41,12 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
     label: `Town Hall ${level}${level === plan.townHallLevel ? " (current)" : ""}`,
   }));
   const budgetOn = settings.budgetOn ?? false;
+  const held = BUDGETED.filter((resource) => plan.storageCapacity[resource])
+    .map(
+      (resource) =>
+        `${formatAmount(plan.storageCapacity[resource] ?? 0)} ${RESOURCE_LABELS[resource].toLowerCase()}`,
+    )
+    .join(", ");
 
   return (
     <div className="grid gap-x-8 gap-y-6 md:grid-cols-3 lg:grid-cols-1 [&>*]:min-w-0">
@@ -160,8 +166,9 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
           </tbody>
         </table>
         <p className="text-muted text-xs">
-          Upgrades are paid when they start. Storage caps and loot from wars, raids and events
-          aren't modelled: put an average in "Per day".
+          Upgrades are paid when they start. Savings stop at what your storages and Town Hall hold
+          {held && ` (now ${held})`}, which grows as you upgrade them. Loot from wars, raids and
+          events isn't modelled: put an average in "Per day".
         </p>
       </Group>
     </div>

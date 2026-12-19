@@ -223,6 +223,11 @@ export function buildBundle(input: BundleInput): BundleResult {
       const look = art.file && art.name ? LevelArt.safeParse(art) : undefined;
       if (look && !look.success) badArt = true;
       const alternative = row.AltBuildResource;
+      const storage: Partial<Record<Resource, number>> = {};
+      for (const [name, resource] of Object.entries(RESOURCES)) {
+        const amount = int(row, `MaxStored${name}`);
+        if (amount && amount > 0) storage[resource] = amount;
+      }
       return {
         level,
         cost: cost(int(row, "BuildCost"), resourceName, context),
@@ -236,6 +241,7 @@ export function buildBundle(input: BundleInput): BundleResult {
           ? { dps: int(row, "DPS") ?? int(row, "Damage") }
           : {}),
         ...(look?.success ? { art: look.data } : {}),
+        ...(Object.keys(storage).length ? { storage } : {}),
       };
     });
     if (badArt) warnings.push(`${context}: unreadable art reference, skipped`);

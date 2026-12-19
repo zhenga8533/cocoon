@@ -282,6 +282,63 @@ describe("building requirements", () => {
   });
 });
 
+describe("storage caps", () => {
+  // One Gold Storage holding 500, upgradable (100 s, 100 gold) to hold 1,000; the next Town Hall
+  // costs 1,000. Income is 10 gold a second.
+  const storages: GameDataBundle = {
+    fingerprint: "test",
+    extractedAt: "2026-12-17T00:00:00Z",
+    items: [
+      item({
+        id: 1,
+        key: "town-hall",
+        name: "Town Hall",
+        kind: "building",
+        levels: [lvl(1, 1), lvl(2, 1), lvl(3, 2, 1_000, gold(1_000))],
+      }),
+      item({
+        id: 6,
+        key: "gold-storage",
+        name: "Gold Storage",
+        kind: "building",
+        countByHall: [1, 1, 1],
+        levels: [
+          { ...lvl(1, 1), storage: { gold: 500 } },
+          { ...lvl(2, 2, 100, gold(100)), storage: { gold: 1_000 } },
+        ],
+      }),
+    ],
+  };
+  const small = VillageExport.parse({
+    buildings: [
+      { data: 1, lvl: 2 },
+      { data: 6, lvl: 1 },
+    ],
+  });
+  const options = {
+    targetTownHall: 3,
+    strategy: "rush" as const,
+    builders: 2,
+    budget: { gold: { stored: 0, perDay: 10 * 86_400 } },
+  };
+
+  it("reads what the storages hold now", () => {
+    expect(planVillage(storages, small, options).storageCapacity).toEqual({ gold: 500 });
+  });
+
+  it("waits for bigger storages before saving for an upgrade that costs more", () => {
+    const p = planVillage(storages, small, options);
+    // The storage upgrade is paid at 10 s and done at 110 s. Savings fill the 500 by 60 s and
+    // stay there until it's done, then reach 1,000 at 160 s.
+    expect(upgrade(p, "gold-storage:0:0:2")).toMatchObject({
+      startSeconds: 10,
+      endSeconds: 110,
+      capacity: [{ resource: "gold", amount: 500 }],
+    });
+    expect(p.townHalls).toEqual([{ level: 3, startSeconds: 160, endSeconds: 1_160 }]);
+  });
+});
+
 describe("planVillage boosts and budget", () => {
   it("takes Gold Pass style time reductions off new upgrades", () => {
     const p = planVillage(bundle, village, { timeReduction: { builder: 0.5 } });

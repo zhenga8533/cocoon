@@ -62,6 +62,9 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   `{ id: 1000009, level: 12 }` for a troop upgrade that needs Laboratory 12. Level 1 of a troop or
   spell needs its Barracks, Dark Barracks, Workshop or Spell Factory level, and heroes need a Hero
   Hall level. The planner makes each upgrade wait for it.
+- **`storage`** (storages, the Town Hall, the Blacksmith and their Builder Base counterparts) is
+  how much of each resource the building holds at that level, from the `MaxStored*` columns. The
+  planner caps savings at the sum over owned buildings.
 - **`countByHall`** comes from `townhall_levels.csv`; a blank cell repeats the level below.
 - **`icon`** (troops, spells, heroes, pets, equipment) names the item's icon in the game files:
   `{ file: "sc/ui.sc", name: "icon_unit_barbarian" }`, from `IconSWF` and `IconExportName`.

@@ -1,4 +1,5 @@
 import type { Resource } from "@cocoon/game-data";
+import { Account } from "./account";
 
 /** A worker pool: builders, the Laboratory or the Pet House. */
 export type Pool = "builder" | "lab" | "petHouse";
@@ -16,6 +17,8 @@ export interface UpgradeTask {
   after?: readonly string[];
   /** Paid when the task starts. */
   cost?: readonly { resource: Resource; amount: number }[];
+  /** Storage capacity the task adds when it finishes, such as a bigger Gold Storage. */
+  capacity?: readonly { resource: Resource; amount: number }[];
   /** Already underway: starts now on its own worker, needs no payment and ignores `after`. */
   inProgress?: boolean;
 }
@@ -57,10 +60,11 @@ export interface ScheduleOptions {
   workers: Record<Pool, number>;
   speedups?: Partial<Record<Pool, readonly Speedup[]>>;
   /**
-   * Resources to budget, each with what is in storage now and what comes in per second. Costs in
-   * other resources are ignored. Without a budget, everything is affordable.
+   * Resources to budget, each with what is in storage now, what comes in per second and, when
+   * given, how much the storages hold now. Costs in other resources are ignored. Without a
+   * budget, everything is affordable.
    */
-  budget?: Partial<Record<Resource, { stored: number; perSecond: number }>>;
+  budget?: Partial<Record<Resource, { stored: number; perSecond: number; capacity?: number }>>;
 }
 
 /** Maps between calendar time and a pool's work time, which runs faster while boosted. */
@@ -112,8 +116,9 @@ export function createClock(speedups: readonly Speedup[] = []): Clock {
  * Every step commits the task that can start soonest: its worker is free, the tasks it comes
  * after are done, and the budget covers it. Ties go to the higher priority, so with no budget
  * and no dependencies, priority = duration gives the Longest Processing Time rule, which is
- * within 4/3 of the best possible finish. Steps commit in time order, so the wallet is simply
- * stored + income × time − spent.
+ * within 4/3 of the best possible finish. Steps commit in time order, so each resource's
+ * savings (`Account`) can be followed forward: income up to the storages' capacity, which grows
+ * as storage upgrades finish, minus what upgrades cost when they start.
  */
 export function scheduleUpgrades<T extends UpgradeTask>(
   tasks: readonly T[],
@@ -183,16 +188,25 @@ export function scheduleUpgrades<T extends UpgradeTask>(
     }
   }
 
-  const spent: Partial<Record<Resource, number>> = {};
+  const accounts = new Map<Resource, Account>();
+  for (const [resource, { stored, perSecond, capacity }] of Object.entries(budget) as [
+    Resource,
+    { stored: number; perSecond: number; capacity?: number },
+  ][]) {
+    accounts.set(resource, new Account(stored, perSecond, capacity));
+  }
+  // Storage upgrades already underway add their capacity when they finish.
+  for (const task of tasks) {
+    if (!task.inProgress) continue;
+    for (const { resource, amount } of task.capacity ?? []) {
+      accounts.get(resource)?.addCapacity(endOf.get(task.id) ?? 0, amount);
+    }
+  }
   const affordableAt = (task: T): number => {
     let at = 0;
     for (const { resource, amount } of task.cost ?? []) {
-      const account = budget[resource];
-      if (!account || amount <= 0) continue;
-      const short = (spent[resource] ?? 0) + amount - account.stored;
-      if (short <= 0) continue;
-      if (account.perSecond <= 0) return Number.POSITIVE_INFINITY;
-      at = Math.max(at, short / account.perSecond);
+      const account = accounts.get(resource);
+      if (account && amount > 0) at = Math.max(at, account.affordableAt(amount));
     }
     return at;
   };
@@ -228,9 +242,13 @@ export function scheduleUpgrades<T extends UpgradeTask>(
 
     const [task] = ready.splice(best.index, 1) as [T];
     for (const { resource, amount } of task.cost ?? []) {
-      spent[resource] = (spent[resource] ?? 0) + amount;
+      accounts.get(resource)?.spend(best.start, amount);
     }
     commit(task, best.worker, best.start);
+    const end = endOf.get(task.id) ?? best.start;
+    for (const { resource, amount } of task.capacity ?? []) {
+      accounts.get(resource)?.addCapacity(end, amount);
+    }
     for (const next of followers.get(task.id) ?? []) {
       const left = (waitingOn.get(next.id) ?? 1) - 1;
       waitingOn.set(next.id, left);
