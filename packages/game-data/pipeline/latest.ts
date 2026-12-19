@@ -83,7 +83,18 @@ console.log(`App version ${appVersionText}; bundle content ${current}`);
 const answer = await hello(version, current, keyVersion);
 if (values.verbose) {
   console.log(`Answer: message ${answer.type}, error code ${answer.errorCode ?? "-"}`);
-  console.log(`  ${answer.raw.subarray(0, 600).toString("latin1").replace(/[^\x20-\x7e]/g, ".")}`);
+  const fields: string[] = [];
+  for (let at = 4; at + 4 <= answer.raw.length && fields.length < 8; ) {
+    const length = answer.raw.readInt32BE(at);
+    at += 4;
+    if (length < 0) fields.push("null");
+    else if (length > 4096 || at + length > answer.raw.length) break;
+    else {
+      fields.push(JSON.stringify(answer.raw.subarray(at, at + length).toString("utf8").slice(0, 120)));
+      at += length;
+    }
+  }
+  console.log(`  fields: ${fields.join(" | ")} (${answer.raw.length} bytes)`);
 }
 
 let latest: string;

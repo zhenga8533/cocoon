@@ -22,11 +22,11 @@ jobs:
         run: |
           ver=$(curl -s 'https://itunes.apple.com/lookup?id=529479190&country=us' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).results[0].version))')
           echo "::notice title=appstore::$ver"
-          for h in stage.clashofclans.com gamea.clashofclans.com; do
+          for h in gamea.clashofclans.com game.clashofclans.com gameb.clashofclans.com stage.clashofclans.com; do
             line=""
-            for v in 19.32.24 19.32.25; do
-              out=$(timeout 30 node pipeline/latest.ts --host $h --app-version "$v" --verbose 2>&1 | grep -E "Answer|^  |New content|up to date|Error" | head -3 | tr '\n' ' ' | tr -cd '[:print:]' | cut -c1-700)
-              line="$line [$v] $out"
+            for k in 0 1 2; do
+              out=$(timeout 30 node pipeline/latest.ts --host $h --app-version 19.32.24 --key-version $k --verbose 2>&1 | grep -E "Answer|fields|New content|up to date|Error:" | head -3 | tr '\n' ' ' | tr -cd '[:print:]' | cut -c1-600)
+              line="$line [k$k] $out"
             done
             echo "::notice title=$h::$line"
           done
