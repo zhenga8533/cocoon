@@ -204,6 +204,32 @@ describe("buildBundle", () => {
     expect(keys).toContain("barbarian-king-trap");
   });
 
+  it("skips a later copy of an entry of the same kind and name, with a warning", () => {
+    const copied = {
+      ...tables,
+      characters: parseSupercellCsv(
+        [
+          ...tables.characters.columns.join(",").split("\n"),
+          "String,String,int,String,int,String,int,int,int,int,int,boolean,boolean,String,String",
+          "Barbarian,TID_BARBARIAN,,Barrack,1,Elixir,1,100,1,45,9,,,,",
+          ",,,,,,2,200,2,54,11,,,,",
+          "UnusedPrototype,TID_BARBARIAN,,Barrack,1,Elixir,1,,,1,1,,,,",
+        ].join("\n"),
+      ),
+    };
+    const result = buildBundle({
+      tables: copied,
+      texts,
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    });
+    const barbarians = result.bundle.items.filter((i) => i.name === "Barbarian");
+    expect(barbarians.map((i) => [i.key, i.levels.length])).toEqual([["barbarian", 2]]);
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/^troop Barbarian .*repeats an earlier/),
+    ]);
+  });
+
   it("fails loudly on an unknown resource", () => {
     const broken = {
       ...tables,

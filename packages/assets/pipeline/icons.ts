@@ -7,7 +7,8 @@
  * `icon`, and each building and trap level's `art`, drawn over its `base` from
  * `sc/building_bases.sc`. Downloads the
  * `.sc` files (and the `.sctx` textures they use) for the bundle's fingerprint, kept under
- * `raw/<fingerprint>/` (gitignored), draws each icon and writes `icons/<key>.<hash>.webp` and
+ * `raw/<fingerprint>/` (gitignored); newer game versions pack them into attachments, which
+ * `GameFiles` unpacks. It draws each icon and writes `icons/<key>.<hash>.webp` and
  * `icons.json` into `<out>` (by default the app's `public/game/`, also gitignored). Nothing here is
  * committed: CI runs this before each build, cached per fingerprint.
  *
@@ -15,18 +16,18 @@
  * would make every icon wrong, such as an unknown file format, stop the run.
  */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join, posix } from "node:path";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { join, posix } from "node:path";
 import { parseArgs } from "node:util";
 import { GameDataBundle } from "@cocoon/game-data";
 import bundleJson from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import sharp from "sharp";
 import { GAME_ICON_SIZE, GameArtManifest, resourceArtKey } from "../src/index.ts";
+import { GameFiles } from "./gameFiles.ts";
 import { type Layer, RenderError, renderLayers, TextureCache, texturesOf } from "./render.ts";
 import { readSc, type ScFile } from "./sc.ts";
 import { readSctx } from "./sctx.ts";
 
-const ASSET_BASE_URL = "https://game-assets.clashofclans.com";
 /** Icons are drawn this many times larger, then scaled down for smooth edges. */
 const SUPERSAMPLE = 4;
 /** Fewer icons than this share of the references means something systemic broke. */
@@ -43,22 +44,8 @@ const outDir = values.out ?? join(root, "../../apps/cocoon/public/game");
 const bundle = GameDataBundle.parse(bundleJson);
 const fingerprint = bundle.fingerprint;
 
-/** The game file at `path` for this game version, downloaded once. */
-async function gameFile(path: string): Promise<Uint8Array> {
-  const cached = join(root, "raw", fingerprint, path);
-  try {
-    return new Uint8Array(await readFile(cached));
-  } catch {
-    const url = `${ASSET_BASE_URL}/${fingerprint}/${path}`;
-    console.log(`Downloading ${url}`);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`GET ${url}: HTTP ${response.status}`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    await mkdir(dirname(cached), { recursive: true });
-    await writeFile(cached, bytes);
-    return bytes;
-  }
-}
+const files = new GameFiles(fingerprint, join(root, "raw", fingerprint));
+const gameFile = (path: string) => files.get(path);
 
 /** A loaded `.sc` file, with the `.sctx` textures downloaded so far. */
 interface Loaded {

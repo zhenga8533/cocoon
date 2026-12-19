@@ -390,6 +390,20 @@ export function buildBundle(input: BundleInput): BundleResult {
     if (levels) push(entry, ID_BASE.equipment, "equipment", "home", levels);
   }
 
+  // An entry that repeats another of the same kind under the same name is a copy (such as an
+  // unused prototype reusing a real unit's text). The first in the file is the real one.
+  const seen = new Set<string>();
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i] as Upgradable;
+    const id = `${item.kind}/${item.village}/${item.name}`;
+    if (!seen.has(id)) {
+      seen.add(id);
+      continue;
+    }
+    warnings.push(`${item.kind} ${item.name} (id ${item.id}): repeats an earlier entry, skipped`);
+    items.splice(i--, 1);
+  }
+
   // Keys must be unique. Some names are shared across kinds (the Battle Machine is both a hero and
   // the building it lives in): qualify those with their kind, and fail if that still clashes.
   const byKey = new Map<string, Upgradable[]>();

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { RenderError, renderExport, renderLayers, TextureCache, texturesOf } from "../render.ts";
+import {
+  RenderError,
+  renderExport,
+  renderLayers,
+  restingFrame,
+  TextureCache,
+  texturesOf,
+} from "../render.ts";
 import { readSc, ScFormatError } from "../sc.ts";
 import { readSctx } from "../sctx.ts";
 import { buildSc, ktx, type Scene, sctx, type Vertex, voidExtent } from "./sc-fixtures.ts";
@@ -115,7 +122,7 @@ const WHITE = 3;
 /** A scene drawing named children: `turret` as it is, `resource` at its last (full) frame. */
 const layered: Scene = {
   ...scene,
-  strings: ["", "storage", "turret", "resource", "ground", "shade"],
+  strings: ["", "storage", "turret", "resource", "ground", "shade", "fading"],
   shapes: [
     { id: 1, texture: 0, vertices: quad(0) },
     { id: 2, texture: 0, vertices: quad(1) },
@@ -137,11 +144,24 @@ const layered: Scene = {
     // White ground, and red to multiply over it (named `shade`, which no rule hides).
     { id: 22, children: [4], elements: [[0, NONE, NONE]] },
     { id: 23, children: [1], blend: [3], names: [5], elements: [[0, NONE, NONE]] },
+    // An intro: the named `turret` fades in (half alpha) behind a sparkle, then rests.
+    {
+      id: 24,
+      children: [2, 1],
+      names: [2, 0],
+      elements: [
+        [0, NONE, 0],
+        [1, NONE, NONE],
+        [0, NONE, NONE],
+      ],
+      frames: [2, 1],
+    },
   ],
   exports: [
     [1, 21],
     [4, 22],
     [5, 23],
+    [6, 24],
   ],
 };
 
@@ -167,6 +187,13 @@ describe("named layers and frames", () => {
     expect(pixel(drawn, 5, 5)).toEqual([255, 0, 0, 255]);
   });
 
+  it("draws intro animations at rest, where their named parts have faded in", () => {
+    expect(restingFrame(sc, 24)).toBe(1);
+    expect(restingFrame(sc, 21)).toBe(0);
+    const drawn = renderExport(sc, "fading", 10, textures);
+    expect(pixel(drawn, drawn.width / 2, drawn.height / 2)[3]).toBe(255);
+  });
+
   it("lists the textures an export uses", () => {
     expect([...texturesOf(sc, "storage")]).toEqual([0]);
     expect(texturesOf(sc, "nope").size).toBe(0);
@@ -176,13 +203,19 @@ describe("named layers and frames", () => {
 describe("external textures", () => {
   const blocks = [voidExtent([255, 0, 0, 255]), voidExtent([0, 0, 255, 255])];
 
-  it("reads .sctx files, plain and compressed", () => {
-    for (const compress of [false, true]) {
-      const texture = readSctx(sctx(8, 4, blocks, compress));
+  it("reads .sctx files, plain and compressed, wherever the aligned data falls", () => {
+    for (const [compress, mipTableSize] of [
+      [false, 8],
+      [true, 8],
+      [false, 12],
+      [false, 4],
+    ] as const) {
+      const texture = readSctx(sctx(8, 4, blocks, compress, mipTableSize));
       expect([texture.width, texture.height]).toEqual([8, 4]);
       const texel = [0, 0, 0, 0];
       texture.texel(6, 1, texel);
       expect(texel).toEqual([0, 0, 255, 255]);
+      expect(texture.errors).toBe(0);
     }
   });
 
