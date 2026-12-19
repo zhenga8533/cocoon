@@ -98,6 +98,42 @@ describe("scheduleUpgrades", () => {
     expect(start("free")).toBe(0); // gems aren't budgeted
   });
 
+  it("saves only what the storages hold, and waits for bigger ones", () => {
+    const gold = (amount: number) => [{ resource: "gold" as const, amount }];
+    const schedule = scheduleUpgrades(
+      [
+        // Costs more than the 500 the storages hold until the storage upgrade (ends at 100) adds 500.
+        task("expensive", 10, { cost: gold(800), priority: 100 }),
+        task("storage", 100, { capacity: gold(500), priority: 1 }),
+      ],
+      { workers: workers(2), budget: { gold: { stored: 0, perSecond: 10, capacity: 500 } } },
+    );
+    const all = schedule.pools.builder.workers.flatMap((w) => w.upgrades);
+    // Full at t=50, stuck at 500 until t=100, then 300 more at 10/s.
+    expect(all.find((u) => u.id === "expensive")?.startSeconds).toBe(130);
+    expect(schedule.unscheduled).toEqual([]);
+  });
+
+  it("leaves out what the storages can never hold", () => {
+    const schedule = scheduleUpgrades(
+      [task("a", 10, { cost: [{ resource: "gold", amount: 800 }] })],
+      { workers: workers(1), budget: { gold: { stored: 0, perSecond: 10, capacity: 500 } } },
+    );
+    expect(schedule.unscheduled.map((t) => t.id)).toEqual(["a"]);
+  });
+
+  it("counts storage upgrades already underway", () => {
+    const schedule = scheduleUpgrades(
+      [
+        task("storage", 100, { capacity: [{ resource: "gold", amount: 500 }], inProgress: true }),
+        task("a", 10, { cost: [{ resource: "gold", amount: 800 }] }),
+      ],
+      { workers: workers(2), budget: { gold: { stored: 0, perSecond: 10, capacity: 500 } } },
+    );
+    const all = schedule.pools.builder.workers.flatMap((w) => w.upgrades);
+    expect(all.find((u) => u.id === "a")?.startSeconds).toBe(130);
+  });
+
   it("leaves out what can never be afforded, and what comes after it", () => {
     const schedule = scheduleUpgrades(
       [

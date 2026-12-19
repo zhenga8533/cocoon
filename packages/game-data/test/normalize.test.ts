@@ -131,6 +131,14 @@ describe("buildBundle", () => {
     expect(item("cannon").levels.some((l) => l.requires)).toBe(false);
   });
 
+  it("records what storages hold at each level", () => {
+    expect(item("gold-storage").levels.map((l) => l.storage)).toEqual([
+      { gold: 1_500 },
+      { gold: 3_000 },
+    ]);
+    expect(item("cannon").levels.some((l) => l.storage)).toBe(false);
+  });
+
   it("defaults pets to dark elixir and reads equipment ore lists", () => {
     expect(item("lassi").levels[1]?.cost).toEqual([{ resource: "darkElixir", amount: 20_000 }]);
     expect(item("giant-gauntlet").levels[1]?.cost).toEqual([

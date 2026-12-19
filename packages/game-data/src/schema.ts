@@ -59,6 +59,8 @@ export const UpgradeLevel = z.object({
   dps: z.number().optional(),
   /** Buildings and traps: the level's look in the game files. */
   art: LevelArt.optional(),
+  /** Storages and the Town Hall: how much of each resource the building holds at this level. */
+  storage: z.partialRecord(Resource, z.number().int().positive()).optional(),
   /**
    * Research, pets, equipment and heroes: the building level this level needs, such as the
    * Laboratory level for a troop upgrade (its `hallLevel` follows from it). `id` is the building's.

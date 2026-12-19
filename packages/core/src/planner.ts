@@ -122,6 +122,8 @@ export interface Plan {
   potionsKnown: boolean;
   /** Export ids missing from the game data, e.g. items newer than the bundle. */
   unknownIds: number[];
+  /** What the village's storages and Town Hall hold now. Budgeted savings never exceed it. */
+  storageCapacity: ResourceTotals;
 }
 
 export interface PlanOptions {
@@ -220,6 +222,18 @@ const weight = (level: UpgradeLevel) =>
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/** What a building holds at a level (level 0, not built, holds nothing). */
+const storageAt = (item: Upgradable, level: number): ResourceTotals =>
+  item.levels.find((l) => l.level === level)?.storage ?? {};
+
+/** Storage a building gains by going up from `level - 1` to `level`. */
+function storageGain(item: Upgradable, level: number): { resource: Resource; amount: number }[] {
+  const before = storageAt(item, level - 1);
+  return (Object.entries(storageAt(item, level)) as [Resource, number][])
+    .map(([resource, amount]) => ({ resource, amount: amount - (before[resource] ?? 0) }))
+    .filter((gain) => gain.amount > 0);
+}
+
 /** The highest level whose hall requirement the Town Hall meets, or 0. */
 export function maxLevelAt(item: Upgradable, townHallLevel: number): number {
   let max = 0;
@@ -254,7 +268,9 @@ const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
  * - Each upgrade waits for the Town Hall it needs and, for research, pets and heroes, for the
  *   Laboratory, Pet House or Hero Hall level behind it. The builder count stays the same at every
  *   Town Hall (extra Builder's Huts are bought with gems).
- * - Potions are drunk from now, when every worker is busy. Storage caps are ignored.
+ * - Potions are drunk from now, when every worker is busy. Budgeted savings stop at what the
+ *   storages and Town Hall hold, which grows as their upgrades finish; loot kept in the Clan
+ *   Castle treasury isn't counted.
  */
 export function planVillage(
   bundle: GameDataBundle,
@@ -382,12 +398,14 @@ export function planVillage(
 
         if (copy.inProgressSeconds) {
           if (isPlaced(item)) reached(item, copy.level + 1, idOf(copy.level + 1));
+          const gain = storageGain(item, copy.level + 1);
           tasks.push({
             ...base,
             id: idOf(copy.level + 1),
             durationSeconds: copy.inProgressSeconds,
             priority: 0,
             inProgress: true,
+            ...(gain.length ? { capacity: gain } : {}),
             level: copy.level + 1,
             townHall: townHallLevel,
           });
@@ -402,6 +420,7 @@ export function planVillage(
             ...(!isTownHall && townHall > townHallLevel ? [townHallTaskId(townHall)] : []),
           ];
           const id = idOf(level.level);
+          const gain = storageGain(item, level.level);
           const task: PlannedTask = {
             ...base,
             id,
@@ -409,6 +428,7 @@ export function planVillage(
             priority: isTownHall ? TOWN_HALL_PRIORITY : tail,
             after,
             cost: level.cost,
+            ...(gain.length ? { capacity: gain } : {}),
             level: level.level,
             townHall: isTownHall ? level.level - 1 : townHall,
           };
@@ -470,14 +490,29 @@ export function planVillage(
     }));
   }
 
+  // What the storages hold now; upgrades underway add theirs when they finish.
+  const storageCapacity: ResourceTotals = {};
+  for (const [id, entries] of owned) {
+    const item = byId.get(id);
+    if (!item || !isPlaced(item)) continue;
+    for (const entry of entries) {
+      const held = storageAt(item, entry.lvl ?? 0);
+      for (const [resource, amount] of Object.entries(held) as [Resource, number][]) {
+        storageCapacity[resource] = (storageCapacity[resource] ?? 0) + amount * (entry.cnt ?? 1);
+      }
+    }
+  }
+
   const budget: ScheduleOptions["budget"] = {};
   for (const [resource, account] of Object.entries(options.budget ?? {}) as [
     Resource,
     { stored: number; perDay: number },
   ][]) {
+    const capacity = storageCapacity[resource];
     budget[resource] = {
       stored: Math.max(0, account.stored),
       perSecond: Math.max(0, account.perDay) / DAY,
+      ...(capacity ? { capacity } : {}),
     };
   }
 
@@ -517,6 +552,7 @@ export function planVillage(
     rush: rushCheck(bundle, owned, townHallLevel),
     potionsKnown: Boolean(boosts),
     unknownIds: [...unknownIds].sort((a, b) => a - b),
+    storageCapacity,
   };
 }
 

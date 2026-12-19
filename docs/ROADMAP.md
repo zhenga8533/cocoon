@@ -10,8 +10,8 @@
    any Town Hall, with each Town Hall upgrade scheduled ("max first" or "rush"); one builder,
    Laboratory and Pet House schedule sharing a wallet (storage + daily income); Gold Pass time
    boosts and potions; a rush check against the Town Hall below; research, pets and heroes wait
-   for the Laboratory, Pet House or Hero Hall level they need. Next: Books and Hammers, storage
-   caps, a real village export to test the assumptions against.
+   for the Laboratory, Pet House or Hero Hall level they need; savings stop at what storages
+   hold. Next: Books and Hammers, a real village export to test the assumptions against.
 4. **Calculators:** army builder, spell and damage calculators, wall and loot calculators.
 5. **Accounts and clans:** verify-token sign-in, D1 sync, war/CWL/raid tracking via Cron Triggers,
    push notifications when builders free up.
