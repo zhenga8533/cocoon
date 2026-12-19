@@ -280,8 +280,17 @@ export function buildSc(scene: Scene): Uint8Array {
   return concat([start, sized(header), compressed]);
 }
 
-/** An `.sctx` file holding `blocks` (4x4 ASTC, row by row), optionally zstd-compressed. */
-export function sctx(width: number, height: number, blocks: Uint8Array[], compress = false) {
+/**
+ * An `.sctx` file holding `blocks` (4x4 ASTC, row by row), optionally zstd-compressed. The data
+ * starts on a 16-byte boundary, as in the game's files; `mipTableSize` moves where that falls.
+ */
+export function sctx(
+  width: number,
+  height: number,
+  blocks: Uint8Array[],
+  compress = false,
+  mipTableSize = 8,
+) {
   const raw = concat(blocks);
   const header = built((b) => {
     b.startObject(8);
@@ -292,10 +301,11 @@ export function sctx(width: number, height: number, blocks: Uint8Array[], compre
     b.addFieldInt32(7, raw.length, 0);
     return b.endObject();
   });
-  const mipTable = new Uint8Array(8); // contents unused by the reader
+  const mipTable = new Uint8Array(mipTableSize); // contents unused by the reader
+  const head = concat([sized(header), sized(mipTable)]);
   return concat([
-    sized(header),
-    sized(mipTable),
+    head,
+    new Uint8Array((16 - (head.length % 16)) % 16),
     compress ? new Uint8Array(zstdCompressSync(raw)) : raw,
   ]);
 }

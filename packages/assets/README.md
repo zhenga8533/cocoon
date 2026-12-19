@@ -30,8 +30,12 @@ the bundle:
 This script:
 
 1. downloads the `.sc` files that art is in, and the `.sctx` texture files they use, for the game
-   version of the game-data bundle (`game-assets.clashofclans.com/<fingerprint>/sc/ui.sc`, kept in
-   `raw/`, gitignored);
+   version of the game-data bundle, kept in `raw/` (gitignored). `pipeline/gameFiles.ts` finds
+   them: older versions serve them as they are
+   (`game-assets.clashofclans.com/<fingerprint>/sc/ui.sc`); newer ones pack nearly every file
+   into `base-attachments/<hash>.scattachment`, each a short header naming the file it holds
+   (`source_assets:/sc/ui.sc`) followed by the file. The first time a file isn't served directly,
+   the attachment headers are indexed with range requests (about 5,000, a few seconds);
 2. draws each icon (`pipeline/sc.ts` reads the file, `pipeline/sctx.ts` its texture files,
    `pipeline/astc.ts` decodes textures, `pipeline/render.ts` draws the exported clips, base first);
 3. writes `icons/<key>.<hash>.webp` (128 px) and `icons.json` into `apps/cocoon/public/game/`,
@@ -46,7 +50,8 @@ This script:
    }
    ```
 
-A full run draws about 900 icons in a minute or two, plus downloading about 100 MB of game files.
+A full run draws about 1,000 icons in a minute or two, plus downloading about 100 MB of game
+files.
 
 CI runs it before every build. Its output only depends on the game data and this pipeline, so it
 is cached on them: a normal build reuses the last icons, and a game data update draws new ones.
@@ -61,12 +66,15 @@ stops the run.
 `.sc` files are Supercell's Flash-like UI bundles: shapes (textured triangle strips), movie clips
 that place shapes and other clips with a matrix and a colour transform, and textures. Version 6
 (the current one) is a FlatBuffers header and a zstd body. Textures are ASTC, either inside the
-file in KTX containers (`ui.sc`) or in separate `.sctx` files next to it (`buildings_0.sctx`...).
+file in KTX containers (older versions' `ui.sc`) or in separate `.sctx` files next to it
+(`ui_0.sctx`, `buildings_0.sctx`...), whose data starts on a 16-byte boundary.
 The readers follow [sc-workshop/SupercellFlash](https://github.com/sc-workshop/SupercellFlash) and
 [sc-workshop/SupercellTexture](https://github.com/sc-workshop/SupercellTexture) (MIT); the ASTC
 decoder follows the Khronos Data Format Specification.
 
-Each clip is drawn at its first frame. Children with an instance name are parts the game's code
+Each clip is drawn at its first frame, except intro animations: an export whose named part starts
+faded out (an equipment icon's `gear_icon`, growing in behind a sparkle) is drawn at its last
+frame, where it comes to rest. Children with an instance name are parts the game's code
 finds and changes at run time; they're drawn as they are, except for a short list of the game's
 own layer names in `pipeline/render.ts` (`LAYER_RULES`):
 

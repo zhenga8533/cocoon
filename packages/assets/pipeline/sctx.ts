@@ -3,9 +3,9 @@
  * holding their textures inline.
  *
  * Layout, after sc-workshop/SupercellTexture (MIT): a u32-sized FlatBuffers header (pixel type,
- * width, height, flags...), a u32-sized mip map table, then the texture data: ASTC blocks, the
- * full-size level first, zstd-compressed when flag 1 is set or the data starts with zstd's magic
- * number. Only ASTC is read.
+ * width, height, flags...), a u32-sized mip map table, then, from the next 16-byte boundary,
+ * the texture data: ASTC blocks, the full-size level first, zstd-compressed when flag 1 is set or
+ * the data starts with zstd's magic number. Only ASTC is read.
  */
 import { zstdDecompressSync } from "node:zlib";
 import { AstcTexture } from "./astc.ts";
@@ -56,7 +56,8 @@ export function readSctx(file: Uint8Array): AstcTexture {
   if (!block) throw new ScFormatError(`.sctx pixel type ${pixelType} is not ASTC`);
 
   const mipTableAt = 4 + headerSize;
-  const dataAt = mipTableAt + 4 + view.getUint32(mipTableAt, true);
+  // The data starts on the next 16-byte boundary after the mip map table.
+  const dataAt = Math.ceil((mipTableAt + 4 + view.getUint32(mipTableAt, true)) / 16) * 16;
   let data = file.subarray(dataAt);
   const compressed = ZSTD_MAGIC.every((b, i) => data[i] === b);
   if (header.u32(6) & USE_COMPRESSION || compressed)

@@ -74,9 +74,14 @@ jobs:
         env:
           APP_VERSION: ${{ steps.target.outputs.app-version }}
         run: |
+          log="$RUNNER_TEMP/extract.log"
+          status=0
+          pnpm --silent data:extract ${APP_VERSION:+--app-version "$APP_VERSION"} > "$log" 2>&1 || status=$?
+          cat "$log"
+          [ "$status" = 0 ] || exit "$status"
           {
             echo 'summary<<EOF'
-            pnpm --silent data:extract ${APP_VERSION:+--app-version "$APP_VERSION"} 2>&1
+            cat "$log"
             echo 'EOF'
             echo "game-version=$(jq -r '.gameVersion // "unknown"' packages/game-data/data/game-data.json)"
           } >> "$GITHUB_OUTPUT"

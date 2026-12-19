@@ -1,5 +1,6 @@
 /**
- * Renders exported movie clips from `.sc` files to RGBA pixels, at frame 0.
+ * Renders exported movie clips from `.sc` files to RGBA pixels, at frame 0 or, for intro
+ * animations, at rest (see `restingFrame`).
  *
  * Shapes are textured triangle strips; clips place children with an affine matrix and a colour
  * transform. Text fields are left out. Children with an instance name are parts the game's code
@@ -249,8 +250,26 @@ function collect(layer: Layer, warnings: Set<string>, counter: Counter): Triangl
   };
   const root = sc.exports.get(exportName);
   if (root === undefined) throw new RenderError(`no export named ${exportName}`);
-  visit(root, IDENTITY, NO_COLOR, BLEND.normal, 0, 0);
+  visit(root, IDENTITY, NO_COLOR, BLEND.normal, 0, restingFrame(sc, root));
   return triangles;
+}
+
+/**
+ * The frame to draw an exported clip at: 0, unless one of its named parts starts faded out. That
+ * is an intro animation (an equipment icon's `gear_icon` fades and grows in behind a sparkle), so
+ * it is drawn at its last frame, where it comes to rest. Looping clips, such as idle buildings,
+ * stay at frame 0.
+ */
+export function restingFrame(sc: ScFile, id: number): number {
+  const clip = sc.clips.get(id);
+  const bank = clip && sc.banks[clip.bank];
+  if (!clip || !bank) return 0;
+  for (let e = 0; e < (clip.frames[0] ?? 0); e++) {
+    const c = clip.elements[e * 3 + 2] as number;
+    const named = clip.names[clip.elements[e * 3] as number];
+    if (named && c !== NONE && bank.colors[c * 7 + 3] !== 255) return clip.frames.length - 1;
+  }
+  return 0;
 }
 
 /** Render exports over one another, the first at the bottom, so the longer side is `size` px. */
