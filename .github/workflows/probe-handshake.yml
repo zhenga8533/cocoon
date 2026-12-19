@@ -22,7 +22,9 @@ jobs:
         run: |
           ver=$(curl -s 'https://itunes.apple.com/lookup?id=529479190&country=us' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).results[0].version))')
           echo "::notice title=appstore::$ver"
-          for n in $(seq 0 40); do
-            out=$(timeout 30 node pipeline/latest.ts --app-version "19.$n.32" --verbose 2>&1 | grep -E "Answer|New content|up to date" | head -2 | tr '\n' ' ' | tr -cd '[:print:]' | cut -c1-300)
-            echo "::notice title=19.32.$n::$out"
+          line=""
+          for n in $(seq 0 60); do
+            code=$(timeout 30 node pipeline/latest.ts --app-version "19.$n.32" --verbose 2>&1 | grep -oE "error code [0-9-]+|New content: [0-9a-f]+|up to date" | head -1)
+            line="$line $n:$code;"
           done
+          echo "::notice title=scan::$line"
