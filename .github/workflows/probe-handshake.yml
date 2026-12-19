@@ -22,7 +22,9 @@ jobs:
         run: |
           ver=$(curl -s 'https://itunes.apple.com/lookup?id=529479190&country=us' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).results[0].version))')
           echo "::notice title=appstore::$ver"
-          for k in 0 1 2 5 10 20 30 35 40 45 50; do
-            out=$(timeout 30 node pipeline/latest.ts --key-version $k --verbose 2>&1 | tail -4 | tr '\n' ' ' | tr -cd '[:print:]' | cut -c1-900)
-            echo "::notice title=key $k::$out"
+          for v in "$ver" "$(echo $ver | awk -F. '{print $1"."$3"."$2}')"; do
+            for k in 0 30 40; do
+              out=$(timeout 30 node pipeline/latest.ts --app-version "$v" --key-version $k --verbose 2>&1 | grep -E "Answer|^  |Error|up to date|New content" | head -4 | tr '\n' ' ' | tr -cd '[:print:]' | cut -c1-900)
+              echo "::notice title=v$v k$k::$out"
+            done
           done
