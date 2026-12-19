@@ -8,6 +8,7 @@ const { bundle, warnings } = buildBundle({
   texts,
   fingerprint: "abc123",
   gameVersion: "17.0.1",
+  appVersion: "17.0.5",
   extractedAt: "2026-12-17T00:00:00.000Z",
 });
 const item = (key: string) => {
@@ -134,7 +135,11 @@ describe("buildBundle", () => {
   });
 
   it("records the source version and has no warnings for clean input", () => {
-    expect(bundle).toMatchObject({ fingerprint: "abc123", gameVersion: "17.0.1" });
+    expect(bundle).toMatchObject({
+      fingerprint: "abc123",
+      gameVersion: "17.0.1",
+      appVersion: "17.0.5",
+    });
     expect(warnings).toEqual([]);
   });
 

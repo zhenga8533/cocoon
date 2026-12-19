@@ -21,6 +21,7 @@ export interface BundleInput {
   texts: ReadonlyMap<string, string>;
   fingerprint: string;
   gameVersion?: string;
+  appVersion?: string;
   extractedAt: string;
 }
 
@@ -406,6 +407,7 @@ export function buildBundle(input: BundleInput): BundleResult {
   const bundle = GameDataBundle.parse({
     fingerprint: input.fingerprint,
     ...(input.gameVersion ? { gameVersion: input.gameVersion } : {}),
+    ...(input.appVersion ? { appVersion: input.appVersion } : {}),
     extractedAt: input.extractedAt,
     items,
     boosts: readBoosts(tables.globals),

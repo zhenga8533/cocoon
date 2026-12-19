@@ -16,6 +16,7 @@
     "format": "biome check --write .",
     "data:fetch": "pnpm --filter @cocoon/game-data data:fetch",
     "data:extract": "pnpm --filter @cocoon/game-data data:extract",
+    "data:check": "pnpm --filter @cocoon/game-data data:check",
     "icons:extract": "pnpm --filter @cocoon/assets icons:extract"
   },
   "devDependencies": {

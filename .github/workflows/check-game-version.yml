@@ -1,0 +1,52 @@
+name: Check for game updates
+
+# Daily: compares the game's version on the App Store with the one the game data was taken for.
+# When the game is newer, opens an issue (or updates the open one) saying what to run. The new
+# content fingerprint can't be looked up automatically, so a person supplies it.
+on:
+  schedule:
+    - cron: "41 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: version
+        run: pnpm --silent data:check
+      - if: steps.version.outputs.outdated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE: ${{ steps.version.outputs.store }}
+          DATA: ${{ steps.version.outputs.data }}
+        run: |
+          title="Game update: Clash of Clans $STORE"
+          body=$(cat <<BODY
+          The App Store has Clash of Clans **$STORE**; the game data is for ${DATA:-an unrecorded app version}.
+
+          To update:
+
+          1. Find the new content fingerprint: the \`sha\` in \`assets/fingerprint.json\` inside the app package.
+          2. Run the **Update game data** workflow (Actions tab) with that fingerprint and app version \`$STORE\`.
+          3. Review and merge the pull request it opens. Merging deploys the new data and redraws the icons.
+
+          This issue is updated by the daily version check and closed by that pull request.
+          BODY
+          )
+          open=$(gh issue list --state open --search "\"Game update:\" in:title" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue edit "$open" --title "$title" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

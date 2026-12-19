@@ -1,9 +1,10 @@
 /**
  * Turns downloaded game data files into the validated bundle the app uses.
  *
- *   pnpm data:extract [--raw raw/<fingerprint>]
+ *   pnpm data:extract [--raw raw/<fingerprint>] [--app-version <x.y.z>]
  *
- * Without --raw it uses the most recently downloaded fingerprint. Writes data/game-data.json.
+ * Without --raw it uses the most recently downloaded fingerprint. `--app-version` records which app
+ * version the data is for (see `pnpm data:check`). Writes data/game-data.json.
  */
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -18,6 +19,7 @@ const { values } = parseArgs({
   options: {
     raw: { type: "string" },
     out: { type: "string" },
+    "app-version": { type: "string" },
   },
 });
 
@@ -61,6 +63,7 @@ const { bundle, warnings } = buildBundle({
   texts: readTexts(textTable),
   fingerprint: manifest.sha,
   ...(manifest.version ? { gameVersion: manifest.version } : {}),
+  ...(values["app-version"] ? { appVersion: values["app-version"] } : {}),
   extractedAt: new Date().toISOString(),
 });
 
