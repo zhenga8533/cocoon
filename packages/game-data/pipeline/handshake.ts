@@ -15,17 +15,17 @@ export const CONTENT_UPDATE = 7;
 
 const HEADER = 7;
 
-/** An app version as the client sends it, from `major.build.minor` (e.g. `16.517.13`). */
+/** An app version as the client sends it: `19.32.24` is major 19, minor 32, build 24. */
 export interface AppVersion {
   major: number;
-  build: number;
   minor: number;
+  build: number;
 }
 
 export function parseAppVersion(version: string): AppVersion {
   const match = /^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(version.trim());
   if (!match) throw new Error(`not an app version: ${version}`);
-  return { major: Number(match[1]), build: Number(match[2]), minor: Number(match[3] ?? 0) };
+  return { major: Number(match[1]), minor: Number(match[2]), build: Number(match[3] ?? 0) };
 }
 
 function message(type: number, payload: Buffer): Buffer {
