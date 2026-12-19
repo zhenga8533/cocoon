@@ -9,16 +9,28 @@ validated JSON bundle per game version: `data/game-data.json`.
 
 ## Updating the data
 
-After a game update, either run the **Update game data** workflow on GitHub (it opens a pull
-request), or locally:
+The **Check for game updates** workflow runs daily. It compares the game's version on the App
+Store with the bundle's `appVersion` (`pnpm data:check` does the same locally). When the game is
+newer, it opens an issue, or updates the open one.
+
+The new version's content fingerprint can't be looked up automatically: it's the `sha` in
+`assets/fingerprint.json` inside the app package. The game server only hands it to clients
+during the encrypted login, which this project doesn't reimplement. With the fingerprint:
+
+1. Run the **Update game data** workflow with the fingerprint and the app version (e.g.
+   `19.32.24`).
+2. It downloads that version's files, rebuilds the bundle, opens a pull request that closes the
+   issue, and starts CI on it.
+3. Merging deploys the new data. CI redraws the icons, since they're cached on the bundle.
+
+Or locally:
 
 ```bash
-pnpm data:fetch --fingerprint <sha>   # downloads into packages/game-data/raw/<sha>/ (gitignored)
-pnpm data:extract                     # writes packages/game-data/data/game-data.json
+pnpm data:fetch --fingerprint <sha>          # downloads into packages/game-data/raw/<sha>/ (gitignored)
+pnpm data:extract --app-version <x.y.z>      # writes packages/game-data/data/game-data.json
 ```
 
-The fingerprint is the `sha` in `assets/fingerprint.json` inside the game's app package. It names
-the content version; files are served at `game-assets.clashofclans.com/<sha>/<path>`.
+Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
 
 ## How the pipeline works
 

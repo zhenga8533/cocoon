@@ -1,8 +1,9 @@
 name: Update game data
 
-# Run by hand after a game update: downloads that version's data files, rebuilds the bundle and
-# opens a pull request with the diff. Needs "Allow GitHub Actions to create and approve pull
-# requests" (Settings → Actions → General).
+# Run by hand after a game update (the daily "Check for game updates" opens an issue saying so):
+# downloads that version's data files, rebuilds the bundle, opens a pull request with the diff
+# and starts CI on it (pull requests opened by workflows don't start it themselves). Needs "Allow
+# GitHub Actions to create and approve pull requests" (Settings → Actions → General).
 on:
   workflow_dispatch:
     inputs:
@@ -10,9 +11,15 @@ on:
         description: Content fingerprint (sha) of the game version, from assets/fingerprint.json
         required: true
         type: string
+      app-version:
+        description: The App Store version this content belongs to, e.g. 19.32.24
+        required: true
+        type: string
 
 permissions:
+  actions: write
   contents: write
+  issues: read
   pull-requests: write
 
 concurrency:
@@ -34,24 +41,40 @@ jobs:
         env:
           FINGERPRINT: ${{ inputs.fingerprint }}
       - id: extract
+        env:
+          APP_VERSION: ${{ inputs.app-version }}
         run: |
           {
             echo 'summary<<EOF'
-            pnpm --silent data:extract 2>&1
+            pnpm --silent data:extract --app-version "$APP_VERSION" 2>&1
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
       - run: pnpm test --filter @cocoon/game-data
-      - uses: peter-evans/create-pull-request@v7
+      - id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh issue list --state open --search "\"Game update:\" in:title" --json number --jq '.[0].number')
+          echo "closes=${number:+Closes #$number}" >> "$GITHUB_OUTPUT"
+      - id: pr
+        uses: peter-evans/create-pull-request@v7
         with:
           branch: game-data/${{ inputs.fingerprint }}
-          commit-message: Update game data to ${{ inputs.fingerprint }}
-          title: Update game data to ${{ inputs.fingerprint }}
+          commit-message: Update game data to ${{ inputs.app-version }}
+          title: Update game data to ${{ inputs.app-version }}
           add-paths: packages/game-data/data/game-data.json
           body: |
-            Extracted from game files with fingerprint `${{ inputs.fingerprint }}`.
+            Extracted from the game files of app version ${{ inputs.app-version }} (fingerprint `${{ inputs.fingerprint }}`). CI draws the icons for the new data.
 
             ```
             ${{ steps.extract.outputs.summary }}
             ```
 
             Review the warnings and spot-check a few items against the game before merging.
+
+            ${{ steps.issue.outputs.closes }}
+      - if: steps.pr.outputs.pull-request-number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
+        run: gh workflow run ci.yml --ref "$BRANCH"

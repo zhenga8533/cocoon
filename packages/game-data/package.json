@@ -10,7 +10,7 @@
   "scripts": {
     "data:fetch": "node pipeline/fetch.ts",
     "data:extract": "node pipeline/extract.ts",
-    "data:latest": "node pipeline/latest.ts",
+    "data:check": "node pipeline/check.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p pipeline && tsc -p test"
   },

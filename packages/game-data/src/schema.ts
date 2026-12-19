@@ -105,6 +105,14 @@ export const GameDataBundle = z.object({
   fingerprint: z.string().min(1),
   /** Game version, when the fingerprint file states it. */
   gameVersion: z.string().optional(),
+  /**
+   * The app version (as the App Store numbers it) the data was taken for, when the update said.
+   * The daily version check compares it with the store's to spot game updates.
+   */
+  appVersion: z
+    .string()
+    .regex(/^\d+(\.\d+)*$/)
+    .optional(),
   extractedAt: z.iso.datetime(),
   items: Upgradable.array(),
   /** Potion strengths; absent from bundles made before they were extracted. */
