@@ -9,19 +9,22 @@ validated JSON bundle per game version: `data/game-data.json`.
 
 ## Updating the data
 
-The **Check for game updates** workflow runs daily. It compares the game's version on the App
-Store with the bundle's `appVersion` (`pnpm data:check` does the same locally). When the game is
-newer, it opens an issue, or updates the open one.
+Nothing to do by hand. The **Update game data** workflow runs daily:
 
-The new version's content fingerprint can't be looked up automatically: it's the `sha` in
-`assets/fingerprint.json` inside the app package. The game server only hands it to clients
-during the encrypted login, which this project doesn't reimplement. With the fingerprint:
+1. It finds which content the newest Android app ships with: the `sha` (fingerprint) and
+   `version` in the app package's `assets/fingerprint.json`. The package comes from APKPure, and
+   only that one file is read out of it with HTTP range requests, a few megabytes of the 1 GB app
+   (`pipeline/release.ts`; `pnpm data:check` does the same locally).
+2. When that content is newer than the bundle's `gameVersion`, it downloads the new version's
+   files, rebuilds the bundle and opens a pull request with the diff.
+3. It runs CI on the pull request (which also redraws the icons, as they're cached on the bundle)
+   and merges it once CI passes, then starts CI on `main`, which deploys.
+4. If any step fails, it opens an issue (or comments on the open one) linking the run. The next
+   successful update closes it.
 
-1. Run the **Update game data** workflow with the fingerprint and the app version (e.g.
-   `19.32.24`).
-2. It downloads that version's files, rebuilds the bundle, opens a pull request that closes the
-   issue, and starts CI on it.
-3. Merging deploys the new data. CI redraws the icons, since they're cached on the bundle.
+It can also be run from the Actions tab, optionally with a fingerprint to take instead of the
+newest app's. Content patches the game downloads between app releases aren't in any app package,
+so they arrive with the next app release.
 
 Or locally:
 

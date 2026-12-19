@@ -26,5 +26,6 @@ real exports to `packages/core/test/fixtures/` and tighten the schema against th
 
 See [packages/game-data/README.md](../packages/game-data/README.md): `pnpm data:fetch` downloads a
 game version's data files from Supercell's asset CDN, and `pnpm data:extract` turns them into the
-validated bundle in `packages/game-data/data/`. The **Update game data** workflow runs both on
-GitHub and opens a pull request with the diff.
+validated bundle in `packages/game-data/data/`. The daily **Update game data** workflow finds the newest
+app's content fingerprint, runs both, and opens and merges a pull request with the diff once CI
+passes.

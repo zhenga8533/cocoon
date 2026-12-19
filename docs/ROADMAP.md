@@ -2,8 +2,8 @@
 
 1. **Foundations** (done): monorepo, Worker API proxy, player lookup, village export import,
    builder scheduler, CI.
-2. **Game data** (pipeline built; a daily check opens an issue when the game updates; bundle
-   from game 18.0.2, needs the current fingerprint):
+2. **Game data** (pipeline built; updated automatically each day from the newest app's
+   content):
    CSV extraction pipeline → validated `@cocoon/game-data` bundle. Later: super and seasonal
    troops, supercharges, Town Hall weapons, guardians.
 3. **Planner** (v2 done): saved villages; remaining cost, time and progress per category up to
