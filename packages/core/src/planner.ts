@@ -251,8 +251,9 @@ const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
  *   (already paid) and finishes in `timer` seconds.
  * - Troops, spells, heroes, pets and equipment the export doesn't list aren't unlocked yet. Ones
  *   that a higher Town Hall unlocks are planned from that Town Hall, at level 1.
- * - Each upgrade waits only for the Town Hall it needs, not for the Laboratory, Pet House or other
- *   building level behind it. The builder count stays the same at every Town Hall.
+ * - Each upgrade waits for the Town Hall it needs and, for research, pets and heroes, for the
+ *   Laboratory, Pet House or Hero Hall level behind it. The builder count stays the same at every
+ *   Town Hall (extra Builder's Huts are bought with gems).
  * - Potions are drunk from now, when every worker is busy. Storage caps are ignored.
  */
 export function planVillage(
@@ -305,6 +306,19 @@ export function planVillage(
   const tasks: PlannedTask[] = [];
   /** Builder tasks by the Town Hall they need, for the `max` strategy. */
   const builderTasksByHall = new Map<number, string[]>();
+  /** The first task to bring a building to a level, by `<item id>:<level>`. */
+  const reaches = new Map<string, string>();
+  /** Tasks that need a building level, for the dependencies added once every task exists. */
+  const needs: { task: PlannedTask; id: number; level: number }[] = [];
+  /** Each building's highest level now (upgrades underway not counted). */
+  const builtLevel = new Map<number, number>();
+  for (const [id, entries] of owned) {
+    builtLevel.set(id, Math.max(0, ...entries.map((e) => e.lvl ?? 0)));
+  }
+  const reached = (item: Upgradable, level: number, task: string) => {
+    const key = `${item.id}:${level}`;
+    if (!reaches.has(key)) reaches.set(key, task);
+  };
 
   for (const item of bundle.items) {
     if (item.village !== "home") continue;
@@ -367,6 +381,7 @@ export function planVillage(
         const base = { key: item.key, name: item.name, category, copy: copyId, pool };
 
         if (copy.inProgressSeconds) {
+          if (isPlaced(item)) reached(item, copy.level + 1, idOf(copy.level + 1));
           tasks.push({
             ...base,
             id: idOf(copy.level + 1),
@@ -387,7 +402,7 @@ export function planVillage(
             ...(!isTownHall && townHall > townHallLevel ? [townHallTaskId(townHall)] : []),
           ];
           const id = idOf(level.level);
-          tasks.push({
+          const task: PlannedTask = {
             ...base,
             id,
             durationSeconds: workTime(level, pool),
@@ -396,7 +411,10 @@ export function planVillage(
             cost: level.cost,
             level: level.level,
             townHall: isTownHall ? level.level - 1 : townHall,
-          });
+          };
+          tasks.push(task);
+          if (isPlaced(item)) reached(item, level.level, id);
+          if (level.requires) needs.push({ task, ...level.requires });
           if (pool === "builder" && !isTownHall) {
             builderTasksByHall.set(townHall, [...(builderTasksByHall.get(townHall) ?? []), id]);
           }
@@ -408,6 +426,14 @@ export function planVillage(
 
     mergeTotals(categories[category], remaining);
     items.push({ item, category, maxLevel, copies, remaining });
+  }
+
+  // Research, pets and heroes wait for the building level they need, unless it is built already.
+  // A level no planned upgrade reaches is left to the Town Hall it needs.
+  for (const { task, id, level } of needs) {
+    if ((builtLevel.get(id) ?? 0) >= level) continue;
+    const upgrade = reaches.get(`${id}:${level}`);
+    if (upgrade) task.after = [...(task.after ?? []), upgrade];
   }
 
   if (strategy === "max") {

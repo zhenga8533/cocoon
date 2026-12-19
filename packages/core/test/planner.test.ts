@@ -233,6 +233,55 @@ describe("planVillage past the current Town Hall", () => {
   });
 });
 
+describe("building requirements", () => {
+  // The archer's level 2 needs Laboratory level 2, which takes 500 s to build.
+  const withLab: GameDataBundle = {
+    ...bundle,
+    items: [
+      ...bundle.items.map((i) =>
+        i.key === "archer"
+          ? {
+              ...i,
+              levels: i.levels.map((l) =>
+                l.level === 2 ? { ...l, requires: { id: 5, level: 2 } } : l,
+              ),
+            }
+          : i,
+      ),
+      item({
+        id: 5,
+        key: "laboratory",
+        name: "Laboratory",
+        kind: "building",
+        countByHall: [1, 1, 1],
+        levels: [lvl(1, 1), lvl(2, 2, 500, gold(10))],
+      }),
+    ],
+  };
+  const withBuildings = (lab: object) =>
+    VillageExport.parse({ ...village, buildings: [...village.buildings, lab] });
+
+  it("waits for the building level research needs", () => {
+    const p = planVillage(withLab, withBuildings({ data: 5, lvl: 1 }));
+    expect(upgrade(p, "archer:0:0:2")?.after).toEqual(["laboratory:0:0:2"]);
+    expect(upgrade(p, "archer:0:0:2")?.startSeconds).toBe(
+      upgrade(p, "laboratory:0:0:2")?.endSeconds,
+    );
+  });
+
+  it("waits for a building upgrade already underway", () => {
+    const p = planVillage(withLab, withBuildings({ data: 5, lvl: 1, timer: 200 }));
+    expect(upgrade(p, "archer:0:0:2")?.after).toEqual(["laboratory:0:0:2"]);
+    expect(upgrade(p, "archer:0:0:2")?.startSeconds).toBe(200);
+  });
+
+  it("doesn't wait when the building is there already", () => {
+    const p = planVillage(withLab, withBuildings({ data: 5, lvl: 2 }));
+    expect(upgrade(p, "archer:0:0:2")?.after).toEqual([]);
+    expect(upgrade(p, "archer:0:0:2")?.startSeconds).toBe(0);
+  });
+});
+
 describe("planVillage boosts and budget", () => {
   it("takes Gold Pass style time reductions off new upgrades", () => {
     const p = planVillage(bundle, village, { timeReduction: { builder: 0.5 } });

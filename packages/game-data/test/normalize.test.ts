@@ -102,6 +102,35 @@ describe("buildBundle", () => {
     expect(item("giant-gauntlet").levels.map((l) => l.hallLevel)).toEqual([8, 9]);
   });
 
+  it("records the building level each research level needs", () => {
+    const id = (key: string) => item(key).id;
+    const requires = (key: string) => item(key).levels.map((l) => l.requires);
+    expect(requires("barbarian")).toEqual([
+      { id: id("barracks"), level: 1 },
+      { id: id("laboratory"), level: 2 },
+      { id: id("laboratory"), level: 2 },
+    ]);
+    expect(requires("lightning-spell")).toEqual([
+      { id: id("spell-factory"), level: 1 },
+      { id: id("laboratory"), level: 2 },
+    ]);
+    expect(requires("barbarian-king")).toEqual([
+      { id: id("hero-hall"), level: 1 },
+      { id: id("hero-hall"), level: 1 },
+      { id: id("hero-hall"), level: 2 },
+    ]);
+    expect(requires("lassi")).toEqual([
+      { id: id("pet-house"), level: 1 },
+      { id: id("pet-house"), level: 2 },
+    ]);
+    expect(requires("giant-gauntlet")).toEqual([
+      { id: id("blacksmith"), level: 1 },
+      { id: id("blacksmith"), level: 2 },
+    ]);
+    // Buildings and traps need only a Town Hall.
+    expect(item("cannon").levels.some((l) => l.requires)).toBe(false);
+  });
+
   it("defaults pets to dark elixir and reads equipment ore lists", () => {
     expect(item("lassi").levels[1]?.cost).toEqual([{ resource: "darkElixir", amount: 20_000 }]);
     expect(item("giant-gauntlet").levels[1]?.cost).toEqual([

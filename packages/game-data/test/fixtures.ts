@@ -29,6 +29,8 @@ export const rawFiles: Record<keyof Tables, string> = {
     "Worker Building,TID_WORKER,Worker,,1,Diamonds,,250,,,,,1,2,250,,,,",
     ",,,,2,Gold,,1000,,,,,2,,300,,,,",
     ",,,,3,,,2000,,,,,3,,350,,,,",
+    "Hero Hall,TID_HERO_HALL,Army,,1,Gold,,4000,,1,,,7,3,600,,,,",
+    ",,,,2,,,8000,,2,,,8,,650,,,,",
   ),
   characters: csv(
     "Name,TID,VillageType,ProductionBuilding,BarrackLevel,UpgradeResource,LaboratoryLevel,UpgradeCost,UpgradeTimeH,Hitpoints,DPS,DisableProduction,EnabledBySuperLicence,IconSWF,IconExportName",
@@ -53,11 +55,11 @@ export const rawFiles: Record<keyof Tables, string> = {
     ",,,,,2,,,",
   ),
   heroes: csv(
-    "Name,TID,VillageType,UpgradeResource,RequiredTownHallLevel,UpgradeCost,UpgradeTimeH,Hitpoints,DPS",
-    "String,String,int,String,int,int,int,int,int",
-    "Barbarian King,TID_KING,,DarkElixir,7,5000,2,1445,102",
-    ",,,,7,6000,4,1500,105",
-    ",,,,8,,,1560,108",
+    "Name,TID,VillageType,UpgradeResource,RequiredTownHallLevel,RequiredHeroTavernLevel,UpgradeCost,UpgradeTimeH,Hitpoints,DPS",
+    "String,String,int,String,int,int,int,int,int,int",
+    "Barbarian King,TID_KING,,DarkElixir,7,1,5000,2,1445,102",
+    ",,,,7,1,6000,4,1500,105",
+    ",,,,8,2,,,1560,108",
   ),
   pets: csv(
     "Name,TID,LaboratoryLevel,UpgradeCost,UpgradeTimeH,Hitpoints,DPS,Deprecated",
@@ -113,6 +115,7 @@ export const texts = new Map([
   ["TID_WALL", "Wall"],
   ["TID_SMITHY", "Blacksmith"],
   ["TID_PET_HOUSE", "Pet House"],
+  ["TID_HERO_HALL", "Hero Hall"],
   ["TID_STAR_LAB", "Star Laboratory"],
   ["TID_WORKER", "Builder's Hut"],
   ["TID_BARBARIAN", "Barbarian"],
