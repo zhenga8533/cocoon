@@ -86,7 +86,7 @@ jobs:
             echo "game-version=$(jq -r '.gameVersion // "unknown"' packages/game-data/data/game-data.json)"
           } >> "$GITHUB_OUTPUT"
       - if: steps.target.outputs.fingerprint
-        run: pnpm test --filter @cocoon/game-data
+        run: pnpm --filter @cocoon/game-data test
       - id: issues
         if: steps.target.outputs.fingerprint
         env:
