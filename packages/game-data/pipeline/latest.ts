@@ -74,7 +74,7 @@ function hello(version: AppVersion, fingerprint: string, keyVersion: number) {
   });
 }
 
-const current = bundleJson.fingerprint;
+const current = process.env.PROBE_FP ?? bundleJson.fingerprint;
 const appVersionText = values["app-version"] ?? (await appVersion());
 const version = parseAppVersion(appVersionText);
 const keyVersion = Number(values["key-version"] ?? KEY_VERSION);

@@ -52,9 +52,9 @@ function ints(...values: number[]): Buffer {
 
 /** A `ClientHello` from an Android client of `version` holding the content `fingerprint`. */
 export function clientHello(version: AppVersion, fingerprint: string, keyVersion: number): Buffer {
-  const DEVICE_ANDROID = 2;
-  const STORE_GOOGLE_PLAY = 2;
-  const PROTOCOL = 2;
+  const DEVICE_ANDROID = Number(process.env.PROBE_DEVICE ?? 2);
+  const STORE_GOOGLE_PLAY = Number(process.env.PROBE_STORE ?? 2);
+  const PROTOCOL = Number(process.env.PROBE_PROTOCOL ?? 2);
   return message(
     CLIENT_HELLO,
     Buffer.concat([
