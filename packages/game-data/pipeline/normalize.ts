@@ -60,6 +60,7 @@ const UNLOCK_BUILDINGS = {
   starLab: "Star Laboratory",
   blacksmith: "Blacksmith",
   petHouse: "Pet House",
+  heroHall: "Hero Hall",
 } as const;
 
 const SKIPPED_BUILDING_CLASSES = new Set(["Npc", "NonFunctional", "Npc Town Hall"]);
@@ -266,17 +267,28 @@ export function buildBundle(input: BundleInput): BundleResult {
    * Research-style items (troops, spells, heroes, pets, equipment) store on row N the cost and time
    * of going from level N to N + 1. Shift them so that every level holds the cost of reaching it.
    */
+  /**
+   * What a research level needs: a level of the building that unlocks or upgrades it (from which
+   * the hall level follows), or just a hall level.
+   */
+  interface Need {
+    building?: CsvEntry | undefined;
+    level?: number | undefined;
+    hall?: number | undefined;
+  }
+
   const research = (
     context: string,
     entry: CsvEntry,
     costOf: (row: CsvRow) => Cost[],
-    hallOf: (row: CsvRow, index: number) => number | undefined,
+    needOf: (row: CsvRow, index: number) => Need,
     stats = true,
   ): UpgradeLevel[] | null => {
     let previousHall = 1;
     const levels: UpgradeLevel[] = [];
     for (const [i, row] of entry.rows.entries()) {
-      const hall = hallOf(row, i);
+      const need = needOf(row, i);
+      const hall = need.hall ?? hallForBuildingLevel(need.building, need.level);
       if (hall === undefined && i === 0) {
         warnings.push(`${context}: no hall requirement for level 1, skipped`);
         return null;
@@ -288,6 +300,9 @@ export function buildBundle(input: BundleInput): BundleResult {
         cost: below ? costOf(below) : [],
         durationSeconds: below ? durationOf(below) : 0,
         hallLevel: previousHall,
+        ...(need.building && need.level && need.level > 0
+          ? { requires: { id: ID_BASE.buildings + need.building.index, level: need.level } }
+          : {}),
         ...(stats && int(row, "Hitpoints") !== undefined
           ? { hitpoints: int(row, "Hitpoints") }
           : {}),
@@ -319,8 +334,8 @@ export function buildBundle(input: BundleInput): BundleResult {
     const unlockLevel = int(entry.rows[0], "BarrackLevel");
     const levels = research(context, entry, upgradeCost(entry, context), (row, i) =>
       i === 0
-        ? hallForBuildingLevel(production, unlockLevel)
-        : hallForBuildingLevel(lab, int(row, "LaboratoryLevel")),
+        ? { building: production, level: unlockLevel }
+        : { building: lab, level: int(row, "LaboratoryLevel") },
     );
     if (levels) push(entry, ID_BASE.characters, "troop", village, levels);
   }
@@ -342,11 +357,13 @@ export function buildBundle(input: BundleInput): BundleResult {
       context,
       entry,
       upgradeCost(entry, context),
-      (row, i) =>
-        i === 0
-          ? hallForBuildingLevel(production, unlockLevel)
-          : (int(row, "UpgradeLevelByTH") ??
-            hallForBuildingLevel(lab, int(row, "LaboratoryLevel"))),
+      (row, i) => {
+        if (i === 0) return { building: production, level: unlockLevel };
+        const byHall = int(row, "UpgradeLevelByTH");
+        return byHall !== undefined
+          ? { hall: byHall }
+          : { building: lab, level: int(row, "LaboratoryLevel") };
+      },
       false,
     );
     if (levels) push(entry, ID_BASE.spells, "spell", village, levels);
@@ -356,9 +373,13 @@ export function buildBundle(input: BundleInput): BundleResult {
     const village = villageOf(entry);
     if (!village || entryValue(entry, "Deprecated")) continue;
     const context = `heroes/${entry.name}`;
-    const levels = research(context, entry, upgradeCost(entry, context), (row) =>
-      int(row, "RequiredTownHallLevel"),
-    );
+    // Older game versions have no Hero Hall: their heroes need only a Town Hall.
+    const heroHall =
+      village === "home" ? buildingsByEnglishName.get(UNLOCK_BUILDINGS.heroHall) : undefined;
+    const levels = research(context, entry, upgradeCost(entry, context), (row) => ({
+      hall: int(row, "RequiredTownHallLevel"),
+      ...(heroHall ? { building: heroHall, level: int(row, "RequiredHeroTavernLevel") } : {}),
+    }));
     if (levels) push(entry, ID_BASE.heroes, "hero", village, levels);
   }
 
@@ -366,9 +387,10 @@ export function buildBundle(input: BundleInput): BundleResult {
     if (entryValue(entry, "Deprecated") || SKIPPED_PETS.has(entry.name)) continue;
     const context = `pets/${entry.name}`;
     const petHouse = unlockBuilding("petHouse");
-    const levels = research(context, entry, upgradeCost(entry, context, "DarkElixir"), (row) =>
-      hallForBuildingLevel(petHouse, int(row, "LaboratoryLevel")),
-    );
+    const levels = research(context, entry, upgradeCost(entry, context, "DarkElixir"), (row) => ({
+      building: petHouse,
+      level: int(row, "LaboratoryLevel"),
+    }));
     if (levels) push(entry, ID_BASE.pets, "pet", "home", levels);
   }
 
@@ -384,9 +406,10 @@ export function buildBundle(input: BundleInput): BundleResult {
       }
       return resources.flatMap((name, i) => cost(Number(amounts[i]), name.trim(), context));
     };
-    const levels = research(context, entry, oreCost, (row) =>
-      hallForBuildingLevel(blacksmith, int(row, "RequiredBlacksmithLevel")),
-    );
+    const levels = research(context, entry, oreCost, (row) => ({
+      building: blacksmith,
+      level: int(row, "RequiredBlacksmithLevel"),
+    }));
     if (levels) push(entry, ID_BASE.equipment, "equipment", "home", levels);
   }
 

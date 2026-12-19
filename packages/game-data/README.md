@@ -58,6 +58,10 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
 - **`hallLevel`** is the Town Hall (Builder Hall for builder base items) needed for that level.
   For research it is derived from the Laboratory, Star Laboratory, Blacksmith or Pet House level
   the row requires, and never goes down from one level to the next.
+- **`requires`** (research, pets, equipment and home heroes) is that building level itself:
+  `{ id: 1000009, level: 12 }` for a troop upgrade that needs Laboratory 12. Level 1 of a troop or
+  spell needs its Barracks, Dark Barracks, Workshop or Spell Factory level, and heroes need a Hero
+  Hall level. The planner makes each upgrade wait for it.
 - **`countByHall`** comes from `townhall_levels.csv`; a blank cell repeats the level below.
 - **`icon`** (troops, spells, heroes, pets, equipment) names the item's icon in the game files:
   `{ file: "sc/ui.sc", name: "icon_unit_barbarian" }`, from `IconSWF` and `IconExportName`.

@@ -59,6 +59,13 @@ export const UpgradeLevel = z.object({
   dps: z.number().optional(),
   /** Buildings and traps: the level's look in the game files. */
   art: LevelArt.optional(),
+  /**
+   * Research, pets, equipment and heroes: the building level this level needs, such as the
+   * Laboratory level for a troop upgrade (its `hallLevel` follows from it). `id` is the building's.
+   */
+  requires: z
+    .object({ id: z.number().int().nonnegative(), level: z.number().int().positive() })
+    .optional(),
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
 
@@ -105,10 +112,7 @@ export const GameDataBundle = z.object({
   fingerprint: z.string().min(1),
   /** Game version, when the fingerprint file states it. */
   gameVersion: z.string().optional(),
-  /**
-   * The app version (as the App Store numbers it) the data was taken for, when the update said.
-   * The daily version check compares it with the store's to spot game updates.
-   */
+  /** The app version the content shipped with, when known (from the app package's name). */
   appVersion: z
     .string()
     .regex(/^\d+(\.\d+)*$/)
