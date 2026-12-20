@@ -37,9 +37,10 @@ Early scaffold. Working today:
   donations this season and last, their Clan Games points and the Capital Gold they contributed,
   and who left lately
 - **Tools:** an army builder (army and Clan Castle against a Town Hall's room, super troops
-  included, shared by link or opened in the game), a spell calculator (Lightning and Earthquake mixes that destroy a
-  building), a wall calculator (gold and elixir to raise walls to a level) and a loot calculator
-  (what an attack can take from your village, by the attacker's Town Hall)
+  included, shared by link or opened in the game), a spell calculator (Lightning and Earthquake
+  mixes that destroy a building, after hero equipment such as Fireball or Giant Arrow), a wall
+  calculator (gold and elixir to raise walls to a level) and a loot calculator (what an attack can
+  take from your village, by the attacker's Town Hall)
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
   the newest game version, refreshed automatically
 

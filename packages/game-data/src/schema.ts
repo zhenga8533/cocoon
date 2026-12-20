@@ -92,6 +92,11 @@ export const UpgradeLevel = z.object({
       buildingPermil: z.number().positive().optional(),
     })
     .optional(),
+  /**
+   * Equipment whose ability fires a projectile at a building once, when the player taps (such as
+   * Fireball or Giant Arrow): the hitpoints that hit takes off the building it lands on.
+   */
+  strikeDamage: z.number().int().positive().optional(),
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
 

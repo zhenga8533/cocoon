@@ -221,6 +221,13 @@ describe("buildBundle", () => {
     });
   });
 
+  it("reads the damage of equipment that strikes a building once", () => {
+    // Levels 1 and 2 use ability level 1; level 3 uses level 3, whose blank damage repeats 2's.
+    expect(item("fireball").levels.map((l) => l.strikeDamage)).toEqual([1500, 1500, 2000]);
+    // An ability that fires nothing is no strike.
+    expect(item("giant-gauntlet").levels.some((l) => l.strikeDamage)).toBe(false);
+  });
+
   it("defaults pets to dark elixir and reads equipment ore lists", () => {
     expect(item("lassi").levels[1]?.cost).toEqual([{ resource: "darkElixir", amount: 20_000 }]);
     expect(item("giant-gauntlet").levels[1]?.cost).toEqual([

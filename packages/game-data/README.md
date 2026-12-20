@@ -87,6 +87,12 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   `super_licences.csv` the troop it boosts (`original`) and the level that troop needs
   (`minOriginalLevel`). `minHallLevel` and `maxActive` (how many can be boosted at once) come from
   `MIN_TH_LEVEL_FOR_SUPER_LICENCES` and `MAX_ACTIVE_SUPER_LICENCES` in `globals.csv`.
+- **`strikeDamage`** (each level of hero equipment whose ability strikes a building once, such as
+  Fireball or Giant Arrow) is the hitpoints that hit takes off. Each equipment level names its
+  ability level in `special_abilities.csv` (`MainAbilities`, `MainAbilityLevels`); an ability
+  counts as a strike when the player taps it once (`ActiveAfterPlayerInput`, `MaxActivations` 1)
+  and it fires a projectile (`ProjectileOnActivation`) at a building (`PreferedTargetBuildingClass`).
+  Its `Damage` is the hit; blank cells repeat the level below.
 - **`loot`** holds the multiplayer loot rules: per Town Hall, the percent and cap of storage loot
   (`ResourceStorageLoot*` and `DarkElixirStorageLoot*` in `townhall_levels.csv`); the share of
   collectors and drills (`RESOURCE_PRODUCTION_LOOT_PERCENTAGE*`); and `hallDifference`, the
