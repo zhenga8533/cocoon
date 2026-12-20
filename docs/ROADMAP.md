@@ -24,5 +24,5 @@
    Trigger once a member signs in; member activity, donations by season, Clan Games points and
    Capital Gold from the same recording; a rush check on player profiles; a home page with your
    war, raids and season; saved villages synced across devices).
-6. **Layouts:** grid editor → analyzer (defense coverage heatmaps) → generator.
+6. **Layouts:** grid editor (done) → analyzer (defense coverage heatmaps) → generator.
 7. **Assets** (done: every icon is drawn from the game files at build time).

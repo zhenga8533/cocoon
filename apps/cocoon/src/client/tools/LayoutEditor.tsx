@@ -1,0 +1,527 @@
+import { artUrl } from "@cocoon/assets";
+import {
+  fits,
+  LAYOUT_SIZE,
+  type Layout,
+  type LayoutPiece,
+  layoutPieces,
+  maxLevelAt,
+  occupancy,
+  placedCounts,
+  tidyLayout,
+} from "@cocoon/core";
+import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
+import { MousePointer2, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useArt } from "../art";
+import { GameIcon } from "../components/GameIcon";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { cn } from "../ui/cn";
+
+const ZOOMS = [1, 1.5, 2, 3] as const;
+const WALL = "wall";
+
+interface Drag {
+  index: number;
+  /** Tile grabbed, relative to the piece's top-left tile. */
+  grabX: number;
+  grabY: number;
+  x: number;
+  y: number;
+  moved: boolean;
+}
+
+/**
+ * Draws a base on the 44 by 44 village map: pick a building, trap or wall and tap the map to place
+ * it (drag to lay a line of walls); drag a placed piece to move it, or tap it to select, then
+ * remove it or nudge it with the arrow keys.
+ */
+export function LayoutEditor({
+  bundle,
+  layout,
+  onChange,
+}: {
+  bundle: GameDataBundle;
+  layout: Layout;
+  onChange: (layout: Layout) => void;
+}) {
+  const art = useArt();
+  const pieces = useMemo(() => layoutPieces(bundle, layout.townHall), [bundle, layout.townHall]);
+  const items = useMemo(() => new Map(bundle.items.map((item) => [item.id, item])), [bundle]);
+  const sizeOf = (id: number) => items.get(id)?.size ?? 1;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sizeOf only reads `items`.
+  const grid = useMemo(() => occupancy(layout.placements, sizeOf), [layout.placements, items]);
+  const counts = placedCounts(layout.placements);
+  const allowed = new Map(pieces.map((piece) => [piece.item.id, piece.allowed]));
+  const over = layout.placements.length - tidyLayout(layout, pieces).placements.length;
+
+  const [tool, setTool] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [painting, setPainting] = useState(false);
+  const [zoom, setZoom] = useState(0);
+  const svg = useRef<SVGSVGElement>(null);
+  // The newest layout, for pointer moves that come faster than renders (laying walls).
+  const latest = useRef(layout);
+  latest.current = layout;
+  const lastPainted = useRef<{ x: number; y: number } | null>(null);
+
+  const left = (id: number) => (allowed.get(id) ?? 0) - (counts.get(id) ?? 0);
+  const toolPiece = tool === null ? undefined : pieces.find((p) => p.item.id === tool);
+  const selectedPlacement = selected === null ? undefined : layout.placements[selected];
+
+  const tileAt = (event: PointerEvent) => {
+    const box = svg.current?.getBoundingClientRect();
+    if (!box) return { x: -1, y: -1 };
+    return {
+      x: Math.floor(((event.clientX - box.left) / box.width) * LAYOUT_SIZE),
+      y: Math.floor(((event.clientY - box.top) / box.height) * LAYOUT_SIZE),
+    };
+  };
+  /** Where a new piece goes when the pointer is on `tile`: centred on it. */
+  const ghostAt = (tile: { x: number; y: number }, size: number) => ({
+    x: tile.x - Math.floor((size - 1) / 2),
+    y: tile.y - Math.floor((size - 1) / 2),
+  });
+
+  const place = (id: number, x: number, y: number) => {
+    const current = latest.current;
+    const size = sizeOf(id);
+    const remaining = (allowed.get(id) ?? 0) - (placedCounts(current.placements).get(id) ?? 0);
+    if (remaining <= 0 || !fits(occupancy(current.placements, sizeOf), size, x, y)) return false;
+    const next = { ...current, placements: [...current.placements, { id, x, y }] };
+    latest.current = next;
+    onChange(next);
+    if (remaining <= 1) setTool(null);
+    return true;
+  };
+  /** Lays walls on every tile from the last one laid to (x, y), so a fast drag leaves no gaps. */
+  const paintTo = (id: number, x: number, y: number) => {
+    const from = lastPainted.current ?? { x, y };
+    const steps = Math.max(Math.abs(x - from.x), Math.abs(y - from.y));
+    for (let i = 1; i <= steps; i++) {
+      place(
+        id,
+        Math.round(from.x + ((x - from.x) * i) / steps),
+        Math.round(from.y + ((y - from.y) * i) / steps),
+      );
+    }
+    lastPainted.current = { x, y };
+  };
+  const move = (index: number, x: number, y: number) => {
+    const placement = layout.placements[index];
+    if (!placement || !fits(grid, sizeOf(placement.id), x, y, index)) return;
+    onChange({
+      ...layout,
+      placements: layout.placements.map((p, i) => (i === index ? { ...p, x, y } : p)),
+    });
+  };
+  const remove = (index: number) => {
+    onChange({ ...layout, placements: layout.placements.filter((_, i) => i !== index) });
+    setSelected(null);
+  };
+
+  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+    const tile = tileAt(event);
+    if (toolPiece) {
+      const at = ghostAt(tile, toolPiece.size);
+      place(toolPiece.item.id, at.x, at.y);
+      if (toolPiece.item.key === WALL) {
+        setPainting(true);
+        lastPainted.current = at;
+        svg.current?.setPointerCapture(event.pointerId);
+      }
+      return;
+    }
+    const index = grid[tile.y * LAYOUT_SIZE + tile.x] ?? -1;
+    const placement = layout.placements[index];
+    if (index < 0 || !placement) {
+      setSelected(null);
+      return;
+    }
+    setSelected(index);
+    setDrag({
+      index,
+      grabX: tile.x - placement.x,
+      grabY: tile.y - placement.y,
+      x: placement.x,
+      y: placement.y,
+      moved: false,
+    });
+    svg.current?.setPointerCapture(event.pointerId);
+  };
+  const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
+    const tile = tileAt(event);
+    setHover(tile);
+    if (painting && toolPiece) paintTo(toolPiece.item.id, tile.x, tile.y);
+    if (drag) {
+      const x = tile.x - drag.grabX;
+      const y = tile.y - drag.grabY;
+      if (x !== drag.x || y !== drag.y) setDrag({ ...drag, x, y, moved: true });
+    }
+  };
+  const onPointerUp = () => {
+    if (drag?.moved) move(drag.index, drag.x, drag.y);
+    setDrag(null);
+    setPainting(false);
+    lastPainted.current = null;
+  };
+
+  const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+    if (event.key === "Escape") {
+      setTool(null);
+      setSelected(null);
+      return;
+    }
+    if (selected === null || !selectedPlacement) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      remove(selected);
+      return;
+    }
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
+      event.key
+    ];
+    if (!step) return;
+    event.preventDefault();
+    move(selected, selectedPlacement.x + (step[0] ?? 0), selectedPlacement.y + (step[1] ?? 0));
+  };
+
+  const iconUrl = (item: Upgradable) =>
+    art ? artUrl(art, item.key, Math.max(1, maxLevelAt(item, layout.townHall))) : null;
+
+  const ghost = toolPiece && hover ? ghostAt(hover, toolPiece.size) : null;
+  const ghostFits =
+    ghost && toolPiece
+      ? left(toolPiece.item.id) > 0 && fits(grid, toolPiece.size, ghost.x, ghost.y)
+      : false;
+  const dragged = drag ? layout.placements[drag.index] : undefined;
+  const dragFits =
+    drag && dragged ? fits(grid, sizeOf(dragged.id), drag.x, drag.y, drag.index) : false;
+
+  const groups: { label: string; pieces: LayoutPiece[] }[] = [
+    {
+      label: "Buildings",
+      pieces: pieces.filter((p) => p.item.kind === "building" && p.item.key !== WALL),
+    },
+    { label: "Traps", pieces: pieces.filter((p) => p.item.kind === "trap") },
+    { label: "Walls", pieces: pieces.filter((p) => p.item.key === WALL) },
+  ];
+  const total = pieces.reduce((sum, piece) => sum + piece.allowed, 0);
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Zoom out"
+            disabled={zoom === 0}
+            onClick={() => setZoom((z) => Math.max(0, z - 1))}
+          >
+            <ZoomOut aria-hidden />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Zoom in"
+            disabled={zoom === ZOOMS.length - 1}
+            onClick={() => setZoom((z) => Math.min(ZOOMS.length - 1, z + 1))}
+          >
+            <ZoomIn aria-hidden />
+          </Button>
+          <span className="mr-auto text-muted text-sm tabular-nums">
+            {layout.placements.length} of {total} placed
+          </span>
+          {layout.placements.length > 0 && (
+            <ConfirmDialog
+              trigger={
+                <Button variant="ghost" size="sm">
+                  <Trash2 aria-hidden />
+                  Clear
+                </Button>
+              }
+              title="Clear the map?"
+              description="Every building, trap and wall comes off the map."
+              confirmLabel="Clear"
+              onConfirm={() => {
+                onChange({ ...layout, placements: [] });
+                setSelected(null);
+              }}
+            />
+          )}
+        </div>
+
+        <p aria-live="polite" className="min-h-5 text-sm">
+          {toolPiece ? (
+            <>
+              Placing <span className="font-medium">{toolPiece.item.name}</span>
+              {toolPiece.item.key === WALL ? ": tap or drag across the map." : ": tap the map."}{" "}
+              <button
+                type="button"
+                className="text-accent underline-offset-2 hover:underline"
+                onClick={() => setTool(null)}
+              >
+                Done
+              </button>
+            </>
+          ) : selectedPlacement ? (
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                <span className="font-medium">{items.get(selectedPlacement.id)?.name}</span>
+                <span className="text-muted"> · drag it, or use the arrow keys</span>
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => remove(selected ?? -1)}>
+                <X aria-hidden />
+                Remove
+              </Button>
+            </span>
+          ) : (
+            <span className="text-muted">Pick something to place, or drag a piece to move it.</span>
+          )}
+        </p>
+
+        {over > 0 && (
+          <p className="flex flex-wrap items-center gap-3 text-danger text-sm">
+            {over === 1 ? "1 piece is" : `${over} pieces are`} more than Town Hall {layout.townHall}{" "}
+            allows.
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                onChange(tidyLayout(layout, pieces));
+                setSelected(null);
+              }}
+            >
+              Remove extras
+            </Button>
+          </p>
+        )}
+
+        <div className="max-h-[80vh] overflow-auto rounded-xl border border-line shadow-card">
+          <svg
+            ref={svg}
+            role="application"
+            aria-label="Village map"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: the map takes focus so the arrow keys and Delete act on the selected piece.
+            tabIndex={0}
+            viewBox={`0 0 ${LAYOUT_SIZE} ${LAYOUT_SIZE}`}
+            style={{ width: `${ZOOMS[zoom] * 100}%` }}
+            className={cn(
+              "block aspect-square select-none",
+              toolPiece ? "cursor-crosshair touch-none" : "touch-pan-x touch-pan-y",
+            )}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onPointerLeave={() => setHover(null)}
+            onKeyDown={onKeyDown}
+          >
+            <defs>
+              <pattern id="layout-grass" width="2" height="2" patternUnits="userSpaceOnUse">
+                <rect width="2" height="2" className="fill-grass" />
+                <rect width="1" height="1" className="fill-grass-2" />
+                <rect x="1" y="1" width="1" height="1" className="fill-grass-2" />
+              </pattern>
+            </defs>
+            <rect width={LAYOUT_SIZE} height={LAYOUT_SIZE} fill="url(#layout-grass)" />
+            {layout.placements.map((placement, index) => {
+              const item = items.get(placement.id);
+              if (!item) return null;
+              const moving = drag?.index === index && drag.moved;
+              return (
+                <PieceView
+                  // Placements have no identity beyond their place in the list.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: see above.
+                  key={index}
+                  item={item}
+                  x={placement.x}
+                  y={placement.y}
+                  size={sizeOf(placement.id)}
+                  url={iconUrl(item)}
+                  selected={selected === index}
+                  faded={moving}
+                />
+              );
+            })}
+            {drag?.moved && dragged && items.get(dragged.id) && (
+              <PieceView
+                item={items.get(dragged.id) as Upgradable}
+                x={drag.x}
+                y={drag.y}
+                size={sizeOf(dragged.id)}
+                url={iconUrl(items.get(dragged.id) as Upgradable)}
+                invalid={!dragFits}
+                ghost
+              />
+            )}
+            {ghost && toolPiece && (
+              <PieceView
+                item={toolPiece.item}
+                x={ghost.x}
+                y={ghost.y}
+                size={toolPiece.size}
+                url={iconUrl(toolPiece.item)}
+                invalid={!ghostFits}
+                ghost
+              />
+            )}
+          </svg>
+        </div>
+      </div>
+
+      <Card
+        title="Pieces"
+        icon={<MousePointer2 />}
+        description={`Town Hall ${layout.townHall}: pick one, then tap the map.`}
+        className="lg:sticky lg:top-20"
+      >
+        {groups.map(
+          (group) =>
+            group.pieces.length > 0 && (
+              <section key={group.label} aria-label={group.label} className="flex flex-col gap-2">
+                <h3 className="font-medium text-sm">{group.label}</h3>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
+                  {group.pieces.map((piece) => {
+                    const placed = counts.get(piece.item.id) ?? 0;
+                    const active = tool === piece.item.id;
+                    return (
+                      <li key={piece.item.id}>
+                        <button
+                          type="button"
+                          aria-pressed={active}
+                          aria-label={`Place ${piece.item.name}, ${placed} of ${piece.allowed} placed`}
+                          disabled={placed >= piece.allowed}
+                          onClick={() => {
+                            setTool(active ? null : piece.item.id);
+                            setSelected(null);
+                          }}
+                          className={cn(
+                            "relative flex w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-1 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface-2/80",
+                            active ? "border-accent bg-surface-3" : "border-line",
+                          )}
+                        >
+                          <GameIcon
+                            artKey={piece.item.key}
+                            level={Math.max(1, maxLevelAt(piece.item, layout.townHall))}
+                            className="size-9"
+                            fallback={<Initial name={piece.item.name} className="size-9" />}
+                          />
+                          <span className="w-full truncate text-center text-[11px] text-muted leading-tight">
+                            {piece.item.name}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-[11px] tabular-nums leading-tight",
+                              placed > piece.allowed && "font-medium text-danger",
+                            )}
+                          >
+                            {placed}/{piece.allowed}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ),
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Initial({ name, className }: { name: string; className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid shrink-0 place-items-center rounded-lg bg-surface-3 font-display text-muted",
+        className,
+      )}
+    >
+      {name.charAt(0)}
+    </span>
+  );
+}
+
+/** One piece on the map: its footprint, with its art on top when there is any. */
+function PieceView({
+  item,
+  x,
+  y,
+  size,
+  url,
+  selected = false,
+  faded = false,
+  ghost = false,
+  invalid = false,
+}: {
+  item: Upgradable;
+  x: number;
+  y: number;
+  size: number;
+  url: string | null;
+  selected?: boolean;
+  faded?: boolean;
+  ghost?: boolean;
+  invalid?: boolean;
+}): ReactNode {
+  const wall = item.key === WALL;
+  return (
+    <g
+      transform={`translate(${x} ${y})`}
+      opacity={faded ? 0.3 : ghost ? 0.75 : 1}
+      style={{ touchAction: "none" }}
+      pointerEvents={ghost ? "none" : undefined}
+    >
+      <title>{item.name}</title>
+      <rect
+        x={0.06}
+        y={0.06}
+        width={size - 0.12}
+        height={size - 0.12}
+        rx={wall ? 0.15 : 0.3}
+        strokeWidth={selected || invalid ? 0.14 : 0.06}
+        className={cn(
+          wall ? "fill-surface-3" : "fill-surface-2/70",
+          invalid ? "stroke-danger" : selected ? "stroke-accent" : "stroke-line",
+        )}
+      />
+      {!url && (
+        <text
+          x={size / 2}
+          y={size / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={Math.min(1.2, size * 0.45)}
+          className="fill-muted font-display"
+        >
+          {item.name.charAt(0)}
+        </text>
+      )}
+      {url && (
+        <image
+          href={url}
+          x={0.08}
+          y={0.08}
+          width={size - 0.16}
+          height={size - 0.16}
+          preserveAspectRatio="xMidYMid meet"
+        />
+      )}
+    </g>
+  );
+}

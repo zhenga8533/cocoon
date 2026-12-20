@@ -1,7 +1,7 @@
 # Cocoon
 
 An unofficial Clash of Clans companion for growing a village from rushed to maxed: upgrade and
-research planning, builder scheduling, calculators and, later, base layout tools.
+research planning, builder scheduling, calculators and base layouts.
 
 **Live site: [cocoon.volc.workers.dev](https://cocoon.volc.workers.dev)**
 
@@ -40,8 +40,10 @@ Early scaffold. Working today:
 - **Tools:** an army builder (army and Clan Castle against a Town Hall's room, super troops
   included, shared by link or opened in the game), a spell calculator (Lightning and Earthquake
   mixes that destroy a building, after hero equipment such as Fireball or Giant Arrow), a wall
-  calculator (gold and elixir to raise walls to a level) and a loot calculator (what an attack can
-  take from your village, by the attacker's Town Hall)
+  calculator (gold and elixir to raise walls to a level), a loot calculator (what an attack can
+  take from your village, by the attacker's Town Hall) and a base layout editor (place each
+  building, trap and wall your Town Hall allows on the 44 by 44 map, saved in your browser and
+  shared by link)
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
   the newest game version, refreshed automatically
 

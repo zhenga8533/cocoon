@@ -33,6 +33,19 @@ export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from
 export { formatDuration } from "./duration";
 export { type MemberWarStats, memberWarStats, type RecordedWarLike } from "./history";
 export {
+  decodeLayout,
+  encodeLayout,
+  fits,
+  LAYOUT_SIZE,
+  type Layout,
+  type LayoutPiece,
+  layoutPieces,
+  occupancy,
+  type Placement,
+  placedCounts,
+  tidyLayout,
+} from "./layout";
+export {
   LEAGUE_WIN_BONUS,
   type LeagueSide,
   type LeagueStanding,
