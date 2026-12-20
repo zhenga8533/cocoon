@@ -565,6 +565,24 @@ describe("the app", () => {
       }
     });
 
+    it("switches sections without jumping to the top of the page", async () => {
+      await page.viewport(1280, 500);
+      const fetchSpy = mockApi();
+      try {
+        const { screen, router } = await renderApp("/clans/YCRRYR8V");
+        const tab = screen.getByRole("tab", { name: "Wars" });
+        await expect.element(tab).toBeVisible();
+        window.scrollTo(0, 200);
+        await expect.poll(() => window.scrollY).toBe(200);
+        await tab.click();
+        await expect.poll(() => router.state.location.search).toEqual({ view: "wars" });
+        await expect.element(screen.getByRole("region", { name: "War log" })).toBeVisible();
+        expect(window.scrollY).toBe(200);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
     it("says when the clan isn't in a league group", async () => {
       const fetchSpy = mockApi(clan, { state: "notInWar", clans: [], rounds: [] });
       try {

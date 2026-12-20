@@ -141,6 +141,8 @@ export function ClanPage() {
               params: { tag: clan.data.tag.slice(1) },
               search: next === "members" ? {} : { view: next },
               replace: true,
+              // A section switch stays where the tabs are, rather than jumping to the top.
+              resetScroll: false,
             })
           }
         />
