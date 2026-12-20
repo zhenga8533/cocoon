@@ -121,7 +121,12 @@ export function VillagePage() {
           saved={saved}
           view={view}
           onViewChange={(next) =>
-            navigate({ search: next === "overview" ? {} : { view: next }, replace: true })
+            navigate({
+              search: next === "overview" ? {} : { view: next },
+              replace: true,
+              // A section switch stays where the tabs are, rather than jumping to the top.
+              resetScroll: false,
+            })
           }
         />
       )}
