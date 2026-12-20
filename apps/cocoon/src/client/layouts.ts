@@ -1,0 +1,85 @@
+import { LAYOUT_SIZE, type Layout } from "@cocoon/core";
+import { z } from "zod";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+const Placement = z.object({
+  id: z.number().int().nonnegative(),
+  x: z
+    .number()
+    .int()
+    .min(0)
+    .max(LAYOUT_SIZE - 1),
+  y: z
+    .number()
+    .int()
+    .min(0)
+    .max(LAYOUT_SIZE - 1),
+});
+
+export const SavedLayout = z.object({
+  id: z.string().regex(/^[\w-]{1,40}$/),
+  name: z.string().max(80),
+  townHall: z.number().int().min(1).max(99),
+  placements: Placement.array().max(5000),
+  /** Last change, in ms since the epoch. */
+  updatedAt: z.number(),
+});
+export type SavedLayout = z.infer<typeof SavedLayout>;
+
+interface LayoutState {
+  layouts: Record<string, SavedLayout>;
+  /** Saves a new layout and returns its id. */
+  create(name: string, layout: Layout): string;
+  update(id: string, changes: Partial<Pick<SavedLayout, "name" | "townHall" | "placements">>): void;
+  remove(id: string): void;
+}
+
+const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+
+/** Base layouts drawn in the layout editor, kept in this browser. */
+export const useLayouts = create<LayoutState>()(
+  persist(
+    (set) => ({
+      layouts: {},
+      create(name, layout) {
+        const id = newId();
+        set((state) => ({
+          layouts: {
+            ...state.layouts,
+            [id]: { id, name, ...layout, updatedAt: Date.now() },
+          },
+        }));
+        return id;
+      },
+      update: (id, changes) =>
+        set((state) => {
+          const saved = state.layouts[id];
+          if (!saved) return state;
+          return {
+            layouts: { ...state.layouts, [id]: { ...saved, ...changes, updatedAt: Date.now() } },
+          };
+        }),
+      remove: (id) =>
+        set((state) => {
+          const { [id]: _, ...layouts } = state.layouts;
+          return { layouts };
+        }),
+    }),
+    {
+      name: "cocoon:layouts",
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      // Keep only layouts that still parse.
+      merge(persisted, current) {
+        const stored = (persisted ?? {}) as { layouts?: Record<string, unknown> };
+        const layouts: Record<string, SavedLayout> = {};
+        for (const value of Object.values(stored.layouts ?? {})) {
+          const parsed = SavedLayout.safeParse(value);
+          if (parsed.success) layouts[parsed.data.id] = parsed.data;
+        }
+        return { ...current, layouts };
+      },
+    },
+  ),
+);

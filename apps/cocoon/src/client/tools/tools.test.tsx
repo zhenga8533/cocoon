@@ -1,7 +1,10 @@
+import { encodeLayout } from "@cocoon/core";
+import type { GameDataBundle } from "@cocoon/game-data";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
+import { useLayouts } from "../layouts";
 import { createAppRouter } from "../router";
 import { useVillages } from "../villages";
 
@@ -174,5 +177,61 @@ describe("the loot calculator", () => {
     await field.fill("100000");
     await screen.getByRole("heading", { name: "Loot at risk" }).click();
     await expect.element(screen.getByText("1,730,000")).toBeVisible();
+  });
+});
+
+describe("the layout editor", () => {
+  beforeEach(() => {
+    useLayouts.setState({ layouts: {} });
+  });
+
+  it("starts a layout with the Town Hall in the middle and places a piece", async () => {
+    const { screen, router } = await renderTools("/tools?view=layouts&th=10");
+    await expect.element(screen.getByText("None yet.")).toBeVisible();
+    await screen.getByRole("button", { name: "Start a layout" }).click();
+    await expect.element(screen.getByRole("application", { name: "Village map" })).toBeVisible();
+    expect(router.state.location.search).toHaveProperty("layout");
+    await expect.element(screen.getByText(/^1 of \d+ placed$/)).toBeVisible();
+
+    await screen.getByRole("button", { name: /^Place Cannon, 0 of/ }).click();
+    await expect.element(screen.getByRole("button", { name: "Done" })).toBeVisible();
+    const map = screen.getByRole("application", { name: "Village map" });
+    const box = map.element().getBoundingClientRect();
+    // A tile near the top-left corner, well clear of the Town Hall.
+    await map.click({ position: { x: box.width * 0.1, y: box.height * 0.1 } });
+    await expect.element(screen.getByText(/^2 of \d+ placed$/)).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /^Place Cannon, 1 of/ })).toBeVisible();
+    // Saved in the store.
+    const [saved] = Object.values(useLayouts.getState().layouts);
+    expect(saved?.placements).toHaveLength(2);
+  });
+
+  it("opens a shared layout and saves a copy", async () => {
+    const bundle = (await import("@cocoon/game-data/data/game-data.json"))
+      .default as GameDataBundle;
+    const [hall, cannon] = ["town-hall", "cannon"].map(
+      (key) => bundle.items.find((i) => i.key === key && i.village === "home")?.id ?? 0,
+    );
+    const code = encodeLayout({
+      townHall: 12,
+      placements: [
+        { id: hall ?? 0, x: 20, y: 20 },
+        { id: cannon ?? 0, x: 2, y: 2 },
+      ],
+    });
+    const { screen, router } = await renderTools(`/tools?view=layouts&share=${code}`);
+    await expect.element(screen.getByText(/^2 of \d+ placed$/)).toBeVisible();
+    await screen.getByRole("button", { name: "Save a copy" }).click();
+    await expect.poll(() => Object.keys(useLayouts.getState().layouts)).toHaveLength(1);
+    expect(router.state.location.search).not.toHaveProperty("share");
+    expect(Object.values(useLayouts.getState().layouts)[0]).toMatchObject({
+      name: "Shared layout",
+      townHall: 12,
+    });
+  });
+
+  it("says when a shared link can't be read", async () => {
+    const { screen } = await renderTools("/tools?view=layouts&share=nonsense");
+    await expect.element(screen.getByText("This link's layout can't be read.")).toBeVisible();
   });
 });
