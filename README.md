@@ -29,6 +29,7 @@ Early scaffold. Working today:
   (checked with Supercell, never stored); sessions live in a Durable Object
 - **Home page:** signed in, your war (or league day) with the attacks you have left, the raid
   weekend and your season at a glance; every saved village shows its free builders and lab
+- **Install it:** add Cocoon to your home screen or desktop; the planner and tools work offline
 - **Clan history:** once a member signs in, Cocoon records the clan's wars, Clan War League
   seasons and raid weekends as they happen, past what the game keeps, with each member's attacks,
   stars and missed attacks
