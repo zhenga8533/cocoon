@@ -541,6 +541,41 @@ describe("the app", () => {
       ],
     };
 
+    const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
+    const HOUR = 60 * 60 * 1000;
+    const activity = {
+      trackedSince: iso(30 * 24 * HOUR),
+      games: { month: "2026-11", running: false },
+      members: [
+        {
+          tag: "#2PP",
+          name: "Alpha",
+          role: "leader",
+          townHallLevel: 17,
+          firstSeen: iso(30 * 24 * HOUR),
+          activeAt: iso(2 * HOUR),
+          donations: 1200,
+          received: 300,
+          lastSeason: { donations: 5000, received: 900 },
+          clanGames: 4000,
+          capital: { gold: 25_000, from: "2026-11-20" },
+        },
+        {
+          tag: "#2PR",
+          name: "Charlie",
+          role: "member",
+          firstSeen: iso(30 * 24 * HOUR),
+          activeAt: iso(10 * 24 * HOUR),
+          donations: 0,
+          received: 0,
+          lastSeason: null,
+          clanGames: 0,
+          capital: null,
+        },
+      ],
+      left: [{ tag: "#2PQ", name: "Gone", leftAt: iso(3 * 24 * HOUR) }],
+    };
+
     function mockApi(
       clanData: object = clan,
       leagueData: object = league,
@@ -566,6 +601,13 @@ describe("the app", () => {
           return Response.json(history);
         }
         if (url.endsWith("/history")) return Response.json(history);
+        if (url.endsWith("/activity")) {
+          return Response.json(
+            tracked
+              ? activity
+              : { trackedSince: null, games: activity.games, members: [], left: [] },
+          );
+        }
         if (url.includes("/history/league/2026-12")) return Response.json(recordedLeague);
         if (url.endsWith("/war")) return Response.json(war);
         if (url.endsWith("/cwl")) return Response.json(leagueData);
@@ -807,6 +849,41 @@ describe("the app", () => {
         await expect
           .poll(() => leagueRecords.getByRole("row").nth(1).element().textContent)
           .toContain("Alpha11/13");
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("shows who's active and who's gone quiet", async () => {
+      const fetchSpy = mockApi(clan, league, { tracked: true });
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=activity");
+        const table = screen.getByRole("table", { name: "Members' activity" });
+        const first = table.getByRole("row").nth(1);
+        await expect.poll(() => first.element().textContent).toMatch(/^Alpha.*2h ago/);
+        await expect.element(table.getByText("10d ago")).toBeVisible();
+        await expect
+          .element(screen.getByRole("region", { name: "Recently left" }).getByText("Gone"))
+          .toBeVisible();
+
+        // Sort by donations, then flip to fewest first.
+        await table.getByRole("button", { name: "Donated" }).click();
+        await table.getByRole("button", { name: "Donated" }).click();
+        await expect.poll(() => first.element().textContent).toMatch(/^Charlie/);
+        await expect
+          .element(table.getByRole("columnheader", { name: "Donated" }))
+          .toHaveAttribute("aria-sort", "ascending");
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("offers to start recording on the activity tab", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=activity");
+        await expect.element(screen.getByText(/isn't recording Rocks yet/)).toBeVisible();
+        await expect.element(screen.getByRole("heading", { name: "Clan activity" })).toBeVisible();
       } finally {
         fetchSpy.mockRestore();
       }

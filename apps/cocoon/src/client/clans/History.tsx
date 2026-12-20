@@ -3,7 +3,7 @@ import type { MemberWarStats } from "@cocoon/core";
 import { parseApiTime, warOutcome } from "@cocoon/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Castle, History, Lock, Medal, Star, Users } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type {
   ClanHistoryResponse,
   HistoryLeague,
@@ -44,23 +44,32 @@ export function HistorySection({ clan }: { clan: Clan }) {
   return <ClanHistory history={history.data} clanTag={clan.tag} />;
 }
 
-function NotRecorded({ clan }: { clan: Clan }) {
+/** How to start recording a clan, with a button for a signed-in member. */
+export function NotRecorded({
+  clan,
+  title = "Clan history",
+  icon = <History />,
+}: {
+  clan: Clan;
+  title?: string;
+  icon?: ReactNode;
+}) {
   const account = useAccount();
   const queryClient = useQueryClient();
   const track = useMutation({
     mutationFn: () => trackClan(clan.tag),
-    onSuccess: (data) => queryClient.setQueryData(["clan-history", clan.tag], data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["clan-history", clan.tag], data);
+      return queryClient.invalidateQueries({ queryKey: ["clan-activity", clan.tag] });
+    },
   });
   return (
-    <Card
-      title="Clan history"
-      icon={<History />}
-      description={`Cocoon isn't recording ${clan.name} yet.`}
-    >
+    <Card title={title} icon={icon} description={`Cocoon isn't recording ${clan.name} yet.`}>
       <p className="text-sm">
         The game only shows a clan's current war and the scores of past ones. Once a member signs
         in, Cocoon records every war as it's fought, every Clan War League season and every raid
-        weekend, so you can see who attacks across months of wars.
+        weekend, and watches each member's donations, attacks and Clan Games, so you can see who
+        attacks across months of wars and who's gone quiet.
       </p>
       {account.data ? (
         <div className="flex flex-col items-start gap-2">

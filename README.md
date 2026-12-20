@@ -30,6 +30,9 @@ Early scaffold. Working today:
 - **Clan history:** once a member signs in, Cocoon records the clan's wars, Clan War League
   seasons and raid weekends as they happen, past what the game keeps, with each member's attacks,
   stars and missed attacks
+- **Clan activity:** from the same recording, when each member was last seen playing, their
+  donations this season and last, their Clan Games points and the Capital Gold they contributed,
+  and who left lately
 - **Tools:** an army builder (army and Clan Castle against a Town Hall's room, shared by link
   or opened in the game), a spell calculator (Lightning and Earthquake mixes that destroy a
   building), a wall calculator (gold and elixir to raise walls to a level) and a loot calculator

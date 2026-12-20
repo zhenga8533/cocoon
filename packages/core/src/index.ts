@@ -1,4 +1,21 @@
 export {
+  type ActivityCounters,
+  type ActivityDay,
+  COUNTER_KEYS,
+  clanGamesPoints,
+  clanGamesWindow,
+  counterGain,
+  type DonationSeason,
+  dayKey,
+  donationSeasons,
+  GAMES_ACHIEVEMENT,
+  latestClanGames,
+  memberCounters,
+  mergeCounters,
+  playedBetween,
+  playerCounters,
+} from "./activity";
+export {
   ARMY_GROUPS,
   type ArmyGroup,
   type ArmyRoom,

@@ -2,9 +2,20 @@ import type { Clan, ClanSummary } from "@cocoon/coc-api";
 import { normalizeTag, townHallMix } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ArrowRight, Castle, History, Search, Shield, Swords, Trophy, Users } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Castle,
+  History,
+  Search,
+  Shield,
+  Swords,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { fetchClan, searchClans } from "../api";
+import { ActivitySection } from "../clans/Activity";
 import { ClanMembers } from "../clans/ClanMembers";
 import { CLAN_SIZE, ClanProfile } from "../clans/ClanProfile";
 import { CurrentWarSection, WarLogSection } from "../clans/ClanWars";
@@ -154,6 +165,7 @@ export function ClanPage() {
 
 const VIEW_TABS = [
   { value: "members", label: <TabLabel icon={<Users />}>Members</TabLabel> },
+  { value: "activity", label: <TabLabel icon={<Activity />}>Activity</TabLabel> },
   { value: "wars", label: <TabLabel icon={<Swords />}>Wars</TabLabel> },
   { value: "league", label: <TabLabel icon={<Trophy />}>League</TabLabel> },
   { value: "raids", label: <TabLabel icon={<Castle />}>Raids</TabLabel> },
@@ -193,6 +205,7 @@ function ClanView({
           ) : (
             <p className="text-muted">This clan has no members.</p>
           ))}
+        {view === "activity" && <ActivitySection clan={clan} />}
         {view === "wars" && (
           <>
             <CurrentWarSection clan={clan} />
