@@ -74,6 +74,19 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   `SWF`, `ExportName` and `ExportNameBase` (blank cells repeat the row above). `base` is the ground
   drawn underneath, kept in `sc/building_bases.sc`.
 - **`boosts`** (potion strength and length) come from the `BOOSTER_*` rows of `globals.csv`.
+- **`housingSpace`** (troops and spells) is the army room one takes, from level 1's
+  `HousingSpace`.
+- **`capacity`** (each level of an Army Camp, Spell Factory, Dark Spell Factory, Workshop or Clan
+  Castle) is the room it gives: `troops` from `HousingSpace`, `spells` from `HousingSpaceAlt` and
+  `siegeMachines` from `HousingSpaceSiege`. Blank cells repeat the row above.
+- **`spellDamage`** (each level of a damaging spell) is `{ hits, damage?, buildingPermil? }`:
+  `NumberOfHits`, `Damage` (negative heals) and `BuildingDamagePermil`, the thousandths of a
+  building's maximum hitpoints each hit takes (Earthquake). Blank cells repeat the level below.
+- **`loot`** holds the multiplayer loot rules: per Town Hall, the percent and cap of storage loot
+  (`ResourceStorageLoot*` and `DarkElixirStorageLoot*` in `townhall_levels.csv`); the share of
+  collectors and drills (`RESOURCE_PRODUCTION_LOOT_PERCENTAGE*`); and `hallDifference`, the
+  percent of loot by the attacker's Town Hall minus the defender's (`LOOT_MULTIPLIER_BY_TH_DIFF`,
+  from four below to four above).
 
 Skipped for now: super and seasonal troops, guardians, supercharges, Town Hall weapons, clan
 capital, decorations and obstacles.

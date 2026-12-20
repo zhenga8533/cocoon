@@ -141,6 +141,49 @@ describe("buildBundle", () => {
     expect(item("cannon").levels.some((l) => l.storage)).toBe(false);
   });
 
+  it("records army room, repeating blank cells from the row above", () => {
+    expect(item("army-camp").levels.map((l) => l.capacity)).toEqual([
+      { troops: 20 },
+      { troops: 30 },
+    ]);
+    expect(item("dark-spell-factory").levels.map((l) => l.capacity)).toEqual([
+      { spells: 1 },
+      { spells: 1 },
+    ]);
+    expect(item("cannon").levels.some((l) => l.capacity)).toBe(false);
+  });
+
+  it("records the housing space of troops and spells", () => {
+    expect(item("barbarian").housingSpace).toBe(1);
+    expect(item("earthquake-spell").housingSpace).toBe(1);
+    expect(item("cannon").housingSpace).toBeUndefined();
+  });
+
+  it("records spell damage, repeating blank cells from the level below", () => {
+    expect(item("lightning-spell").levels.map((l) => l.spellDamage)).toEqual([
+      { hits: 1, damage: 150 },
+      { hits: 1, damage: 180 },
+    ]);
+    expect(item("earthquake-spell").levels.map((l) => l.spellDamage)).toEqual([
+      { hits: 5, buildingPermil: 29 },
+      { hits: 5, buildingPermil: 34 },
+    ]);
+  });
+
+  it("reads loot rules, repeating blank hall cells", () => {
+    expect(bundle.loot?.byHall.slice(0, 4)).toEqual([
+      { storagePercent: 20, storageCap: 200_000, darkStoragePercent: 6, darkStorageCap: 2_000 },
+      { storagePercent: 20, storageCap: 200_000, darkStoragePercent: 6, darkStorageCap: 2_000 },
+      { storagePercent: 18, storageCap: 360_000, darkStoragePercent: 5, darkStorageCap: 2_400 },
+      { storagePercent: 18, storageCap: 360_000, darkStoragePercent: 5, darkStorageCap: 2_400 },
+    ]);
+    expect(bundle.loot).toMatchObject({
+      collectorPercent: 50,
+      darkCollectorPercent: 75,
+      hallDifference: { offset: 1, percent: [150, 100, 50] },
+    });
+  });
+
   it("defaults pets to dark elixir and reads equipment ore lists", () => {
     expect(item("lassi").levels[1]?.cost).toEqual([{ resource: "darkElixir", amount: 20_000 }]);
     expect(item("giant-gauntlet").levels[1]?.cost).toEqual([

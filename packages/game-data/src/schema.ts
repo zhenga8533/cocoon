@@ -68,6 +68,30 @@ export const UpgradeLevel = z.object({
   requires: z
     .object({ id: z.number().int().nonnegative(), level: z.number().int().positive() })
     .optional(),
+  /**
+   * Army buildings: room this level gives. `troops` is housing space (Army Camps, the Clan
+   * Castle), `spells` spell housing (Spell Factories, the Clan Castle) and `siegeMachines` how many
+   * siege machines it holds (the Workshop, the Clan Castle).
+   */
+  capacity: z
+    .object({
+      troops: z.number().int().positive().optional(),
+      spells: z.number().int().positive().optional(),
+      siegeMachines: z.number().int().positive().optional(),
+    })
+    .optional(),
+  /**
+   * Spells: what one cast does at this level. It strikes `hits` times; each hit deals `damage`
+   * hitpoints, or `buildingPermil` thousandths of a building's maximum hitpoints (Earthquake).
+   */
+  spellDamage: z
+    .object({
+      hits: z.number().int().positive(),
+      /** Negative for healing (Healing Spell). */
+      damage: z.number().optional(),
+      buildingPermil: z.number().positive().optional(),
+    })
+    .optional(),
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
 
@@ -87,6 +111,8 @@ export const Upgradable = z.object({
   countByHall: z.number().int().nonnegative().array().optional(),
   /** The item's icon in the game files (troops, spells, heroes, pets and equipment). */
   icon: ArtRef.optional(),
+  /** Troops and spells: the army housing space one takes up. */
+  housingSpace: z.number().int().positive().optional(),
   levels: UpgradeLevel.array().min(1),
 });
 export type Upgradable = z.infer<typeof Upgradable>;
@@ -109,6 +135,36 @@ export const Boosts = z.object({
 });
 export type Boosts = z.infer<typeof Boosts>;
 
+/** What an attack can loot from a village at one Town Hall level. */
+export const HallLoot = z.object({
+  /** Percent of the gold and elixir in storages (the Town Hall included) that can be stolen. */
+  storagePercent: z.number().nonnegative(),
+  /** The most gold, and the most elixir, that storages give up in one attack. */
+  storageCap: z.number().int().nonnegative(),
+  darkStoragePercent: z.number().nonnegative(),
+  darkStorageCap: z.number().int().nonnegative(),
+});
+export type HallLoot = z.infer<typeof HallLoot>;
+
+/** Multiplayer loot rules, from `logic/townhall_levels.csv` and `logic/globals.csv`. */
+export const LootRules = z.object({
+  /** Index 0 is Town Hall 1. */
+  byHall: HallLoot.array().min(1),
+  /** Percent of what sits in gold mines and elixir collectors that can be stolen. */
+  collectorPercent: z.number().nonnegative(),
+  /** Percent of what sits in dark elixir drills that can be stolen. */
+  darkCollectorPercent: z.number().nonnegative(),
+  /**
+   * Percent of the loot an attacker gets, by the attacker's Town Hall level minus the defender's.
+   * Index `i` is a difference of `i - offset`; differences beyond either end use the end value.
+   */
+  hallDifference: z.object({
+    offset: z.number().int().nonnegative(),
+    percent: z.number().nonnegative().array().min(1),
+  }),
+});
+export type LootRules = z.infer<typeof LootRules>;
+
 export const GameDataBundle = z.object({
   /** Content fingerprint (sha) of the game files the bundle was extracted from. */
   fingerprint: z.string().min(1),
@@ -127,5 +183,7 @@ export const GameDataBundle = z.object({
   resourceIcons: z.partialRecord(Resource, ArtRef).optional(),
   /** English names of the home village's super troops, which are boosts rather than upgrades. */
   superTroops: z.string().array().optional(),
+  /** Multiplayer loot rules; absent from bundles made before they were extracted. */
+  loot: LootRules.optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;
