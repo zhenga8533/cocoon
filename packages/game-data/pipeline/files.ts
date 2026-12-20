@@ -12,6 +12,7 @@ export const DATA_FILES = {
   globals: "logic/globals.csv",
   resources: "logic/resources.csv",
   superLicences: "logic/super_licences.csv",
+  weapons: "logic/weapons.csv",
   texts: "localization/texts.csv",
 } as const;
 

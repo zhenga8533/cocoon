@@ -126,6 +126,11 @@ export const rawFiles: Record<keyof Tables, string> = {
     "String,String,int,String,int",
     "SuperBarbarian,Barbarian,2,SuperBarbarian,72",
   ),
+  weapons: csv(
+    "Name,TID,AttackRange,AirTargets,GroundTargets,OnlyHealDamagedTargets",
+    "String,String,int,boolean,boolean,boolean",
+    "Zapper,TID_ZAPPER,1000,TRUE,TRUE,",
+  ),
   resources: csv(
     "Name,IconSWF,IconExportName",
     "String,String,String",

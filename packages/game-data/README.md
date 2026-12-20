@@ -93,13 +93,21 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   counts as a strike when the player taps it once (`ActiveAfterPlayerInput`, `MaxActivations` 1)
   and it fires a projectile (`ProjectileOnActivation`) at a building (`PreferedTargetBuildingClass`).
   Its `Damage` is the hit; blank cells repeat the level below.
+- **`attack`** (defenses) is how a building attacks, from its first row: `range` and `minRange` in
+  tiles (`AttackRange` and `MinAttackRange` are in hundredths of a tile), `air` and `ground`
+  (`AirTargets`, `GroundTargets`), `coneDegrees` for one that fires in an arc
+  (`TargetingConeAngle`), and the mode's `name` (`NormalModeTID`). `alternate` is the mode a player
+  can switch it to (`AltAttackMode`, `AltAttackRange`, `AltAirTargets`, `AltGroundTargets`,
+  `AlternateModeTID`), with `gearUp` when it takes a geared-up building (`GearUpBuilding`). The
+  Town Hall's weapon is on its levels instead: each level's `Weapon` names a row of `weapons.csv`,
+  read the same way; weapons that only heal (`OnlyHealDamagedTargets`) are left out.
 - **`loot`** holds the multiplayer loot rules: per Town Hall, the percent and cap of storage loot
   (`ResourceStorageLoot*` and `DarkElixirStorageLoot*` in `townhall_levels.csv`); the share of
   collectors and drills (`RESOURCE_PRODUCTION_LOOT_PERCENTAGE*`); and `hallDifference`, the
   percent of loot by the attacker's Town Hall minus the defender's (`LOOT_MULTIPLIER_BY_TH_DIFF`,
   from four below to four above).
 
-Skipped for now: super and seasonal troops, guardians, supercharges, Town Hall weapons, clan
+Skipped for now: seasonal troops, guardians, supercharges, clan
 capital, decorations and obstacles.
 
 ## Licensing

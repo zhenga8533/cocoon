@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-20T21:38:25.375Z",
+  "extractedAt": "2026-12-20T22:44:00.785Z",
   "items": [
     {
       "id": 1000000,
@@ -264,6 +264,12 @@
             "gold": 2000000,
             "elixir": 2000000,
             "darkElixir": 20000
+          },
+          "attack": {
+            "name": "Giga Tesla",
+            "range": 10,
+            "air": true,
+            "ground": true
           }
         },
         {
@@ -286,6 +292,12 @@
             "gold": 2000000,
             "elixir": 2000000,
             "darkElixir": 20000
+          },
+          "attack": {
+            "name": "Giga Inferno",
+            "range": 10,
+            "air": true,
+            "ground": true
           }
         },
         {
@@ -308,6 +320,12 @@
             "gold": 3000000,
             "elixir": 3000000,
             "darkElixir": 30000
+          },
+          "attack": {
+            "name": "Giga Inferno",
+            "range": 10,
+            "air": true,
+            "ground": true
           }
         },
         {
@@ -330,6 +348,12 @@
             "gold": 3000000,
             "elixir": 3000000,
             "darkElixir": 30000
+          },
+          "attack": {
+            "name": "Giga Inferno",
+            "range": 10,
+            "air": true,
+            "ground": true
           }
         },
         {
@@ -352,6 +376,12 @@
             "gold": 4000000,
             "elixir": 4000000,
             "darkElixir": 40000
+          },
+          "attack": {
+            "name": "Giga Inferno",
+            "range": 10,
+            "air": true,
+            "ground": true
           }
         },
         {
@@ -374,6 +404,12 @@
             "gold": 4000000,
             "elixir": 4000000,
             "darkElixir": 40000
+          },
+          "attack": {
+            "name": "Inferno Artillery",
+            "range": 12,
+            "air": true,
+            "ground": true
           }
         },
         {
@@ -5533,6 +5569,11 @@
         5,
         5
       ],
+      "attack": {
+        "range": 7,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -6258,6 +6299,19 @@
         7,
         7
       ],
+      "attack": {
+        "name": "Cannon",
+        "range": 9,
+        "air": false,
+        "ground": true,
+        "alternate": {
+          "name": "Burst Cannon",
+          "range": 7,
+          "air": false,
+          "ground": true,
+          "gearUp": true
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -6668,6 +6722,19 @@
         9,
         9
       ],
+      "attack": {
+        "name": "Archer Tower",
+        "range": 10,
+        "air": true,
+        "ground": true,
+        "alternate": {
+          "name": "Fast Attack Archer Tower",
+          "range": 8,
+          "air": true,
+          "ground": true,
+          "gearUp": true
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -7078,6 +7145,21 @@
         4,
         4
       ],
+      "attack": {
+        "name": "Mortar",
+        "range": 11,
+        "minRange": 4,
+        "air": false,
+        "ground": true,
+        "alternate": {
+          "name": "Burst Mortar",
+          "range": 11,
+          "minRange": 4,
+          "air": false,
+          "ground": true,
+          "gearUp": true
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -7434,6 +7516,11 @@
         4,
         5
       ],
+      "attack": {
+        "range": 10,
+        "air": true,
+        "ground": false
+      },
       "levels": [
         {
           "level": 1,
@@ -7772,6 +7859,11 @@
         6,
         6
       ],
+      "attack": {
+        "range": 7,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -8110,6 +8202,11 @@
         5,
         5
       ],
+      "attack": {
+        "range": 7,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -8448,6 +8545,13 @@
         2,
         2
       ],
+      "attack": {
+        "range": 15,
+        "minRange": 1,
+        "air": true,
+        "ground": false,
+        "coneDegrees": 105
+      },
       "levels": [
         {
           "level": 1,
@@ -8599,6 +8703,11 @@
         2,
         2
       ],
+      "attack": {
+        "range": 6,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -8865,6 +8974,18 @@
         4,
         4
       ],
+      "attack": {
+        "name": "Ground Targeting X-Bow",
+        "range": 14,
+        "air": false,
+        "ground": true,
+        "alternate": {
+          "name": "Ground & Air Targeting X-Bow",
+          "range": 11.5,
+          "air": true,
+          "ground": true
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -9149,6 +9270,18 @@
         3,
         3
       ],
+      "attack": {
+        "name": "Single Target Inferno Tower",
+        "range": 9,
+        "air": true,
+        "ground": true,
+        "alternate": {
+          "name": "Multi Target Inferno Tower",
+          "range": 10,
+          "air": true,
+          "ground": true
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -9397,6 +9530,12 @@
         1,
         1
       ],
+      "attack": {
+        "range": 50,
+        "minRange": 7,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -9555,6 +9694,12 @@
         2,
         2
       ],
+      "attack": {
+        "range": 10,
+        "minRange": 3,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -9713,6 +9858,11 @@
         2,
         2
       ],
+      "attack": {
+        "range": 8,
+        "air": false,
+        "ground": false
+      },
       "levels": [
         {
           "level": 1,
@@ -9813,6 +9963,11 @@
         1,
         1
       ],
+      "attack": {
+        "range": 11,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -9935,6 +10090,11 @@
         3,
         3
       ],
+      "attack": {
+        "range": 10,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -10057,6 +10217,11 @@
         3,
         3
       ],
+      "attack": {
+        "range": 9,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -10179,6 +10344,18 @@
         1,
         1
       ],
+      "attack": {
+        "name": "Long Range Multi-Gear Tower",
+        "range": 12,
+        "air": true,
+        "ground": true,
+        "alternate": {
+          "name": "Fast Attack Multi-Gear Tower",
+          "range": 8,
+          "air": true,
+          "ground": true
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -10283,6 +10460,12 @@
         2,
         2
       ],
+      "attack": {
+        "range": 16,
+        "air": true,
+        "ground": true,
+        "coneDegrees": 150
+      },
       "levels": [
         {
           "level": 1,
@@ -10369,6 +10552,11 @@
         1,
         1
       ],
+      "attack": {
+        "range": 11,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -10437,6 +10625,11 @@
         2,
         2
       ],
+      "attack": {
+        "range": 8,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -13327,6 +13520,11 @@
         3,
         3
       ],
+      "attack": {
+        "range": 8.5,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -13539,6 +13737,18 @@
         3,
         3
       ],
+      "attack": {
+        "name": "Long Range Archer Tower",
+        "range": 10,
+        "air": true,
+        "ground": true,
+        "alternate": {
+          "name": "Fast Attack Archer Tower",
+          "range": 7,
+          "air": true,
+          "ground": true
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -13751,6 +13961,11 @@
         3,
         3
       ],
+      "attack": {
+        "range": 7,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -13963,6 +14178,11 @@
         5,
         5
       ],
+      "attack": {
+        "range": 9,
+        "air": true,
+        "ground": false
+      },
       "levels": [
         {
           "level": 1,
@@ -14175,6 +14395,11 @@
         2,
         2
       ],
+      "attack": {
+        "range": 2.3,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -14387,6 +14612,11 @@
         3,
         3
       ],
+      "attack": {
+        "range": 7,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -14791,6 +15021,11 @@
         1,
         1
       ],
+      "attack": {
+        "range": 7.5,
+        "air": true,
+        "ground": false
+      },
       "levels": [
         {
           "level": 1,
@@ -15003,6 +15238,12 @@
         1,
         1
       ],
+      "attack": {
+        "range": 11,
+        "minRange": 4,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -15215,6 +15456,11 @@
         1,
         1
       ],
+      "attack": {
+        "range": 7,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -15427,6 +15673,11 @@
         1,
         1
       ],
+      "attack": {
+        "range": 9.5,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -15639,6 +15890,11 @@
         1,
         1
       ],
+      "attack": {
+        "range": 7.5,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -15851,6 +16107,12 @@
         1,
         1
       ],
+      "attack": {
+        "range": 13,
+        "minRange": 6,
+        "air": false,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,
@@ -16063,6 +16325,18 @@
         1,
         1
       ],
+      "attack": {
+        "name": "Ground Targeting X-Bow",
+        "range": 12,
+        "air": false,
+        "ground": true,
+        "alternate": {
+          "name": "Air Targeting X-Bow",
+          "range": 12,
+          "air": true,
+          "ground": false
+        }
+      },
       "levels": [
         {
           "level": 1,
@@ -16580,6 +16854,11 @@
         0,
         2
       ],
+      "attack": {
+        "range": 10,
+        "air": true,
+        "ground": true
+      },
       "levels": [
         {
           "level": 1,

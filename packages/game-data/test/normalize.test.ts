@@ -228,6 +228,69 @@ describe("buildBundle", () => {
     expect(item("giant-gauntlet").levels.some((l) => l.strikeDamage)).toBe(false);
   });
 
+  it("reads how defenses attack, and the Town Hall's weapon by level", () => {
+    const extra = parseSupercellCsv(
+      [
+        "Name,TID,BuildingClass,BuildingLevel,BuildResource,BuildCost,TownHallLevel,Width,DPS,AttackRange,MinAttackRange,AirTargets,GroundTargets,TargetingConeAngle,AltAttackMode,AltAttackRange,AltAirTargets,NormalModeTID,AlternateModeTID,GearUpBuilding,Weapon",
+        "String,String,String,int,String,int,int,int,int,int,int,boolean,boolean,int,boolean,int,boolean,String,String,String,String",
+        "Bow,TID_BOW,Defense,1,Gold,100,1,3,50,1400,,FALSE,TRUE,,TRUE,1150,TRUE,TID_BOW_GROUND,TID_BOW_BOTH,,",
+        "Sweeper,TID_SWEEPER,Defense,1,Gold,100,1,2,,1500,100,TRUE,,105,,,,,,,",
+        "Lobber,TID_LOBBER,Defense,1,Gold,100,1,3,10,1100,400,FALSE,TRUE,,TRUE,1100,,,,Gear Lobber,",
+        "Hall,TID_HALL,Town Hall,1,Gold,0,1,4,,,,,,,,,,,,,",
+        ",,,2,,1000,1,,,,,,,,,,,,,,Zapper",
+      ].join("\n"),
+    );
+    const buildings = {
+      ...tables.buildings,
+      entries: [
+        ...tables.buildings.entries,
+        ...extra.entries.map((entry, i) => ({
+          ...entry,
+          index: tables.buildings.entries.length + i,
+        })),
+      ],
+    };
+    const result = buildBundle({
+      tables: { ...tables, buildings },
+      texts: new Map([
+        ...texts,
+        ["TID_BOW_GROUND", "Ground Bow"],
+        ["TID_BOW_BOTH", "Ground & Air Bow"],
+        ["TID_ZAPPER", "Zapper"],
+      ]),
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    });
+    const built = (key: string) => result.bundle.items.find((i) => i.key === key);
+    expect(built("bow")?.attack).toEqual({
+      name: "Ground Bow",
+      range: 14,
+      air: false,
+      ground: true,
+      alternate: { name: "Ground & Air Bow", range: 11.5, air: true, ground: true },
+    });
+    expect(built("sweeper")?.attack).toEqual({
+      range: 15,
+      minRange: 1,
+      air: true,
+      ground: false,
+      coneDegrees: 105,
+    });
+    expect(built("lobber")?.attack?.alternate).toEqual({
+      range: 11,
+      minRange: 4,
+      air: false,
+      ground: true,
+      gearUp: true,
+    });
+    expect(built("hall")?.attack).toBeUndefined();
+    expect(built("hall")?.levels.map((level) => level.attack)).toEqual([
+      undefined,
+      { name: "Zapper", range: 10, air: true, ground: true },
+    ]);
+    expect(item("cannon").attack).toBeUndefined();
+  });
+
   it("defaults pets to dark elixir and reads equipment ore lists", () => {
     expect(item("lassi").levels[1]?.cost).toEqual([{ resource: "darkElixir", amount: 20_000 }]);
     expect(item("giant-gauntlet").levels[1]?.cost).toEqual([

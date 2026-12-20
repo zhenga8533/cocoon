@@ -1,5 +1,7 @@
 import {
   ArtRef,
+  type Attack,
+  type AttackMode,
   type Boosts,
   type Cost,
   GameDataBundle,
@@ -93,6 +95,10 @@ const int = (row: CsvRow | undefined, column: string): number | undefined => {
 const text = (value: Cell | undefined): string | undefined =>
   value === undefined ? undefined : String(value);
 
+/** The game states ranges in hundredths of a tile. */
+const tiles = (value: number | undefined) =>
+  value !== undefined && value > 0 ? value / 100 : undefined;
+
 const durationOf = (row: CsvRow | undefined): number => {
   for (const prefix of ["BuildTime", "UpgradeTime"]) {
     const parts = ["D", "H", "M", "S"].map((unit) => int(row, `${prefix}${unit}`));
@@ -174,13 +180,69 @@ export function buildBundle(input: BundleInput): BundleResult {
     return ref.success ? ref.data : null;
   };
 
+  /** A mode's name, when its text id has English text. */
+  const modeName = (tid: Cell | undefined) => {
+    const name = tid === undefined ? undefined : texts.get(String(tid));
+    return name ? { name } : {};
+  };
+
+  /** How a defense attacks, from its first row (ranges don't change with level). */
+  const attackOf = (entry: CsvEntry): Attack | undefined => {
+    const value = (column: string) => entryValue(entry, column);
+    const range = tiles(int(entry.rows[0], "AttackRange"));
+    if (range === undefined) return undefined;
+    const minRange = tiles(int(entry.rows[0], "MinAttackRange"));
+    const air = value("AirTargets") === true;
+    const ground = value("GroundTargets") === true;
+    const cone = int(entry.rows[0], "TargetingConeAngle");
+    const altRange =
+      value("AltAttackMode") === true ? tiles(int(entry.rows[0], "AltAttackRange")) : undefined;
+    const altAir = value("AltAirTargets");
+    const altGround = value("AltGroundTargets");
+    return {
+      ...modeName(value("NormalModeTID")),
+      range,
+      ...(minRange !== undefined && minRange < range ? { minRange } : {}),
+      air,
+      ground,
+      ...(cone !== undefined && cone > 0 && cone < 360 ? { coneDegrees: cone } : {}),
+      ...(altRange !== undefined
+        ? {
+            alternate: {
+              ...modeName(value("AlternateModeTID")),
+              range: altRange,
+              ...(minRange !== undefined && minRange < altRange ? { minRange } : {}),
+              air: typeof altAir === "boolean" ? altAir : air,
+              ground: typeof altGround === "boolean" ? altGround : ground,
+              ...(value("GearUpBuilding") !== undefined ? { gearUp: true } : {}),
+            },
+          }
+        : {}),
+    };
+  };
+
+  // Town Hall weapons, by the name a Town Hall level gives in its `Weapon` column. Weapons that
+  // only heal (they target damaged buildings) don't attack, so they aren't one.
+  const weapons = new Map<string, AttackMode>();
+  for (const entry of tables.weapons.entries) {
+    const row = entry.rows[0];
+    const range = tiles(int(row, "AttackRange"));
+    if (!range || row?.OnlyHealDamagedTargets === true) continue;
+    weapons.set(entry.name, {
+      ...modeName(row?.TID),
+      range,
+      air: row?.AirTargets === true,
+      ground: row?.GroundTargets === true,
+    });
+  }
+
   const push = (
     entry: CsvEntry,
     base: number,
     kind: Kind,
     village: Village,
     allLevels: UpgradeLevel[],
-    extra: Partial<Pick<Upgradable, "size" | "countByHall" | "housingSpace">> = {},
+    extra: Partial<Pick<Upgradable, "size" | "countByHall" | "housingSpace" | "attack">> = {},
   ) => {
     const { tid, name } = nameOf(entry);
     const icon = iconOf(entry);
@@ -249,6 +311,15 @@ export function buildBundle(input: BundleInput): BundleResult {
       const capacity = Object.fromEntries(
         Object.entries(room).filter(([, amount]) => amount !== undefined && amount > 0),
       );
+      const weaponName = text(row.Weapon);
+      const weapon = weaponName === undefined ? undefined : weapons.get(weaponName);
+      if (
+        weaponName !== undefined &&
+        !weapon &&
+        !tables.weapons.entries.some((w) => w.name === weaponName)
+      ) {
+        warnings.push(`${context}: level ${level} has unknown weapon "${weaponName}"`);
+      }
       return {
         level,
         cost: cost(int(row, "BuildCost"), resourceName, context),
@@ -264,14 +335,17 @@ export function buildBundle(input: BundleInput): BundleResult {
         ...(look?.success ? { art: look.data } : {}),
         ...(Object.keys(storage).length ? { storage } : {}),
         ...(Object.keys(capacity).length ? { capacity } : {}),
+        ...(weapon ? { attack: weapon } : {}),
       };
     });
     if (badArt) warnings.push(`${context}: unreadable art reference, skipped`);
     const size = int(entry.rows[0], "Width");
     const counts = countsByName.get(entry.name);
+    const attack = table === "buildings" ? attackOf(entry) : undefined;
     push(entry, ID_BASE[table], table === "buildings" ? "building" : "trap", village, levels, {
       ...(size ? { size } : {}),
       ...(counts ? { countByHall: counts } : {}),
+      ...(attack ? { attack } : {}),
     });
   };
 
