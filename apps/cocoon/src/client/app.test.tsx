@@ -4,6 +4,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useRecentClans } from "./clans/recentClans";
 import { useRecentPlayers } from "./players/recentPlayers";
 import { createAppRouter } from "./router";
 import { useVillages } from "./villages";
@@ -22,7 +23,8 @@ async function renderApp(path = "/") {
 beforeEach(() => {
   localStorage.clear();
   useVillages.setState({ villages: {}, currentId: null });
-  useRecentPlayers.setState({ players: [] });
+  useRecentPlayers.setState({ items: [] });
+  useRecentClans.setState({ items: [] });
 });
 
 // Tests run at a phone's width unless they widen the window.
@@ -149,6 +151,7 @@ describe("the app", () => {
       heroEquipment: [],
       labels: [],
       achievements: [],
+      clan: { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23 },
     };
     const fetchSpy = vi
       .spyOn(window, "fetch")
@@ -158,6 +161,9 @@ describe("the app", () => {
       await screen.getByRole("button", { name: "#899QVV9" }).click();
       await expect.element(screen.getByRole("heading", { name: /Volcaronitee/ })).toBeVisible();
       expect(router.state.location.pathname).toBe("/players/899QVV9");
+      await expect
+        .element(screen.getByRole("link", { name: /Rocks/ }))
+        .toHaveAttribute("href", "/clans/YCRRYR8V");
       const heroes = screen.getByRole("region", { name: "Heroes" });
       await expect.element(heroes.getByText("Barbarian King")).toBeVisible();
       const barracks = screen.getByRole("region", { name: "Barracks" });
@@ -172,7 +178,7 @@ describe("the app", () => {
       await expect.element(screen.getByText("Recent lookups")).toBeVisible();
       await expect.element(screen.getByRole("link", { name: /Volcaronitee/ })).toBeVisible();
       await screen.getByRole("button", { name: "Clear" }).click();
-      expect(useRecentPlayers.getState().players).toEqual([]);
+      expect(useRecentPlayers.getState().items).toEqual([]);
     } finally {
       fetchSpy.mockRestore();
     }
@@ -189,5 +195,98 @@ describe("the app", () => {
       .element(screen.getByRole("heading", { name: "Nothing built here yet" }))
       .toBeVisible();
     await expect.element(screen.getByRole("link", { name: "Look up a player" })).toBeVisible();
+  });
+
+  describe("clan lookup", () => {
+    const member = (tag: string, name: string, townHallLevel: number, clanRank: number) => ({
+      tag,
+      name,
+      role: clanRank === 1 ? "leader" : "member",
+      townHallLevel,
+      expLevel: 100,
+      trophies: 3000 - clanRank * 100,
+      clanRank,
+      donations: clanRank * 10,
+      donationsReceived: 5,
+    });
+    const clan = {
+      tag: "#YCRRYR8V",
+      name: "Rocks",
+      clanLevel: 23,
+      members: 3,
+      warWins: 120,
+      warTies: 3,
+      warLosses: 40,
+      labels: [],
+      memberList: [
+        member("#2PP", "Alpha", 16, 1),
+        member("#2PQ", "Bravo", 14, 2),
+        member("#2PR", "Charlie", 14, 3),
+      ],
+    };
+
+    function mockApi() {
+      return vi.spyOn(window, "fetch").mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.startsWith("/api/clans?")) {
+          return Response.json([
+            { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23, members: 3, labels: [] },
+          ]);
+        }
+        return Response.json(clan);
+      });
+    }
+
+    it("opens the example clan, filters members by Town Hall, and remembers it", async () => {
+      await page.viewport(1280, 900);
+      const fetchSpy = mockApi();
+      try {
+        const { screen, router } = await renderApp("/clans");
+        await screen.getByRole("button", { name: "#YCRRYR8V" }).click();
+        await expect.element(screen.getByRole("heading", { name: /Rocks/ })).toBeVisible();
+        expect(router.state.location.pathname).toBe("/clans/YCRRYR8V");
+        await expect.element(screen.getByText("3 drawn · 40 lost")).toBeVisible();
+
+        const charlie = screen.getByRole("link", { name: /Charlie/ });
+        await expect.element(charlie).toHaveAttribute("href", "/players/2PR");
+        await screen.getByRole("button", { name: /Town Hall 16/ }).click();
+        await expect.element(screen.getByText("Town Hall 16 members")).toBeVisible();
+        await expect.element(charlie).not.toBeInTheDocument();
+        await screen.getByRole("button", { name: "Show all" }).click();
+        await expect.element(charlie).toBeVisible();
+
+        // Sorting by donations puts the biggest donor first.
+        await screen.getByRole("button", { name: "Donated" }).click();
+        const firstRow = screen.getByRole("row").nth(1);
+        await expect.poll(() => firstRow.element().textContent).toContain("Charlie");
+
+        await router.navigate({ to: "/clans" });
+        await expect.element(screen.getByRole("link", { name: /Rocks/ })).toBeVisible();
+        expect(useRecentClans.getState().items[0]?.tag).toBe("#YCRRYR8V");
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("searches clans by name", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { screen, router } = await renderApp("/clans");
+        await screen.getByRole("textbox", { name: "Clan tag or name" }).fill("rocks");
+        await screen.getByRole("button", { name: "Look up" }).click();
+        await expect.element(screen.getByRole("link", { name: /Rocks/ })).toBeVisible();
+        expect(router.state.location.search).toEqual({ name: "rocks" });
+        expect(String(fetchSpy.mock.calls[0]?.[0])).toBe("/api/clans?name=rocks");
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("asks for a tag or a longer name", async () => {
+      const { screen } = await renderApp("/clans");
+      await screen.getByRole("textbox", { name: "Clan tag or name" }).fill("ab");
+      await screen.getByRole("button", { name: "Look up" }).click();
+      await expect.element(screen.getByText(/at least three letters/)).toBeVisible();
+    });
   });
 });

@@ -42,7 +42,30 @@ const playerRoute = createRoute({
   component: lazyRouteComponent(() => import("./pages/PlayerPage"), "PlayerPage"),
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, villageRoute, playersRoute, playerRoute]);
+/** Clan lookup; `?name=` searches clan names. */
+const clansRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/clans",
+  validateSearch: (search: { name?: unknown }): { name?: string } =>
+    typeof search.name === "string" && search.name.trim() ? { name: search.name.trim() } : {},
+  component: lazyRouteComponent(() => import("./pages/ClanPage"), "ClanPage"),
+});
+
+/** A clan's public profile. The tag is in the URL without the `#`. */
+const clanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/clans/$tag",
+  component: lazyRouteComponent(() => import("./pages/ClanPage"), "ClanPage"),
+});
+
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  villageRoute,
+  playersRoute,
+  playerRoute,
+  clansRoute,
+  clanRoute,
+]);
 
 /** The app's router. Tests pass `initialPath` to start there without touching the real URL. */
 export function createAppRouter(options: { initialPath?: string } = {}) {

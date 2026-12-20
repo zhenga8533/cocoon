@@ -18,13 +18,14 @@
 Browser (React SPA)
   ├─ static assets ──────────────► Worker static assets (SPA fallback)
   └─ /api/players/:tag ──────────► Worker (Hono)
+     /api/clans/:tag, ?name=           │
                                      ├─ Cache API hit → response
                                      └─ miss → RoyaleAPI proxy (fixed IP) → api.clashofclans.com
 ```
 
 The official API locks keys to whitelisted IP addresses and doesn't allow browser (CORS) calls, so
 the Worker holds the token and calls through a proxy with a fixed IP. Responses are cached at the
-edge by normalised tag to stay well inside the API's rate limits.
+edge by normalised tag (or lowercased search name) to stay well inside the API's rate limits.
 
 ## Packages
 

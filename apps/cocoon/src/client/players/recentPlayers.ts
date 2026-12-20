@@ -1,19 +1,9 @@
-import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { createRecentStore } from "../recent";
 
 export interface RecentPlayer {
   tag: string;
   name: string;
   townHallLevel: number;
-}
-
-/** How many lookups to remember. */
-const LIMIT = 6;
-
-interface RecentPlayersState {
-  players: RecentPlayer[];
-  remember(player: RecentPlayer): void;
-  clear(): void;
 }
 
 function isRecentPlayer(value: unknown): value is RecentPlayer {
@@ -24,28 +14,4 @@ function isRecentPlayer(value: unknown): value is RecentPlayer {
 }
 
 /** The players looked up most recently in this browser, newest first. */
-export const useRecentPlayers = create<RecentPlayersState>()(
-  persist(
-    (set) => ({
-      players: [],
-      remember: (player) =>
-        set((state) => ({
-          players: [player, ...state.players.filter((p) => p.tag !== player.tag)].slice(0, LIMIT),
-        })),
-      clear: () => set({ players: [] }),
-    }),
-    {
-      name: "cocoon:recent-players",
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ players: state.players }),
-      merge: (persisted, current) => {
-        const players = (persisted as { players?: unknown } | undefined)?.players;
-        return {
-          ...current,
-          players: Array.isArray(players) ? players.filter(isRecentPlayer).slice(0, LIMIT) : [],
-        };
-      },
-    },
-  ),
-);
+export const useRecentPlayers = createRecentStore("cocoon:recent-players", isRecentPlayer);
