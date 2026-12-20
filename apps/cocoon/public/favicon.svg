@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Cocoon</title>
 <defs>
-<linearGradient id="e" x1="0.25" y1="0" x2="0.75" y2="1"><stop offset="0" stop-color="#ffb8f2"/><stop offset="0.5" stop-color="#d84cc4"/><stop offset="1" stop-color="#6a1880"/></linearGradient>
-<clipPath id="c"><path d="M32 12C38 20 53 29 53 43A21 19 0 0 1 11 43C11 29 26 20 32 12Z"/></clipPath>
+<linearGradient id="e" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffc2f4"/><stop offset="0.45" stop-color="#e05ccd"/><stop offset="1" stop-color="#6a1880"/></linearGradient>
+<clipPath id="c"><path d="M31 9C38 18 54 28 54 43A23 19 0 0 1 8 43C8 28 24 18 31 9Z"/></clipPath>
 </defs>
-<path d="M7 7.5Q30 3 57 6.5" fill="none" stroke="#2a1030" stroke-width="6" stroke-linecap="round"/>
-<path d="M7 7.5Q30 3 57 6.5" fill="none" stroke="#a8692c" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M44 6.5C47 1 55 0.5 60 2.5C57 8 50 10 44 6.5Z" fill="#9fd04a" stroke="#2a1030" stroke-width="2.2" stroke-linejoin="round"/>
-<path d="M32 6V13" stroke="#2a1030" stroke-width="4.6" stroke-linecap="round"/>
-<path d="M32 6V13" stroke="#fff1dc" stroke-width="2" stroke-linecap="round"/>
-<path d="M32 12C38 20 53 29 53 43A21 19 0 0 1 11 43C11 29 26 20 32 12Z" fill="url(#e)"/>
+<path d="M31 10C30 4 36 0 41 2.5C45 4.5 44 9 40.5 9" fill="none" stroke="#2a1030" stroke-width="5.2" stroke-linecap="round"/>
+<path d="M31 10C30 4 36 0 41 2.5C45 4.5 44 9 40.5 9" fill="none" stroke="#fff1dc" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M31 9C38 18 54 28 54 43A23 19 0 0 1 8 43C8 28 24 18 31 9Z" fill="url(#e)"/>
 <g clip-path="url(#c)" fill="none" stroke-linecap="round" stroke="#fff1dc">
-<path d="M6 30Q30 40 58 24M4 42Q32 54 60 33M8 55Q34 66 60 45" stroke-width="3" stroke-opacity="0.9"/>
-<path d="M6 22Q30 30 58 44M4 34Q30 44 60 58" stroke-width="1.6" stroke-opacity="0.6"/>
-<ellipse cx="21" cy="35" rx="3.4" ry="7.5" fill="#fff" fill-opacity="0.6" stroke="none" transform="rotate(24 21 35)"/>
+<path d="M2 27Q28 37 60 22M2 41Q30 53 62 34M4 56Q32 67 62 48" stroke-width="3.2" stroke-opacity="0.9"/>
+<path d="M2 20Q32 28 62 46M2 34Q30 44 62 62" stroke-width="2" stroke-opacity="0.6"/>
+<path d="M4 29.5Q28 39.5 60 24.5M2 43.5Q30 55.5 62 36.5" stroke="#5a1070" stroke-width="1" stroke-opacity="0.35"/>
+<ellipse cx="19.5" cy="36" rx="3.4" ry="8" fill="#fff" fill-opacity="0.65" stroke="none" transform="rotate(26 19.5 36)"/>
+<circle cx="25" cy="24.5" r="1.7" fill="#fff" fill-opacity="0.85" stroke="none"/>
 </g>
-<path d="M32 12C38 20 53 29 53 43A21 19 0 0 1 11 43C11 29 26 20 32 12Z" fill="none" stroke="#2a1030" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M31 9C38 18 54 28 54 43A23 19 0 0 1 8 43C8 28 24 18 31 9Z" fill="none" stroke="#2a1030" stroke-width="3.4" stroke-linejoin="round"/>
+<path d="M54.5 12.5l1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2Z" fill="#ffd54a" stroke="#2a1030" stroke-width="1.2" stroke-linejoin="round"/>
 </svg>

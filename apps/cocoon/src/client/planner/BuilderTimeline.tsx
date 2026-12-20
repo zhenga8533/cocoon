@@ -32,6 +32,7 @@ const ZOOMS = [
   { label: "1 month", days: 30 },
   { label: "3 months", days: 91 },
   { label: "1 year", days: 365 },
+  { label: "5 years", days: 1_826 },
 ] as const;
 /** Plans longer than this open zoomed in to a year. */
 const FIT_ALL_DAYS = 400;

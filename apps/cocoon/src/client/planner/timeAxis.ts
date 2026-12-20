@@ -120,3 +120,10 @@ export function dateAt(now: Date, seconds: number): string {
   if (at < tomorrow) return "today";
   return at.getFullYear() === now.getFullYear() ? sameYearDate.format(at) : fullDate.format(at);
 }
+
+const monthAndYear = new Intl.DateTimeFormat("en", { month: "short", year: "numeric" });
+
+/** "Mar 2027": the month `seconds` from now falls in, for long spans where a day is too exact. */
+export function monthAt(now: Date, seconds: number): string {
+  return monthAndYear.format(new Date(now.getTime() + seconds * 1000));
+}
