@@ -317,7 +317,7 @@ export function LayoutEditor({
             // biome-ignore lint/a11y/noNoninteractiveTabindex: the map takes focus so the arrow keys and Delete act on the selected piece.
             tabIndex={0}
             viewBox={`0 0 ${LAYOUT_SIZE} ${LAYOUT_SIZE}`}
-            style={{ width: `${ZOOMS[zoom] * 100}%` }}
+            style={{ width: `${(ZOOMS[zoom] ?? 1) * 100}%` }}
             className={cn(
               "block aspect-square select-none",
               toolPiece ? "cursor-crosshair touch-none" : "touch-pan-x touch-pan-y",
