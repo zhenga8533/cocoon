@@ -1,0 +1,215 @@
+import type { GameDataBundle, Upgradable, UpgradeLevel } from "@cocoon/game-data";
+import { describe, expect, it } from "vitest";
+import {
+  advanceVillage,
+  availableUpgrades,
+  exportTime,
+  finishUpgrade,
+  startUpgrade,
+  TrackerError,
+  upgradesUnderway,
+} from "../src/tracker";
+import type { VillageExport } from "../src/villageExport";
+
+const lvl = (level: number, durationSeconds = 0): UpgradeLevel => ({
+  level,
+  hallLevel: 1,
+  durationSeconds,
+  cost: [],
+});
+const item = (u: Omit<Upgradable, "village">): Upgradable => ({ village: "home", ...u });
+
+const bundle: GameDataBundle = {
+  fingerprint: "test",
+  extractedAt: "2026-12-17T00:00:00Z",
+  items: [
+    item({
+      id: 1,
+      key: "town-hall",
+      name: "Town Hall",
+      kind: "building",
+      levels: [lvl(1), lvl(2, 600)],
+    }),
+    item({
+      id: 2,
+      key: "cannon",
+      name: "Cannon",
+      kind: "building",
+      levels: [lvl(1, 60), lvl(2, 1_000), lvl(3, 2_000)],
+    }),
+    item({ id: 3, key: "wall", name: "Wall", kind: "building", levels: [lvl(1), lvl(2), lvl(3)] }),
+    item({ id: 10, key: "archer", name: "Archer", kind: "troop", levels: [lvl(1), lvl(2, 3_600)] }),
+    item({ id: 30, key: "lassi", name: "L.A.S.S.I", kind: "pet", levels: [lvl(1), lvl(2, 500)] }),
+  ],
+};
+
+const village = (changes: Partial<VillageExport> = {}): VillageExport => ({
+  timestamp: 1_000,
+  buildings: [
+    { data: 1, lvl: 1, cnt: 1 },
+    { data: 2, lvl: 1, cnt: 3 },
+    { data: 3, lvl: 1, cnt: 50 },
+  ],
+  traps: [],
+  units: [{ data: 10, lvl: 1 }],
+  siege_machines: [],
+  spells: [],
+  heroes: [],
+  pets: [{ data: 30, lvl: 1, timer: 300 }],
+  equipment: [],
+  ...changes,
+});
+
+describe("exportTime", () => {
+  it("reads seconds, and milliseconds as seconds", () => {
+    expect(exportTime(village({ timestamp: 1_700_000_000 }))).toBe(1_700_000_000);
+    expect(exportTime(village({ timestamp: 1_700_000_000_123 }))).toBe(1_700_000_000);
+    expect(exportTime(village({ timestamp: undefined }))).toBeUndefined();
+  });
+});
+
+describe("advanceVillage", () => {
+  it("runs timers down and finishes the ones that run out", () => {
+    const start = village({
+      buildings: [
+        { data: 1, lvl: 1, cnt: 1 },
+        { data: 2, lvl: 1, cnt: 2 },
+        { data: 2, lvl: 1, cnt: 1, timer: 100 },
+      ],
+    });
+    const { village: now, finished } = advanceVillage(bundle, start, 1_000, 1_200);
+
+    expect(now.timestamp).toBe(1_200);
+    // The pet has 100s to go; the cannon finished at 1,100 and joined nothing (it's level 2).
+    expect(now.pets).toEqual([{ data: 30, lvl: 1, timer: 100 }]);
+    expect(now.buildings).toContainEqual({ data: 2, lvl: 2, cnt: 1 });
+    expect(finished).toEqual([
+      { key: "cannon", name: "Cannon", level: 2, count: 1, finishedAt: 1_100 },
+    ]);
+  });
+
+  it("changes nothing when no time has passed", () => {
+    const start = village();
+    const { village: now, finished } = advanceVillage(bundle, start, 1_000, 1_000);
+    expect(now.pets).toEqual(start.pets);
+    expect(finished).toEqual([]);
+  });
+});
+
+describe("startUpgrade", () => {
+  it("puts one copy on a timer and leaves the rest", () => {
+    const next = startUpgrade(bundle, village(), { key: "cannon", fromLevel: 1 });
+    expect(next.buildings).toEqual([
+      { data: 1, lvl: 1, cnt: 1 },
+      { data: 2, lvl: 1, cnt: 2 },
+      { data: 2, lvl: 1, cnt: 1, timer: 1_000 },
+      { data: 3, lvl: 1, cnt: 50 },
+    ]);
+    expect(upgradesUnderway(bundle, next).map((u) => [u.item.key, u.pool])).toEqual([
+      ["lassi", "petHouse"],
+      ["cannon", "builder"],
+    ]);
+  });
+
+  it("takes Gold Pass boosts off the time", () => {
+    const next = startUpgrade(bundle, village(), {
+      key: "archer",
+      fromLevel: 1,
+      timeReduction: { lab: 0.2 },
+    });
+    expect(next.units).toEqual([{ data: 10, lvl: 1, cnt: 1, timer: 2_880 }]);
+  });
+
+  it("does upgrades with no time at once, several at a time, merging copies", () => {
+    let next = startUpgrade(bundle, village(), { key: "wall", fromLevel: 1, count: 20 });
+    next = startUpgrade(bundle, next, { key: "wall", fromLevel: 1, count: 5 });
+    expect(next.buildings.filter((b) => b.data === 3)).toEqual([
+      { data: 3, lvl: 1, cnt: 25 },
+      { data: 3, lvl: 2, cnt: 25 },
+    ]);
+  });
+
+  it("builds a new copy from level 0", () => {
+    const next = startUpgrade(bundle, village(), { key: "cannon", fromLevel: 0 });
+    expect(next.buildings).toContainEqual({ data: 2, lvl: 0, cnt: 1, timer: 60 });
+  });
+
+  it("refuses what isn't there", () => {
+    expect(() => startUpgrade(bundle, village(), { key: "cannon", fromLevel: 2 })).toThrow(
+      TrackerError,
+    );
+    expect(() => startUpgrade(bundle, village(), { key: "archer", fromLevel: 2 })).toThrow(
+      /no level 3/,
+    );
+    expect(() =>
+      startUpgrade(bundle, village(), { key: "cannon", fromLevel: 1, count: 2 }),
+    ).toThrow(/at once/);
+  });
+});
+
+describe("finishUpgrade", () => {
+  it("finishes an upgrade underway and merges it with its peers", () => {
+    const started = startUpgrade(bundle, village(), { key: "cannon", fromLevel: 1 });
+    const upgraded = startUpgrade(bundle, started, { key: "cannon", fromLevel: 1 });
+    const done = finishUpgrade(
+      bundle,
+      finishUpgrade(bundle, upgraded, { key: "cannon", fromLevel: 1 }),
+      {
+        key: "cannon",
+        fromLevel: 1,
+      },
+    );
+    expect(done.buildings.filter((b) => b.data === 2)).toEqual([
+      { data: 2, lvl: 1, cnt: 1 },
+      { data: 2, lvl: 2, cnt: 2 },
+    ]);
+  });
+
+  it("refuses when nothing is underway", () => {
+    expect(() => finishUpgrade(bundle, village(), { key: "cannon", fromLevel: 1 })).toThrow(
+      /underway/,
+    );
+  });
+});
+
+describe("availableUpgrades", () => {
+  it("lists idle copies the Town Hall allows, not upgrades underway or past the Town Hall", () => {
+    const start = village({
+      buildings: [
+        { data: 1, lvl: 2, cnt: 1 },
+        { data: 2, lvl: 1, cnt: 2 },
+        { data: 2, lvl: 1, cnt: 1, timer: 50 },
+        { data: 3, lvl: 1, cnt: 50 },
+      ],
+    });
+    const rows = availableUpgrades(bundle, start).map((u) => [u.item.key, u.fromLevel, u.count]);
+    expect(rows).toEqual([
+      ["cannon", 1, 2],
+      ["wall", 1, 50],
+      ["archer", 1, 1],
+    ]);
+  });
+
+  it("waits for the building level an upgrade needs", () => {
+    const needsLab: GameDataBundle = {
+      ...bundle,
+      items: bundle.items.map((i) =>
+        i.key === "archer"
+          ? { ...i, levels: [lvl(1), { ...lvl(2, 3_600), requires: { id: 2, level: 2 } }] }
+          : i,
+      ),
+    };
+    const keys = (v: VillageExport) => availableUpgrades(needsLab, v).map((u) => u.item.key);
+    expect(keys(village())).not.toContain("archer");
+    expect(
+      keys(
+        village({
+          buildings: [
+            { data: 1, lvl: 1 },
+            { data: 2, lvl: 2 },
+          ],
+        }),
+      ),
+    ).toContain("archer");
+  });
+});

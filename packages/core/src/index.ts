@@ -11,6 +11,7 @@ export {
   BUILDER_CATEGORIES,
   CATEGORIES,
   type Category,
+  categoryOf,
   type ItemCopies,
   type ItemPlan,
   maxLevelAt,
@@ -19,6 +20,7 @@ export {
   type PlannedTask,
   type PlanOptions,
   planVillage,
+  poolOf,
   type ResourceTotals,
   type RushCheck,
   type Strategy,
@@ -51,6 +53,18 @@ export {
   type WorkerSchedule,
 } from "./scheduler";
 export { encodeTag, isValidTag, normalizeTag, TAG_ALPHABET } from "./tag";
+export {
+  type AvailableUpgrade,
+  advanceVillage,
+  availableUpgrades,
+  exportTime,
+  type FinishedUpgrade,
+  finishUpgrade,
+  type StartOptions,
+  startUpgrade,
+  TrackerError,
+  upgradesUnderway,
+} from "./tracker";
 export {
   type ParseResult,
   parseVillageExport,

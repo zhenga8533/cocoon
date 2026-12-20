@@ -22,7 +22,7 @@ async function renderApp(path = "/") {
 
 beforeEach(() => {
   localStorage.clear();
-  useVillages.setState({ villages: {}, currentId: null });
+  useVillages.setState({ villages: {}, currentId: null, history: {} });
   useRecentPlayers.setState({ items: [] });
   useRecentClans.setState({ items: [] });
 });
@@ -80,6 +80,52 @@ describe("the app", () => {
     expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.magicItems).toEqual({
       bookOfEverything: 2,
     });
+  });
+
+  it("tracks upgrades started and finished, with undo", async () => {
+    const { screen } = await trySample();
+    await screen.getByRole("tab", { name: /Tracker/ }).click();
+    const underway = screen.getByRole("region", { name: "Underway" });
+    await expect.element(underway.getByText("Builders 3 of 6 free")).toBeVisible();
+
+    // Start the first suggestion: it moves to Underway and takes a builder.
+    const start = screen.getByRole("region", { name: "Start next" }).getByRole("button").first();
+    const label = (await start.element().getAttribute("aria-label")) ?? "";
+    const name = label.replace(/^Start /, "").replace(/ \d+ → \d+$/, "");
+    await start.click();
+    await expect
+      .element(screen.getByText(`Started ${name} to level`, { exact: false }))
+      .toBeVisible();
+    await expect.element(underway.getByText("Builders 2 of 6 free")).toBeVisible();
+    await expect.element(underway.getByText(name, { exact: false })).toBeVisible();
+
+    // Undo puts it back.
+    await screen.getByRole("button", { name: "Undo" }).click();
+    await expect.element(underway.getByText("Builders 3 of 6 free")).toBeVisible();
+
+    // Finishing one early levels it up and frees its builder.
+    await underway.getByRole("button", { name: "Done" }).first().click();
+    await expect.element(screen.getByText(/^Finished .* level \d+\.$/)).toBeVisible();
+    await expect.element(underway.getByText("Builders 4 of 6 free")).toBeVisible();
+  });
+
+  it("runs a saved village's timers forward to now", async () => {
+    const { screen } = await trySample();
+    // Pretend the village was saved three days ago: its three upgrades have finished since.
+    const saved = useVillages.getState().villages["#SAMPLE-TH14"];
+    if (!saved) throw new Error("no sample");
+    useVillages.setState({
+      villages: {
+        "#SAMPLE-TH14": {
+          ...saved,
+          village: { ...saved.village, timestamp: Math.floor(Date.now() / 1000) - 3 * 86_400 },
+        },
+      },
+    });
+    const notice = screen.getByRole("region", { name: "Finished since you saved" });
+    await expect.element(notice.getByText(/3 upgrades finished/)).toBeVisible();
+    await notice.getByRole("button", { name: "Got it" }).click();
+    await expect.element(notice).not.toBeInTheDocument();
   });
 
   it("lists saved villages on the home page and removes one after confirming", async () => {

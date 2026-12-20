@@ -18,6 +18,9 @@ Early scaffold. Working today:
   to any Town Hall: progress per category, resources still to spend (and days of income), a
   builder / Laboratory / Pet House timeline with Town Hall upgrades, Gold Pass boosts, potions
   and income, a rush check, and every upgrade left. Villages are saved in your browser only.
+- **Upgrade tracker:** a saved village's timers keep running after the export, so the plan always
+  starts from now. Mark upgrades started or finished early as you go, and the plan follows without
+  a new export.
 - **Lookups** through the official API (via the Worker proxy): a player's profile and army
   progress by tag, and a clan's profile, members and Town Hall mix by tag or name
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle of 208 items

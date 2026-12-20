@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { cn } from "./cn";
 
 /** The colour of a card's header tint and icon. */
@@ -45,8 +45,10 @@ export function Card({
   ...props
 }: CardProps) {
   const hasHeader = Boolean(title || actions);
+  const titleId = useId();
   return (
     <section
+      aria-labelledby={title ? titleId : undefined}
       className={cn(
         "flex flex-col rounded-2xl border border-line bg-surface/85 shadow-card backdrop-blur-sm",
         className,
@@ -67,7 +69,11 @@ export function Card({
               </span>
             )}
             <div className="flex min-w-0 flex-col gap-0.5">
-              {title && <h2 className="text-game text-xl leading-tight">{title}</h2>}
+              {title && (
+                <h2 id={titleId} className="text-game text-xl leading-tight">
+                  {title}
+                </h2>
+              )}
               {description && <p className="text-muted text-sm">{description}</p>}
             </div>
           </div>
