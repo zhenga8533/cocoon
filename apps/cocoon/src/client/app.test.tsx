@@ -449,10 +449,83 @@ describe("the app", () => {
       },
     ];
 
-    function mockApi(clanData: object = clan, leagueData: object = league) {
+    const recorded = {
+      trackedSince: "2026-11-01T12:00:00.000Z",
+      warLogPrivate: false,
+      wars: [
+        {
+          id: "20261219T120000.000Z",
+          state: "inWar",
+          endTime: "20261221T120000.000Z",
+          teamSize: 15,
+          opponent: { tag: "#2QQ", name: "Live Foes" },
+          clan: { stars: 20, destructionPercentage: 50 },
+          opponentScore: { stars: 18, destructionPercentage: 45 },
+        },
+        {
+          id: "20261210T120000.000Z",
+          state: "warEnded",
+          endTime: "20261212T120000.000Z",
+          teamSize: 15,
+          opponent: { tag: "#2QR", name: "Old Foes" },
+          clan: { stars: 40, destructionPercentage: 90 },
+          opponentScore: { stars: 35, destructionPercentage: 80 },
+        },
+      ],
+      members: [
+        {
+          tag: "#2PR",
+          name: "Charlie",
+          wars: 1,
+          available: 2,
+          attacks: 2,
+          stars: 6,
+          threeStars: 2,
+          destruction: 200,
+        },
+        {
+          tag: "#2PP",
+          name: "Alpha",
+          wars: 1,
+          available: 2,
+          attacks: 1,
+          stars: 2,
+          threeStars: 0,
+          destruction: 70,
+        },
+      ],
+      raids: [
+        {
+          startTime: "20261211T070000.000Z",
+          endTime: "20261214T070000.000Z",
+          state: "ended",
+          capitalTotalLoot: 45_000,
+          totalAttacks: 30,
+          raiders: 6,
+          offensiveReward: 600,
+          defensiveReward: 100,
+        },
+      ],
+    };
+
+    function mockApi(
+      clanData: object = clan,
+      leagueData: object = league,
+      { signedIn = false, tracked = false } = {},
+    ) {
+      let history: object = tracked
+        ? recorded
+        : { trackedSince: null, warLogPrivate: false, wars: [], members: [], raids: [] };
       return vi.spyOn(window, "fetch").mockImplementation(async (input) => {
         const url = String(input);
-        if (url === "/api/auth/me") return Response.json({ account: null });
+        if (url === "/api/auth/me") {
+          return Response.json({ account: signedIn ? { tag: "#2PR", name: "Charlie" } : null });
+        }
+        if (url.endsWith("/track")) {
+          history = recorded;
+          return Response.json(history);
+        }
+        if (url.endsWith("/history")) return Response.json(history);
         if (url.endsWith("/war")) return Response.json(war);
         if (url.endsWith("/cwl")) return Response.json(leagueData);
         if (url.endsWith("/raids")) return Response.json(raids);
@@ -637,6 +710,45 @@ describe("the app", () => {
         await expect.element(before.getByText("700")).toBeVisible();
         await expect
           .element(screen.getByRole("region", { name: "Defenses" }).getByText("Sappers"))
+          .toBeVisible();
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("explains how to start recording a clan's history", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=history");
+        await expect.element(screen.getByText(/isn't recording Rocks yet/)).toBeVisible();
+        await expect.element(screen.getByText(/Sign in with the button/)).toBeVisible();
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("starts recording for a signed-in member and shows what's recorded", async () => {
+      const fetchSpy = mockApi(clan, league, { signedIn: true });
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=history");
+        await screen.getByRole("button", { name: "Start recording" }).click();
+        await expect.element(screen.getByText(/Recording since/)).toBeVisible();
+        expect(
+          fetchSpy.mock.calls.some(
+            ([url, init]) => String(url).endsWith("/track") && init?.method === "POST",
+          ),
+        ).toBe(true);
+
+        const records = screen.getByRole("region", { name: "War records" });
+        const first = records.getByRole("row").nth(1);
+        await expect.poll(() => first.element().textContent).toContain("Charlie12/26");
+        await expect.element(records.getByText(", 1 missed")).toBeInTheDocument();
+
+        const wars = screen.getByRole("region", { name: "Recorded wars" });
+        await expect.element(wars.getByText("2 recorded: 1 won · 0 lost")).toBeVisible();
+        await expect.element(wars.getByText("Live")).toBeVisible();
+        await expect
+          .element(screen.getByRole("region", { name: "Recorded raid weekends" }).getByText("45K"))
           .toBeVisible();
       } finally {
         fetchSpy.mockRestore();

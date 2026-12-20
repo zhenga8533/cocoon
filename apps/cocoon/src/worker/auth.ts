@@ -37,7 +37,7 @@ export async function signIn(
   body: unknown,
   deps: {
     client: CocClient;
-    directory: Pick<ReturnType<typeof directory>, "allowAttempt" | "createSession">;
+    directory: Pick<ReturnType<typeof directory>, "allowAttempt" | "createSession" | "trackClan">;
     address: string;
   },
 ): Promise<SignInResult> {
@@ -75,6 +75,8 @@ export async function signIn(
     }
     const player = await deps.client.getPlayer(tag);
     const session = await deps.directory.createSession(player.tag, player.name);
+    // Signing in starts recording the player's clan.
+    if (player.clan) await deps.directory.trackClan(player.clan.tag);
     return { ok: true, account: { tag: player.tag, name: player.name }, ...session };
   } catch (err) {
     return {

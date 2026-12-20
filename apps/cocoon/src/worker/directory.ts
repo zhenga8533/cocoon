@@ -30,6 +30,12 @@ export class Directory extends DurableObject<Env> {
       );
       CREATE INDEX IF NOT EXISTS sessions_by_tag ON sessions (tag);
       CREATE TABLE IF NOT EXISTS attempts (key TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS tracked_clans (
+        tag TEXT PRIMARY KEY,
+        added_at INTEGER NOT NULL,
+        polled_at INTEGER NOT NULL DEFAULT 0,
+        raids_polled_at INTEGER NOT NULL DEFAULT 0
+      );
       CREATE INDEX IF NOT EXISTS attempts_by_key ON attempts (key, at);
     `);
   }
@@ -79,6 +85,49 @@ export class Directory extends DurableObject<Env> {
     this.sql.exec("DELETE FROM sessions WHERE id = ?", await hashToken(token));
   }
 
+  /** Starts recording a clan's history; a clan already recorded keeps its start. */
+  trackClan(tag: string, now = Date.now()): number {
+    this.sql.exec(
+      "INSERT INTO tracked_clans (tag, added_at) VALUES (?, ?) ON CONFLICT (tag) DO NOTHING",
+      tag,
+      now,
+    );
+    return this.trackedSince(tag) ?? now;
+  }
+
+  /** When Cocoon started recording the clan, or null when it doesn't. */
+  trackedSince(tag: string): number | null {
+    return (
+      this.sql
+        .exec<{ added_at: number }>("SELECT added_at FROM tracked_clans WHERE tag = ?", tag)
+        .toArray()[0]?.added_at ?? null
+    );
+  }
+
+  /**
+   * Up to `limit` tracked clans not visited for `interval` ms, longest waiting first, marked as
+   * visited now. Raids change slowly, so they are due once every `raidInterval` ms.
+   */
+  dueClans(limit: number, interval: number, raidInterval: number, now = Date.now()): DueClan[] {
+    const rows = this.sql
+      .exec<{ tag: string; raids_polled_at: number }>(
+        "SELECT tag, raids_polled_at FROM tracked_clans WHERE polled_at <= ? ORDER BY polled_at LIMIT ?",
+        now - interval,
+        limit,
+      )
+      .toArray();
+    return rows.map((row) => {
+      const raidsDue = row.raids_polled_at <= now - raidInterval;
+      this.sql.exec(
+        "UPDATE tracked_clans SET polled_at = ?, raids_polled_at = ? WHERE tag = ?",
+        now,
+        raidsDue ? now : row.raids_polled_at,
+        row.tag,
+      );
+      return { tag: row.tag, raidsDue };
+    });
+  }
+
   /**
    * Counts an attempt under `key` and says whether it is within `limit` attempts per `windowMs`.
    * Attempts over the limit still count, so hammering doesn't reopen the window.
@@ -93,6 +142,11 @@ export class Directory extends DurableObject<Env> {
   }
 }
 
+/** A tracked clan due a visit from the scheduled job, and whether its raids are due too. */
+export interface DueClan {
+  tag: string;
+  raidsDue: boolean;
+}
 /** The one Directory instance. */
 export const directory = (env: Env) => env.DIRECTORY.get(env.DIRECTORY.idFromName("directory"));
 

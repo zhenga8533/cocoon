@@ -16,11 +16,24 @@ const RESULTS: Record<string, { label: string; className: string }> = {
   tie: { label: "Draw", className: "bg-surface-3 text-muted" },
 };
 const LEAGUE = { label: "League", className: "bg-sky/15 text-sky" };
+const LIVE = { label: "Live", className: "bg-gold/15 text-gold-text" };
 
-/** The clan's last wars, newest first, with its record over them. */
-export function WarLog({ entries }: { entries: WarLogEntry[] }) {
+/**
+ * The clan's last wars, newest first, with its record over them. A war still being fought has the
+ * result "live".
+ */
+export function WarLog({
+  entries,
+  title = "War log",
+  description,
+}: {
+  entries: WarLogEntry[];
+  title?: string;
+  /** Replaces the record in the description, which is still worked out from the entries. */
+  description?: (record: string) => string;
+}) {
   const [all, setAll] = useState(false);
-  const record = warRecord(entries);
+  const record = warRecord(entries.filter((war) => war.result !== "live"));
   const shown = all ? entries : entries.slice(0, FIRST);
   const summary = [
     `${record.wins} won`,
@@ -35,10 +48,14 @@ export function WarLog({ entries }: { entries: WarLogEntry[] }) {
 
   return (
     <Card
-      title="War log"
+      title={title}
       icon={<ScrollText />}
       tone="sky"
-      description={entries.length ? `Last ${entries.length} wars: ${summary}` : undefined}
+      description={
+        entries.length
+          ? (description?.(summary) ?? `Last ${entries.length} wars: ${summary}`)
+          : undefined
+      }
     >
       {entries.length === 0 ? (
         <p className="text-muted text-sm">No wars yet.</p>
@@ -59,7 +76,7 @@ export function WarLog({ entries }: { entries: WarLogEntry[] }) {
 }
 
 function Row({ war }: { war: WarLogEntry }) {
-  const result = (war.result && RESULTS[war.result]) || LEAGUE;
+  const result = war.result === "live" ? LIVE : (war.result && RESULTS[war.result]) || LEAGUE;
   const ended = parseApiTime(war.endTime);
   const badge = war.opponent.badgeUrls?.small;
   const opponent = war.opponent.name ?? "Clan War League";
