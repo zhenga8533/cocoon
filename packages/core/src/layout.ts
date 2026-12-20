@@ -132,22 +132,45 @@ export function encodeLayout(layout: Layout): string {
     varint(placements.length);
     for (const { x, y } of placements) bytes.push(x, y);
   }
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  return toBase64Url(bytes);
+}
+
+const BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+function toBase64Url(bytes: readonly number[]): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const chunk = ((bytes[i] ?? 0) << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    const chars = Math.min(4, Math.ceil(((bytes.length - i) * 8) / 6));
+    for (let c = 0; c < chars; c++) out += BASE64URL[(chunk >> (18 - c * 6)) & 63];
+  }
+  return out;
+}
+
+/** Null when the text isn't base64url or has a stray trailing character. */
+function fromBase64Url(text: string): Uint8Array | null {
+  if (text.length % 4 === 1) return null;
+  const bytes: number[] = [];
+  let buffer = 0;
+  let bits = 0;
+  for (const char of text) {
+    const value = BASE64URL.indexOf(char);
+    if (value < 0) return null;
+    buffer = ((buffer << 6) | value) & 0xffffff;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((buffer >> bits) & 0xff);
+    }
+  }
+  return Uint8Array.from(bytes);
 }
 
 /** Reads a layout code back; null when it isn't one. Pass the result through `tidyLayout`. */
 export function decodeLayout(code: string): Layout | null {
   if (!/^[\w-]{1,8000}$/.test(code)) return null;
-  let binary: string;
-  try {
-    binary = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
-  } catch {
-    return null;
-  }
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  const bytes = fromBase64Url(code);
+  if (!bytes) return null;
   let at = 0;
   const varint = (): number | null => {
     let value = 0;
