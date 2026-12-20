@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { GameIcon } from "../components/GameIcon";
 import { type Tone, toneText } from "../ui/Card";
 import { cn } from "../ui/cn";
+import { monthAt } from "./timeAxis";
 
 const tileTint: Record<Tone, string> = {
   accent: "from-accent/14",
@@ -63,14 +64,21 @@ const levelOf = (plan: Plan, key: string) =>
 
 const done = (seconds: number) => (seconds > 0 ? formatDuration(seconds) : "Done");
 
-function townHallDetail(plan: Plan) {
+/** " · by Mar 2027" after a tile's detail, when there is time left. */
+const by = (now: Date, seconds: number) => (seconds > 0 ? ` · by ${monthAt(now, seconds)}` : "");
+
+const plural = (n: number, one: string, many: string) =>
+  `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+function townHallDetail(plan: Plan, now: Date) {
   const last = plan.townHalls.at(-1);
   if (!last) return `Planning to max this level`;
   if (last.endSeconds === undefined) return `Town Hall ${last.level} can't be afforded yet`;
-  return `Town Hall ${last.level} reached in ${formatDuration(last.endSeconds)}`;
+  return `Town Hall ${last.level} in ${formatDuration(last.endSeconds)}${by(now, last.endSeconds)}`;
 }
 
 export function TimeTiles({ plan }: { plan: Plan }) {
+  const now = new Date();
   const builder = sumTotals(plan, BUILDER_CATEGORIES);
   const { pools } = plan.schedule;
   return (
@@ -90,7 +98,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
             ? `${plan.townHallLevel} → ${plan.targetTownHall}`
             : plan.townHallLevel
         }
-        detail={townHallDetail(plan)}
+        detail={townHallDetail(plan, now)}
       />
       <Tile
         label="Builders done in"
@@ -103,7 +111,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
           />
         }
         value={done(pools.builder.makespanSeconds)}
-        detail={`${plan.builders} builders · ${builder.upgrades.toLocaleString()} upgrades`}
+        detail={`${plural(plan.builders, "builder", "builders")} · ${plural(builder.upgrades, "upgrade", "upgrades")}${by(now, pools.builder.makespanSeconds)}`}
       />
       <Tile
         label="Lab done in"
@@ -116,7 +124,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
           />
         }
         value={done(pools.lab.makespanSeconds)}
-        detail={`${plan.categories.research.upgrades.toLocaleString()} research levels`}
+        detail={`${plural(plan.categories.research.upgrades, "research level", "research levels")}${by(now, pools.lab.makespanSeconds)}`}
       />
       <Tile
         label="Pets done in"
@@ -129,7 +137,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
           />
         }
         value={done(pools.petHouse.makespanSeconds)}
-        detail={`${plan.categories.pets.upgrades.toLocaleString()} pet levels`}
+        detail={`${plural(plan.categories.pets.upgrades, "pet level", "pet levels")}${by(now, pools.petHouse.makespanSeconds)}`}
       />
     </section>
   );

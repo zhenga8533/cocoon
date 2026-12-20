@@ -1,5 +1,5 @@
 import type { Plan } from "@cocoon/core";
-import { sumTotals } from "@cocoon/core";
+import { formatDuration, sumTotals } from "@cocoon/core";
 import type { Resource } from "@cocoon/game-data";
 import { Coins, PartyPopper } from "lucide-react";
 import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
@@ -9,10 +9,9 @@ import { ResourceIcon } from "./ResourceIcon";
 /** Daily income per budgeted resource, when the player turned budgeting on. */
 type Income = Partial<Record<Resource, number>>;
 
-const daysOf = (amount: number, perDay: number) => {
-  const days = Math.ceil(amount / perDay);
-  return days === 1 ? "1 day" : `${days.toLocaleString()} days`;
-};
+/** How long the income takes to cover `amount`, in whole days: "12d", or "1y 2mo" for long. */
+const daysOf = (amount: number, perDay: number) =>
+  formatDuration(Math.ceil(amount / perDay) * 86_400);
 
 export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Income }) {
   const total = sumTotals(plan).cost;
