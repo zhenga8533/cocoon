@@ -23,8 +23,8 @@ Early scaffold. Working today:
   starts from now. Mark upgrades started or finished early as you go, and the plan follows without
   a new export.
 - **Lookups** through the official API (via the Worker proxy): a player's profile, army
-  progress and rush check by tag, and a clan's profile, members, Town Hall mix, current war, war log, Clan War
-  League standings and raid weekends by tag or name
+  progress and rush check by tag, and a clan's profile, members, Town Hall mix, current war, war
+  log, Clan War League standings and raid weekends by tag or name
 - **Sign-in:** prove a player account is yours with the API token from the game's settings
   (checked with Supercell, never stored); sessions live in a Durable Object
 - **Clan history:** once a member signs in, Cocoon records the clan's wars, Clan War League
