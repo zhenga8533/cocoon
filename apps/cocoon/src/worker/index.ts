@@ -3,6 +3,7 @@ import { normalizeTag } from "@cocoon/core";
 import { type Context, Hono } from "hono";
 import { authRoutes } from "./auth";
 import { fail, upstreamFailure } from "./errors";
+import { historyRoutes, recordHistory } from "./history";
 import { leagueSeason, leagueWarTags, NOT_IN_LEAGUE } from "./league";
 
 /** COC_API_TOKEN is a secret, so it may not be set (locally, or before the first deploy). */
@@ -29,6 +30,7 @@ const app = new Hono<{ Bindings: Bindings }>().basePath("/api");
 app.get("/health", (c) => c.json({ ok: true }));
 
 app.route("/auth", authRoutes);
+app.route("/clans", historyRoutes);
 
 app.get("/players/:tag", async (c) => {
   const tag = normalizeTag(c.req.param("tag"));
@@ -157,6 +159,12 @@ async function cachedLookup(
   return response;
 }
 
+export { ClanHistory } from "./clanHistory";
 export { Directory } from "./directory";
 
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(recordHistory(env));
+  },
+} satisfies ExportedHandler<Bindings>;

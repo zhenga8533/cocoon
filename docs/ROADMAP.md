@@ -19,7 +19,7 @@
    army builder, more damage spells and hero abilities.
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
    war, war log, Clan War League standings and days, raid weekends; sign-in with the in-game API
-   token). Next: war/CWL/raid history past what the API keeps via Cron Triggers, syncing saved
-   villages, push notifications when builders free up.
+   token; war and raid history recorded by a Cron Trigger once a member signs in). Next: syncing
+   saved villages, Clan War League history, push notifications when builders free up.
 6. **Layouts:** grid editor → analyzer (defense coverage heatmaps) → generator.
 7. **Assets** (done: every icon is drawn from the game files at build time).

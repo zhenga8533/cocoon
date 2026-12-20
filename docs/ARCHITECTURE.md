@@ -46,6 +46,20 @@ and the name. Sessions last 90 days and renew when used in the second half. Sign
 the site's own origin. `GET /api/auth/me` answers the account or `null`; `POST
 /api/auth/sign-out` ends the session.
 
+### Clan history
+
+The official API keeps only a clan's current war and the scores of past ones, so a Cron Trigger
+(every 10 minutes) records them. The `Directory` lists the tracked clans: signing in adds the
+player's clan, and a signed-in member can add it from the History tab (`POST
+/api/clans/:tag/track`, checked against the player's current clan). Each run visits the six clans
+waiting longest that weren't visited in the last 25 minutes: it saves the current war while it is
+being fought or just over, and once a day the last three raid weekends. Each clan's wars and
+weekends live in its own `ClanHistory` Durable Object (SQLite, keyed by tag), stored as the API
+answered them; a war saved as over is never replaced by an earlier picture. A war last seen in
+progress whose end has passed counts as finished. `GET /api/clans/:tag/history` answers the
+recorded wars and weekends in brief and each member's attacks over the finished wars. A private
+war log is noted, and only raids are recorded then.
+
 ## Packages
 
 | Package             | Depends on       | Notes                                                     |
@@ -102,5 +116,5 @@ bundle them, so there is no per-package build step.
 
 - **Persistence:** villages are in localStorage today (Zustand `persist`, validated on load);
   move to IndexedDB if saved data outgrows it, and a Durable Object per account for optional sync.
-- **Clan tools:** Cron Triggers polling wars and raids into a Durable Object per clan.
+- **Clan history:** Clan War League rounds (their wars aren't in `currentwar`), and alerts.
 - **Layout engine:** a separate package run in a Web Worker; Rust → WASM if it needs the speed.

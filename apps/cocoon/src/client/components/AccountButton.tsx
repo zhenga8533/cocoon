@@ -119,7 +119,8 @@ function SignInDialog({
           <div className="flex flex-col gap-1">
             <Dialog.Title className="text-2xl text-game">Sign in</Dialog.Title>
             <Dialog.Description className="text-muted text-sm">
-              Prove the account is yours with the API token the game shows you.
+              Prove the account is yours with the API token the game shows you. Signing in also
+              starts recording your clan's wars and raid weekends.
             </Dialog.Description>
           </div>
           <ol className="flex list-decimal flex-col gap-1 rounded-lg bg-surface-2 py-3 pr-3 pl-8 text-sm">

@@ -12,6 +12,7 @@ export {
 } from "./army";
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
 export { formatDuration } from "./duration";
+export { type MemberWarStats, memberWarStats, type RecordedWarLike } from "./history";
 export {
   LEAGUE_WIN_BONUS,
   type LeagueSide,

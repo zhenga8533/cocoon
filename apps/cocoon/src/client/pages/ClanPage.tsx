@@ -8,6 +8,7 @@ import { fetchClan, searchClans } from "../api";
 import { ClanMembers } from "../clans/ClanMembers";
 import { CLAN_SIZE, ClanProfile } from "../clans/ClanProfile";
 import { CurrentWarSection, WarLogSection } from "../clans/ClanWars";
+import { HistorySection } from "../clans/History";
 import { LeagueSection } from "../clans/League";
 import { RaidsSection } from "../clans/Raids";
 import { useRecentClans } from "../clans/recentClans";
@@ -156,6 +157,7 @@ const VIEW_TABS = [
   { value: "wars", label: <TabLabel icon={<Swords />}>Wars</TabLabel> },
   { value: "league", label: <TabLabel icon={<Trophy />}>League</TabLabel> },
   { value: "raids", label: <TabLabel icon={<Castle />}>Raids</TabLabel> },
+  { value: "history", label: <TabLabel icon={<History />}>History</TabLabel> },
 ] as const;
 
 function ClanView({
@@ -199,6 +201,7 @@ function ClanView({
         )}
         {view === "league" && <LeagueSection clan={clan} />}
         {view === "raids" && <RaidsSection clan={clan} />}
+        {view === "history" && <HistorySection clan={clan} />}
       </Tabs>
     </>
   );

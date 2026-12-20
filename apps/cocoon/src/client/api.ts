@@ -1,6 +1,7 @@
 import type { Clan, ClanSummary, ClanWar, Player, RaidSeason, WarLogEntry } from "@cocoon/coc-api";
 import type { AccountResponse } from "../shared/account";
 import type { ApiError } from "../shared/api";
+import type { ClanHistoryResponse } from "../shared/history";
 import type { LeagueSeason } from "../shared/league";
 
 export class ApiRequestError extends Error {
@@ -60,6 +61,12 @@ export const fetchLeague = (tag: string) =>
 
 export const fetchRaids = (tag: string) =>
   getJson<RaidSeason[]>(`/api/clans/${encodeURIComponent(tag)}/raids`);
+
+export const fetchHistory = (tag: string) =>
+  getJson<ClanHistoryResponse>(`/api/clans/${encodeURIComponent(tag)}/history`);
+
+export const trackClan = (tag: string) =>
+  getJson<ClanHistoryResponse>(`/api/clans/${encodeURIComponent(tag)}/track`, { method: "POST" });
 
 export const fetchAccount = () => getJson<AccountResponse>("/api/auth/me");
 
