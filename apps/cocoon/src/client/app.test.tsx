@@ -98,6 +98,8 @@ describe("the app", () => {
 
     await screen.getByRole("tab", { name: "Timeline" }).click();
     await expect.element(screen.getByRole("heading", { name: "Upgrade timeline" })).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "Starting next" })).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "Timeline chart" })).toBeVisible();
     expect(router.state.location.search).toEqual({ view: "timeline" });
 
     await router.navigate({

@@ -6,28 +6,55 @@ import {
   type ScheduledUpgrade,
   type WorkerSchedule,
 } from "@cocoon/core";
+import type { Resource } from "@cocoon/game-data";
 import { Hammer } from "lucide-react";
-import { type MouseEvent, useMemo, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { GameIcon } from "../components/GameIcon";
+import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
+import { cn } from "../ui/cn";
 import { CATEGORY_COLORS, CATEGORY_LABELS } from "./categories";
+import { dateAt, timeTicks } from "./timeAxis";
 
 const DAY = 86_400;
-/** Tick spacing candidates, in days. */
-const TICK_STEPS = [1, 2, 5, 7, 14, 30, 60, 90, 180, 365, 730];
-const MAX_TICKS = 6;
 const TOWN_HALL = "town-hall";
+const LEGEND: Category[] = ["buildings", "heroes", "traps", "research", "pets"];
+/** Zoom levels: how much time the visible width shows. */
+const ZOOMS = [
+  { label: "1 month", days: 30 },
+  { label: "3 months", days: 91 },
+  { label: "1 year", days: 365 },
+] as const;
+/** Plans longer than this open zoomed in to a year. */
+const FIT_ALL_DAYS = 400;
+/** Bars at least this wide (px) show their icon, and this wide their level too. */
+const ICON_MIN = 30;
+const LEVEL_MIN = 70;
+/** How many upgrades "Starting next" lists. */
+const NEXT_COUNT = 6;
 
 /** Consecutive levels of one copy on one worker, drawn as one bar. */
 interface Run {
   id: string;
+  key: string;
   copy: string;
   name: string;
   category: Category;
+  worker: string;
   fromLevel: number;
   toLevel: number;
   startSeconds: number;
   endSeconds: number;
   workSeconds: number;
+  cost: Partial<Record<Resource, number>>;
   inProgress: boolean;
   townHall: boolean;
 }
@@ -39,62 +66,92 @@ interface Row {
 }
 
 interface Hover {
-  text: string[];
+  run: Run;
   x: number;
   y: number;
 }
 
-const LEGEND: Category[] = ["buildings", "heroes", "traps", "research", "pets"];
-
-function toRuns(upgrades: readonly ScheduledUpgrade<PlannedTask>[]): Run[] {
+function toRuns(worker: string, upgrades: readonly ScheduledUpgrade<PlannedTask>[]): Run[] {
   const runs: Run[] = [];
   for (const u of upgrades) {
     if (u.endSeconds <= u.startSeconds) continue; // instant: nothing to draw
     const last = runs.at(-1);
-    if (
+    const joins =
       last &&
       last.copy === u.copy &&
       last.endSeconds === u.startSeconds &&
       !u.inProgress &&
-      !last.inProgress
-    ) {
-      last.toLevel = u.level;
-      last.endSeconds = u.endSeconds;
-      last.workSeconds += u.durationSeconds;
-      continue;
+      !last.inProgress;
+    const run: Run = joins
+      ? last
+      : {
+          id: `${u.copy}@${u.level}`,
+          key: u.key,
+          copy: u.copy,
+          name: u.name,
+          category: u.category,
+          worker,
+          fromLevel: u.level - 1,
+          toLevel: u.level,
+          startSeconds: u.startSeconds,
+          endSeconds: u.endSeconds,
+          workSeconds: 0,
+          cost: {},
+          inProgress: Boolean(u.inProgress),
+          townHall: u.key === TOWN_HALL,
+        };
+    run.toLevel = u.level;
+    run.endSeconds = u.endSeconds;
+    run.workSeconds += u.durationSeconds;
+    for (const { resource, amount } of u.cost ?? []) {
+      run.cost[resource] = (run.cost[resource] ?? 0) + amount;
     }
-    runs.push({
-      id: `${u.copy}@${u.level}`,
-      copy: u.copy,
-      name: u.name,
-      category: u.category,
-      fromLevel: u.level - 1,
-      toLevel: u.level,
-      startSeconds: u.startSeconds,
-      endSeconds: u.endSeconds,
-      workSeconds: u.durationSeconds,
-      inProgress: Boolean(u.inProgress),
-      townHall: u.key === TOWN_HALL,
-    });
+    if (!joins) runs.push(run);
   }
   return runs;
 }
 
 const row = (label: string, worker: WorkerSchedule<PlannedTask>): Row => ({
   label,
-  runs: toRuns(worker.upgrades),
+  runs: toRuns(label, worker.upgrades),
   freeAtSeconds: worker.freeAtSeconds,
 });
 
-const dayText = (seconds: number) => {
-  const day = seconds / DAY;
-  return day < 1 ? "today" : `day ${Math.floor(day)}`;
-};
+const levelText = (run: Run) =>
+  run.inProgress
+    ? `Level ${run.toLevel}, underway`
+    : run.fromLevel + 1 === run.toLevel
+      ? `Level ${run.fromLevel} → ${run.toLevel}`
+      : `Levels ${run.fromLevel} → ${run.toLevel}`;
 
+const costText = (cost: Run["cost"]) =>
+  RESOURCE_ORDER.filter((r) => cost[r])
+    .map((r) => `${formatAmount(cost[r] ?? 0)} ${RESOURCE_LABELS[r].toLowerCase()}`)
+    .join(", ");
+
+/** Width of an element, kept up to date as it resizes. */
+function useWidth(ref: RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    setWidth(element.clientWidth);
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
+
+/**
+ * Every worker's upgrades on a calendar: what is underway, what starts next, and bars for the
+ * whole plan, zoomable and scrolling sideways when zoomed in.
+ */
 export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: boolean }) {
-  const chartRef = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<Hover | null>(null);
   const { pools } = plan.schedule;
+  // "Now" is when the plan was made, so the dates stay put while the page is open.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new plan means a new "now".
+  const now = useMemo(() => new Date(), [plan]);
 
   const rows = useMemo(() => {
     const lab = pools.lab.workers[0];
@@ -105,157 +162,54 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
       ...(petHouse?.upgrades.length ? [row("Pet House", petHouse)] : []),
     ];
   }, [pools]);
-
+  const runs = useMemo(() => rows.flatMap((r) => r.runs), [rows]);
   const end = Math.max(0, ...rows.map((r) => r.freeAtSeconds));
-  const endDays = end / DAY;
-  const step = TICK_STEPS.find((s) => endDays / s <= MAX_TICKS) ?? 730;
-  const ticks = Array.from({ length: Math.floor(endDays / step) + 1 }, (_, i) => i * step);
-  const pct = (seconds: number) => (seconds / end) * 100;
-  const milestones = plan.townHalls.filter(
-    (t): t is typeof t & { endSeconds: number } => t.endSeconds !== undefined,
-  );
 
-  const show = (event: MouseEvent, text: string[]) => {
-    const rect = chartRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    setHover({ text, x: event.clientX - rect.left, y: event.clientY - rect.top });
-  };
-  const describe = (run: Run) => [
-    run.name,
-    run.inProgress
-      ? `Level ${run.toLevel}, already underway`
-      : run.fromLevel + 1 === run.toLevel
-        ? `Level ${run.fromLevel} → ${run.toLevel}`
-        : `Levels ${run.fromLevel} → ${run.toLevel}`,
-    `${dayText(run.startSeconds)} to ${dayText(run.endSeconds)} (${formatDuration(run.endSeconds - run.startSeconds)})`,
-    ...(run.workSeconds > run.endSeconds - run.startSeconds + 1
-      ? [`${formatDuration(run.workSeconds)} of upgrade time, boosted`]
-      : []),
-  ];
+  const zooms = ZOOMS.filter((z) => z.days * DAY < end);
+  const [zoom, setZoom] = useState<number | "all">(() => (end > FIT_ALL_DAYS * DAY ? 365 : "all"));
+  const zoomDays = zoom !== "all" && zooms.some((z) => z.days === zoom) ? zoom : "all";
 
   return (
-    <Card title="Upgrade timeline" icon={<Hammer />} tone="gold">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legend">
-        {LEGEND.map((category) => (
-          <li key={category} className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className="inline-block size-2.5 rounded-sm"
-              style={{ background: CATEGORY_COLORS[category] }}
-            />
-            {CATEGORY_LABELS[category]}
-          </li>
-        ))}
-        <li className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-muted" />
-          Underway
-        </li>
-        {milestones.length > 0 && (
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden className="inline-block h-3 w-0.5 bg-fg" />
-            New Town Hall
-          </li>
-        )}
-      </ul>
-
+    <Card
+      title="Upgrade timeline"
+      icon={<Hammer />}
+      tone="gold"
+      actions={
+        zooms.length > 0 && (
+          <fieldset className="flex gap-1 rounded-lg bg-surface-2 p-0.5 text-xs">
+            <legend className="sr-only">Show</legend>
+            {[...zooms, { label: "All", days: "all" as const }].map((z) => (
+              <button
+                key={z.label}
+                type="button"
+                aria-pressed={zoomDays === z.days}
+                onClick={() => setZoom(z.days)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 font-medium text-muted hover:text-fg",
+                  zoomDays === z.days && "bg-surface text-fg shadow-card",
+                )}
+              >
+                {z.label}
+              </button>
+            ))}
+          </fieldset>
+        )
+      }
+    >
       {end === 0 ? (
         <p className="text-muted">No timed upgrades left.</p>
       ) : (
-        <div ref={chartRef} className="relative">
-          <div className="grid grid-cols-[6.5rem_1fr] gap-y-2">
-            {milestones.length > 0 && (
-              <>
-                <span />
-                <div aria-hidden className="relative h-4 text-xs">
-                  {milestones.map((t) => (
-                    <span
-                      key={t.level}
-                      className="absolute -translate-x-1/2 font-medium whitespace-nowrap"
-                      style={{ left: `${pct(t.endSeconds)}%` }}
-                    >
-                      TH{t.level}
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
-            {rows.map(({ label, runs, freeAtSeconds }) => (
-              <div key={label} className="contents">
-                <span className="self-center text-muted text-sm">{label}</span>
-                <div
-                  role="img"
-                  aria-label={`${label}: ${runs.length} upgrades, free in ${formatDuration(freeAtSeconds)}`}
-                  className="relative h-6"
-                >
-                  {ticks.map((day) => (
-                    <span
-                      key={day}
-                      aria-hidden
-                      className="absolute inset-y-0 w-px bg-grid"
-                      style={{ left: `${pct(day * DAY)}%` }}
-                    />
-                  ))}
-                  {runs.map((run) => (
-                    <Segment
-                      key={run.id}
-                      left={pct(run.startSeconds)}
-                      width={pct(run.endSeconds - run.startSeconds)}
-                      color={
-                        run.inProgress
-                          ? "var(--color-series-muted)"
-                          : (CATEGORY_COLORS[run.category] ?? "var(--color-series-muted)")
-                      }
-                      outlined={run.townHall}
-                      onHover={(e) => show(e, describe(run))}
-                      onLeave={() => setHover(null)}
-                    />
-                  ))}
-                  {milestones.map((t) => (
-                    <span
-                      key={t.level}
-                      aria-hidden
-                      className="pointer-events-none absolute -inset-y-1 w-0.5 bg-fg/80"
-                      style={{ left: `${pct(t.endSeconds)}%` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-            <span />
-            <div aria-hidden className="relative h-5 text-muted text-xs tabular-nums">
-              {ticks.map((day) => (
-                <span
-                  key={day}
-                  className="absolute -translate-x-1/2"
-                  style={{ left: `${pct(day * DAY)}%` }}
-                >
-                  {day === 0 ? "Now" : `${day}d`}
-                </span>
-              ))}
-            </div>
-          </div>
-          {hover && (
-            <div
-              role="tooltip"
-              className="pointer-events-none absolute z-10 max-w-72 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs shadow-lg"
-              style={{
-                left: hover.x,
-                top: hover.y + 16,
-                transform:
-                  hover.x > (chartRef.current?.clientWidth ?? 0) / 2
-                    ? "translateX(-100%)"
-                    : undefined,
-              }}
-            >
-              <p className="font-medium text-fg">{hover.text[0]}</p>
-              {hover.text.slice(1).map((line) => (
-                <p key={line} className="text-muted">
-                  {line}
-                </p>
-              ))}
-            </div>
-          )}
-        </div>
+        <>
+          <UpNext runs={runs} now={now} />
+          <Legend milestones={plan.townHalls.length > 0} />
+          <Chart
+            rows={rows}
+            end={end}
+            now={now}
+            span={zoomDays === "all" ? end : zoomDays * DAY}
+            plan={plan}
+          />
+        </>
       )}
       <p className="text-muted text-xs">
         Each upgrade starts as soon as a worker is free, the Town Hall it needs is built
@@ -269,35 +223,286 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
               : "wait until everything the Town Hall before allows is done."}
           </>
         )}{" "}
-        The Upgrades tab has every number.
+        Dates assume every worker starts its next upgrade the moment it's free. The Upgrades tab has
+        every number.
       </p>
     </Card>
   );
 }
 
-function Segment({
-  left,
-  width,
-  color,
-  outlined,
-  onHover,
-  onLeave,
-}: {
-  left: number;
-  width: number;
-  color: string;
-  outlined: boolean;
-  onHover: (event: MouseEvent) => void;
-  onLeave: () => void;
-}) {
+function UpNext({ runs, now }: { runs: Run[]; now: Date }) {
+  const underway = runs.filter((r) => r.inProgress).toSorted((a, b) => a.endSeconds - b.endSeconds);
+  const next = runs
+    .filter((r) => !r.inProgress)
+    .toSorted((a, b) => a.startSeconds - b.startSeconds || b.workSeconds - a.workSeconds)
+    .slice(0, NEXT_COUNT);
   return (
-    <span
-      aria-hidden
-      onMouseMove={onHover}
-      onMouseLeave={onLeave}
-      className={`absolute inset-y-0 rounded-[3px] hover:brightness-125 ${outlined ? "ring-2 ring-fg ring-inset" : ""}`}
-      // A 2px gap in the surface colour separates neighbouring upgrades.
-      style={{ left: `${left}%`, width: `max(1px, calc(${width}% - 2px))`, background: color }}
-    />
+    <div className="grid gap-4 md:grid-cols-2">
+      {underway.length > 0 && (
+        <RunList title="Underway">
+          {underway.map((run) => (
+            <RunItem
+              key={run.id}
+              run={run}
+              when={`done ${dateAt(now, run.endSeconds)}`}
+              detail={`${formatDuration(run.endSeconds)} left`}
+            />
+          ))}
+        </RunList>
+      )}
+      <RunList title="Starting next">
+        {next.map((run) => (
+          <RunItem
+            key={run.id}
+            run={run}
+            when={run.startSeconds < 60 ? "now" : dateAt(now, run.startSeconds)}
+            detail={formatDuration(run.workSeconds)}
+          />
+        ))}
+      </RunList>
+    </div>
+  );
+}
+
+function RunList({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-1.5">
+      <h3 className="font-medium text-muted text-xs uppercase tracking-wide">{title}</h3>
+      <ul className="flex flex-col gap-1">{children}</ul>
+    </section>
+  );
+}
+
+function RunItem({ run, when, detail }: { run: Run; when: string; detail: string }) {
+  return (
+    <li className="flex items-center gap-2.5 rounded-lg bg-surface-2/70 py-1 pr-2.5 pl-1 text-sm">
+      <span
+        aria-hidden
+        className="h-7 w-1 shrink-0 rounded-full"
+        style={{ background: CATEGORY_COLORS[run.category] ?? "var(--color-series-muted)" }}
+      />
+      <GameIcon
+        artKey={run.key}
+        level={run.toLevel}
+        className="size-7"
+        fallback={<span className="size-7 shrink-0" />}
+      />
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="truncate font-medium">
+          {run.name} <span className="text-muted tabular-nums">{run.toLevel}</span>
+        </span>
+        <span className="truncate text-muted text-xs">
+          {run.worker} · {detail}
+        </span>
+      </span>
+      <span className="shrink-0 text-right text-xs tabular-nums">{when}</span>
+    </li>
+  );
+}
+
+function Legend({ milestones }: { milestones: boolean }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legend">
+      {LEGEND.map((category) => (
+        <li key={category} className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="inline-block size-2.5 rounded-sm"
+            style={{ background: CATEGORY_COLORS[category] }}
+          />
+          {CATEGORY_LABELS[category]}
+        </li>
+      ))}
+      <li className="flex items-center gap-1.5">
+        <span aria-hidden className="inline-block size-2.5 rounded-sm bg-series-muted" />
+        Underway
+      </li>
+      {milestones && (
+        <li className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="inline-block size-2.5 rounded-sm ring-2 ring-fg ring-inset"
+          />
+          Town Hall upgrade
+        </li>
+      )}
+    </ul>
+  );
+}
+
+function Chart({
+  rows,
+  end,
+  now,
+  span,
+  plan,
+}: {
+  rows: Row[];
+  end: number;
+  now: Date;
+  span: number;
+  plan: Plan;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLElement>(null);
+  const visible = useWidth(scrollRef);
+  const [hover, setHover] = useState<Hover | null>(null);
+
+  const scale = Math.max(1, end / span);
+  const pxPerSecond = ((visible || 800) * scale) / end;
+  const ticks = useMemo(() => timeTicks(now, end, pxPerSecond), [now, end, pxPerSecond]);
+  const pct = (seconds: number) => (seconds / end) * 100;
+  const milestones = plan.townHalls.filter(
+    (t): t is typeof t & { endSeconds: number } => t.endSeconds !== undefined,
+  );
+
+  const show = (event: MouseEvent, run: Run) => {
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (rect) setHover({ run, x: event.clientX - rect.left, y: event.clientY - rect.top });
+  };
+
+  const gridLines = (
+    <>
+      {ticks.map((tick) => (
+        <span
+          key={tick.seconds}
+          aria-hidden
+          className={cn("absolute inset-y-0 w-px", tick.major ? "bg-line" : "bg-grid")}
+          style={{ left: `${pct(tick.seconds)}%` }}
+        />
+      ))}
+    </>
+  );
+
+  return (
+    <div ref={frameRef} className="relative flex">
+      <div className="flex w-24 shrink-0 flex-col gap-2 pr-2 sm:w-28">
+        {milestones.length > 0 && <span className="h-7" />}
+        {rows.map((r) => (
+          <span key={r.label} className="flex h-8 flex-col justify-center leading-tight">
+            <span className="truncate text-sm">{r.label}</span>
+            <span className="truncate text-[11px] text-muted">
+              free {dateAt(now, r.freeAtSeconds)}
+            </span>
+          </span>
+        ))}
+        <span className="h-5" />
+      </div>
+
+      <section
+        ref={scrollRef}
+        // Focusable when it scrolls, so the keyboard can scroll it too.
+        tabIndex={scale > 1 ? 0 : -1}
+        aria-label="Timeline chart"
+        className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden rounded-md"
+      >
+        <div className="relative flex flex-col gap-2" style={{ width: `${scale * 100}%` }}>
+          {milestones.length > 0 && (
+            <div aria-hidden className="relative h-7">
+              {milestones.map((t) => (
+                <span
+                  key={t.level}
+                  className="-translate-x-1/2 absolute top-0 flex items-center gap-0.5 whitespace-nowrap rounded-md bg-surface-2 py-0.5 pr-1.5 pl-0.5 font-display text-xs"
+                  style={{ left: `${pct(t.endSeconds)}%` }}
+                >
+                  <GameIcon artKey={TOWN_HALL} level={t.level} className="size-5" />
+                  TH{t.level}
+                </span>
+              ))}
+            </div>
+          )}
+          {rows.map(({ label, runs, freeAtSeconds }) => (
+            <div
+              key={label}
+              role="img"
+              aria-label={`${label}: ${runs.length} upgrades, free ${dateAt(now, freeAtSeconds)}`}
+              className="relative h-8"
+            >
+              {gridLines}
+              {runs.map((run) => {
+                const px = (run.endSeconds - run.startSeconds) * pxPerSecond;
+                return (
+                  <span
+                    key={run.id}
+                    aria-hidden
+                    onMouseMove={(e) => show(e, run)}
+                    onMouseLeave={() => setHover(null)}
+                    className={cn(
+                      "absolute inset-y-0 flex items-center gap-1 overflow-hidden rounded-[4px] px-0.5 hover:brightness-110",
+                      run.townHall && "ring-2 ring-fg ring-inset",
+                    )}
+                    // A 2px gap in the surface colour separates neighbouring upgrades.
+                    style={{
+                      left: `${pct(run.startSeconds)}%`,
+                      width: `max(1px, calc(${pct(run.endSeconds - run.startSeconds)}% - 2px))`,
+                      background: run.inProgress
+                        ? "var(--color-series-muted)"
+                        : (CATEGORY_COLORS[run.category] ?? "var(--color-series-muted)"),
+                    }}
+                  >
+                    {px >= ICON_MIN && (
+                      <GameIcon artKey={run.key} level={run.toLevel} className="size-6" />
+                    )}
+                    {px >= LEVEL_MIN && (
+                      <span className="truncate font-display text-white text-xs [text-shadow:0_1px_1px_rgb(0_0_0/0.6)]">
+                        {run.toLevel}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+              {milestones.map((t) => (
+                <span
+                  key={t.level}
+                  aria-hidden
+                  className="-inset-y-1 pointer-events-none absolute w-0.5 bg-fg/70"
+                  style={{ left: `${pct(t.endSeconds)}%` }}
+                />
+              ))}
+            </div>
+          ))}
+          <div aria-hidden className="relative h-5 text-muted text-xs tabular-nums">
+            {ticks.map((tick) => (
+              <span
+                key={tick.seconds}
+                className={cn("absolute whitespace-nowrap pl-1", tick.major && "text-fg")}
+                style={{ left: `${pct(tick.seconds)}%` }}
+              >
+                {tick.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {hover && (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute z-10 flex max-w-80 gap-2.5 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs shadow-lg"
+          style={{
+            left: hover.x,
+            top: hover.y + 16,
+            transform:
+              hover.x > (frameRef.current?.clientWidth ?? 0) / 2 ? "translateX(-100%)" : undefined,
+          }}
+        >
+          <GameIcon artKey={hover.run.key} level={hover.run.toLevel} className="size-10" />
+          <div className="flex flex-col">
+            <p className="font-medium text-fg">{hover.run.name}</p>
+            <p className="text-muted">
+              {levelText(hover.run)} · {hover.run.worker}
+            </p>
+            <p className="text-muted">
+              {dateAt(now, hover.run.startSeconds)} to {dateAt(now, hover.run.endSeconds)} (
+              {formatDuration(hover.run.endSeconds - hover.run.startSeconds)})
+            </p>
+            {hover.run.workSeconds > hover.run.endSeconds - hover.run.startSeconds + 1 && (
+              <p className="text-muted">{formatDuration(hover.run.workSeconds)} of work, boosted</p>
+            )}
+            {costText(hover.run.cost) && <p className="text-muted">{costText(hover.run.cost)}</p>}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
