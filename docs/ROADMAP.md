@@ -21,6 +21,6 @@
    war, war log, Clan War League standings and days, raid weekends; sign-in with the in-game API
    token; war, Clan War League and raid history recorded by a Cron Trigger once a member signs in;
    member activity, donations by season, Clan Games points and Capital Gold from the same
-   recording; saved villages synced across devices). Next: a rush score on player profiles.
+   recording; a rush check on player profiles; saved villages synced across devices).
 6. **Layouts:** grid editor → analyzer (defense coverage heatmaps) → generator.
 7. **Assets** (done: every icon is drawn from the game files at build time).

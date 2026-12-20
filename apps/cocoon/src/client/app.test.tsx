@@ -217,6 +217,10 @@ describe("the app", () => {
       await expect.element(heroes.getByText("Barbarian King")).toBeVisible();
       const barracks = screen.getByRole("region", { name: "Barracks" });
       await expect.element(barracks.getByTitle("Barbarian: level 1 of 10")).toBeVisible();
+      // Measured against Town Hall 13: a lone low King and a level 1 Barbarian are very rushed.
+      const rush = screen.getByRole("region", { name: "Rush check: Town Hall 13" });
+      await expect.element(rush.getByText("Rushed", { exact: true })).toBeVisible();
+      await expect.element(rush.getByText(/^not unlocked/).first()).toBeVisible();
       // No Builder Base in this profile, so no village tabs.
       await expect
         .element(screen.getByRole("tab", { name: "Home village" }))

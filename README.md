@@ -22,8 +22,8 @@ Early scaffold. Working today:
 - **Upgrade tracker:** a saved village's timers keep running after the export, so the plan always
   starts from now. Mark upgrades started or finished early as you go, and the plan follows without
   a new export.
-- **Lookups** through the official API (via the Worker proxy): a player's profile and army
-  progress by tag, and a clan's profile, members, Town Hall mix, current war, war log, Clan War
+- **Lookups** through the official API (via the Worker proxy): a player's profile, army
+  progress and rush check by tag, and a clan's profile, members, Town Hall mix, current war, war log, Clan War
   League standings and raid weekends by tag or name
 - **Sign-in:** prove a player account is yours with the API token from the game's settings
   (checked with Supercell, never stored); sessions live in a Durable Object

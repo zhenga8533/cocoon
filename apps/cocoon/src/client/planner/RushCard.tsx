@@ -10,6 +10,8 @@ import { Meter } from "../ui/Meter";
 import { CATEGORY_LABELS } from "./categories";
 
 const SHOWN = 8;
+/** Categories whose missing items are unlocked, not built. */
+const UNLOCKED: ReadonlySet<Category> = new Set(["heroes", "research", "pets"]);
 const SCORED: readonly Category[] = CATEGORIES.filter((c) => c !== "walls" && c !== "equipment");
 
 /** Plain words for the rush score; thresholds are a judgement call, not a game rule. */
@@ -22,8 +24,11 @@ const verdict = (rushed: number) =>
         ? "A little rushed"
         : "Rushed";
 
+const DEFAULT_NOTE =
+  "Weighted by upgrade time; walls and equipment are listed but don't count. Upgrades underway count as done.";
+
 /** How far the village is from maxing the Town Hall below its own. */
-export function RushCard({ rush }: { rush: RushCheck }) {
+export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?: string }) {
   // With some art loaded, items without any keep their names lined up.
   const art = useArt();
   const [all, setAll] = useState(false);
@@ -59,7 +64,7 @@ export function RushCard({ rush }: { rush: RushCheck }) {
         <div className="flex flex-col gap-2">
           <h3 className="text-muted text-sm">Below Town Hall {rush.townHallLevel} max</h3>
           <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-            {shown.map(({ item, maxLevel, lowestLevel, copiesBelow }) => (
+            {shown.map(({ item, category, maxLevel, lowestLevel, copiesBelow }) => (
               <li key={item.key} className="flex justify-between gap-3">
                 <span className="flex items-center gap-2">
                   <GameIcon
@@ -74,7 +79,12 @@ export function RushCard({ rush }: { rush: RushCheck }) {
                   </span>
                 </span>
                 <span className="text-muted tabular-nums">
-                  {lowestLevel === 0 ? "not built" : `from ${lowestLevel}`} / {maxLevel}
+                  {lowestLevel > 0
+                    ? `from ${lowestLevel}`
+                    : UNLOCKED.has(category)
+                      ? "not unlocked"
+                      : "not built"}{" "}
+                  / {maxLevel}
                 </span>
               </li>
             ))}
@@ -86,10 +96,7 @@ export function RushCard({ rush }: { rush: RushCheck }) {
           )}
         </div>
       )}
-      <p className="text-muted text-xs">
-        Weighted by upgrade time; walls and equipment are listed but don't count. Upgrades underway
-        count as done.
-      </p>
+      <p className="text-muted text-xs">{note}</p>
     </Card>
   );
 }

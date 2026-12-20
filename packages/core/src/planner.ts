@@ -635,6 +635,53 @@ function rushCheck(
   return { townHallLevel: hall, categories, rushed: total > 0 ? 1 - done / total : 0, items };
 }
 
+/** The units of a player profile a rush is measured on, as `profileProgress` reads them. */
+export interface RushProfile {
+  townHallLevel: number;
+  units: readonly { name: string; level: number; village: string }[];
+}
+
+const PROFILE_KINDS: ReadonlySet<string> = new Set(["hero", "troop", "spell", "pet"]);
+
+/**
+ * The rush check for a player profile from the official API: heroes, research and pets against
+ * the max of the Town Hall below theirs, weighted by upgrade time like a village's. Units the
+ * profile doesn't list aren't unlocked yet and count as level 0.
+ */
+export function profileRush(bundle: GameDataBundle, profile: RushProfile): RushCheck | null {
+  const hall = profile.townHallLevel - 1;
+  if (hall < 1) return null;
+  const levels = new Map(
+    profile.units.filter((u) => u.village === "home").map((u) => [u.name, u.level]),
+  );
+  const categories = Object.fromEntries(
+    CATEGORIES.map((c) => [c, { done: 0, total: 0 }]),
+  ) as Record<Category, { done: number; total: number }>;
+  const items: RushCheck["items"] = [];
+  for (const item of bundle.items) {
+    if (item.village !== "home" || !PROFILE_KINDS.has(item.kind)) continue;
+    const maxLevel = maxLevelAt(item, hall);
+    if (maxLevel === 0) continue;
+    const level = levels.get(item.name) ?? 0;
+    const category = categoryOf(item);
+    for (const l of item.levels) {
+      if (l.level > maxLevel) continue;
+      categories[category].total += weight(l);
+      if (l.level <= level) categories[category].done += weight(l);
+    }
+    if (level < maxLevel) {
+      items.push({ item, category, maxLevel, lowestLevel: level, copiesBelow: 1 });
+    }
+  }
+  let done = 0;
+  let total = 0;
+  for (const category of CATEGORIES) {
+    done += categories[category].done;
+    total += categories[category].total;
+  }
+  return { townHallLevel: hall, categories, rushed: total > 0 ? 1 - done / total : 0, items };
+}
+
 /** Totals across several categories. */
 export function sumTotals(plan: Plan, categories: readonly Category[] = CATEGORIES): Totals {
   const sum = emptyTotals();
