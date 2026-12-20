@@ -8,6 +8,7 @@ import {
   startUpgrade,
   TrackerError,
   upgradesUnderway,
+  workerStatus,
 } from "../src/tracker";
 import type { VillageExport } from "../src/villageExport";
 
@@ -211,5 +212,48 @@ describe("availableUpgrades", () => {
         }),
       ),
     ).toContain("archer");
+  });
+});
+
+describe("workerStatus", () => {
+  const withHuts: GameDataBundle = {
+    ...bundle,
+    items: [
+      ...bundle.items,
+      item({
+        id: 40,
+        key: "builders-hut",
+        name: "Builder's Hut",
+        kind: "building",
+        levels: [lvl(1)],
+      }),
+      item({ id: 41, key: "bobs-hut", name: "B.O.B's Hut", kind: "building", levels: [lvl(1)] }),
+    ],
+  };
+
+  it("counts busy builders and the research left", () => {
+    const status = workerStatus(
+      withHuts,
+      village({
+        buildings: [
+          { data: 1, lvl: 1, cnt: 1 },
+          { data: 2, lvl: 1, cnt: 2, timer: 500 },
+          { data: 2, lvl: 2, cnt: 1, timer: 200 },
+          { data: 40, lvl: 1, cnt: 5 },
+          { data: 41, lvl: 1 },
+        ],
+        units: [{ data: 10, lvl: 1, timer: 900 }],
+      }),
+    );
+    expect(status).toEqual({ builders: 6, busy: 3, nextBuilderSeconds: 200, labSeconds: 900 });
+  });
+
+  it("says when everyone is idle", () => {
+    expect(workerStatus(withHuts, village({ pets: [] }))).toEqual({
+      builders: 1,
+      busy: 0,
+      nextBuilderSeconds: null,
+      labSeconds: null,
+    });
   });
 });

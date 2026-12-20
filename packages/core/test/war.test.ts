@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { orientWar, parseApiTime, warAttacks, warOutcome, warRecord } from "../src/war";
+import {
+  memberWarStatus,
+  orientWar,
+  parseApiTime,
+  warAttacks,
+  warOutcome,
+  warRecord,
+} from "../src/war";
 
 describe("parseApiTime", () => {
   it("reads the API's compact UTC times", () => {
@@ -59,5 +66,15 @@ describe("orientWar", () => {
       clan: { tag: "#B" },
       opponent: { tag: "#A" },
     });
+  });
+});
+
+describe("memberWarStatus", () => {
+  const members = [
+    { tag: "#A", name: "A", mapPosition: 1, attacks: [{ stars: 3, destructionPercentage: 100 }] },
+  ];
+  it("counts a member's attacks and stars", () => {
+    expect(memberWarStatus(members, "#A", 2)).toEqual({ attacks: 1, allowed: 2, stars: 3 });
+    expect(memberWarStatus(members, "#B", 2)).toBeNull();
   });
 });

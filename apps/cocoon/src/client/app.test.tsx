@@ -185,6 +185,102 @@ describe("the app", () => {
     await expect.element(screen.getByRole("heading", { name: "Village not found" })).toBeVisible();
   });
 
+  it("shows a signed-in player their war, raid weekend and season", async () => {
+    const soon = (hours: number) =>
+      new Date(Date.now() + hours * 3_600_000).toISOString().replace(/[-:]/g, "");
+    const member = (tag: string, attacks: number) => ({
+      tag,
+      name: tag,
+      mapPosition: 1,
+      attacks: Array.from({ length: attacks }, (_, i) => ({
+        attackerTag: tag,
+        defenderTag: "#X",
+        stars: 2,
+        destructionPercentage: 70,
+        order: i + 1,
+      })),
+    });
+    const responses: Record<string, unknown> = {
+      "/api/auth/me": { account: { tag: "#2PP", name: "Chief" } },
+      "/api/players/%232PP": {
+        tag: "#2PP",
+        name: "Chief",
+        expLevel: 200,
+        townHallLevel: 16,
+        trophies: 5100,
+        bestTrophies: 5500,
+        donations: 1234,
+        donationsReceived: 456,
+        attackWins: 12,
+        clan: { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23 },
+        heroes: [],
+        troops: [],
+        spells: [],
+        heroEquipment: [],
+        labels: [],
+        achievements: [],
+      },
+      "/api/clans/%23YCRRYR8V/war": {
+        state: "inWar",
+        teamSize: 15,
+        attacksPerMember: 2,
+        startTime: soon(-3),
+        endTime: soon(5),
+        clan: {
+          tag: "#YCRRYR8V",
+          name: "Rocks",
+          stars: 20,
+          attacks: 10,
+          destructionPercentage: 60,
+          members: [member("#2PP", 1)],
+        },
+        opponent: {
+          tag: "#9QQ",
+          name: "Foes",
+          stars: 18,
+          attacks: 9,
+          destructionPercentage: 55,
+          members: [],
+        },
+      },
+      "/api/clans/%23YCRRYR8V/raids": [
+        {
+          state: "ongoing",
+          startTime: soon(-24),
+          endTime: soon(48),
+          capitalTotalLoot: 120_000,
+          raidsCompleted: 2,
+          totalAttacks: 40,
+          enemyDistrictsDestroyed: 12,
+          offensiveReward: 0,
+          defensiveReward: 0,
+          members: [],
+          attackLog: [],
+          defenseLog: [],
+        },
+      ],
+      "/api/villages/sync": { villages: [], removed: {} },
+    };
+    const fetchSpy = vi
+      .spyOn(window, "fetch")
+      .mockImplementation(async (input) => Response.json(responses[String(input)] ?? {}));
+    try {
+      const { screen } = await renderApp();
+      await expect.element(screen.getByRole("heading", { name: "Hi, Chief" })).toBeVisible();
+      const war = screen.getByRole("region", { name: "War" });
+      await expect.element(war.getByText("1 of 2 attacks left")).toBeVisible();
+      await expect.element(war.getByText(/^Ends in/)).toBeVisible();
+      const raids = screen.getByRole("region", { name: "Raid weekend" });
+      await expect.element(raids.getByText("5 of 5 attacks left")).toBeVisible();
+      await expect.element(raids.getByText("120K")).toBeVisible();
+      await expect
+        .element(screen.getByRole("region", { name: "This season" }).getByText("1,234"))
+        .toBeVisible();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("looks up the example player and shows their army against their Town Hall", async () => {
     const player = {
       tag: "#899QVV9",

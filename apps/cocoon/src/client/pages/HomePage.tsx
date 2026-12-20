@@ -1,14 +1,18 @@
-import { townHallLevelOf } from "@cocoon/core";
+import { formatDuration, townHallLevelOf, workerStatus } from "@cocoon/core";
+import type { GameDataBundle } from "@cocoon/game-data";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { useAccount } from "../account";
 import { GameIcon } from "../components/GameIcon";
 import { Hero } from "../components/Hero";
 import { SampleVillage } from "../components/SampleVillage";
 import { VillageImport } from "../components/VillageImport";
 import { useGameData } from "../gameData";
+import { Today } from "../home/Today";
+import { currentVillage } from "../planner/live";
 import { Skeleton } from "../ui/Skeleton";
 import { useTitle } from "../useTitle";
-import { useVillages, villageSlug } from "../villages";
+import { type SavedVillage, useVillages, villageSlug } from "../villages";
 
 export function HomePage() {
   useTitle(undefined);
@@ -16,19 +20,25 @@ export function HomePage() {
   const villages = Object.values(useVillages((state) => state.villages)).toSorted((a, b) =>
     b.savedAt.localeCompare(a.savedAt),
   );
+  const account = useAccount();
   const navigate = useNavigate();
   const open = (id: string) =>
     navigate({ to: "/villages/$villageSlug", params: { villageSlug: villageSlug(id) } });
 
   return (
     <>
+      {account.data && <Today account={account.data} />}
       {villages.length > 0 ? (
         <section className="flex flex-col gap-1">
-          <h1 className="text-4xl text-game">Your villages</h1>
+          {account.data ? (
+            <h2 className="text-2xl text-game">Your villages</h2>
+          ) : (
+            <h1 className="text-4xl text-game">Your villages</h1>
+          )}
           <p className="text-muted">Pick up where you left off, or add another village.</p>
         </section>
       ) : (
-        <Hero />
+        !account.data && <Hero />
       )}
 
       {villages.length > 0 && (
@@ -61,6 +71,7 @@ export function HomePage() {
                       {townHall > 0 && <>Town Hall {townHall} · </>}
                       saved {new Date(saved.savedAt).toLocaleDateString()}
                     </span>
+                    {gameData.data && <Workers bundle={gameData.data} saved={saved} />}
                   </span>
                   <ChevronRight
                     aria-hidden
@@ -74,7 +85,9 @@ export function HomePage() {
       )}
 
       <section id="add" className="flex scroll-mt-20 flex-col gap-4">
-        {villages.length > 0 && <h2 className="text-2xl text-game">Add a village</h2>}
+        {(villages.length > 0 || account.data) && (
+          <h2 className="text-2xl text-game">Add a village</h2>
+        )}
         <div className="grid items-start gap-6 md:grid-cols-2">
           <VillageImport onSaved={open} />
           {gameData.data ? (
@@ -92,5 +105,30 @@ export function HomePage() {
         )}
       </section>
     </>
+  );
+}
+
+/** What a saved village's builders and Laboratory are doing now. */
+function Workers({ bundle, saved }: { bundle: GameDataBundle; saved: SavedVillage }) {
+  const status = workerStatus(bundle, currentVillage(bundle, saved));
+  const free = status.builders - status.busy;
+  return (
+    <span className="text-sm">
+      {free > 0 ? (
+        <span className="font-medium text-accent">
+          {free} of {status.builders} {status.builders === 1 ? "builder" : "builders"} free
+        </span>
+      ) : (
+        <span>
+          All builders busy
+          {status.nextBuilderSeconds !== null &&
+            ` · next free in ${formatDuration(status.nextBuilderSeconds)}`}
+        </span>
+      )}
+      <span className="text-muted">
+        {" · "}
+        {status.labSeconds === null ? "lab idle" : `lab ${formatDuration(status.labSeconds)}`}
+      </span>
+    </span>
   );
 }

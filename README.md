@@ -27,6 +27,8 @@ Early scaffold. Working today:
   log, Clan War League standings and raid weekends by tag or name
 - **Sign-in:** prove a player account is yours with the API token from the game's settings
   (checked with Supercell, never stored); sessions live in a Durable Object
+- **Home page:** signed in, your war (or league day) with the attacks you have left, the raid
+  weekend and your season at a glance; every saved village shows its free builders and lab
 - **Clan history:** once a member signs in, Cocoon records the clan's wars, Clan War League
   seasons and raid weekends as they happen, past what the game keeps, with each member's attacks,
   stars and missed attacks

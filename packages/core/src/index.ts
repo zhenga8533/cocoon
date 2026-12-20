@@ -83,7 +83,7 @@ export {
   type UnitProgress,
   type VillageProgress,
 } from "./profile";
-export { capitalsDestroyed, type Raider, raidParticipation } from "./raid";
+export { capitalsDestroyed, nextRaidWeekend, type Raider, raidParticipation } from "./raid";
 export { createSampleVillage } from "./sampleVillage";
 export {
   type Clock,
@@ -113,6 +113,8 @@ export {
   startUpgrade,
   TrackerError,
   upgradesUnderway,
+  type WorkerStatus,
+  workerStatus,
 } from "./tracker";
 export {
   type ParseResult,
@@ -124,6 +126,7 @@ export {
 } from "./villageExport";
 export { type WallCost, type WallCounts, wallCountsOf, wallUpgradeCost } from "./walls";
 export {
+  memberWarStatus,
   orientWar,
   parseApiTime,
   type WarMemberLike,

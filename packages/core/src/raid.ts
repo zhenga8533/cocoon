@@ -42,3 +42,18 @@ export function capitalsDestroyed(
 ): number {
   return log.filter((raid) => raid.districtsDestroyed >= raid.districtCount).length;
 }
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * The next raid weekend to start after `now`: raids run from Friday 07:00 UTC to Monday 07:00
+ * UTC each week.
+ */
+export function nextRaidWeekend(now: number): { start: number; end: number } {
+  const date = new Date(now);
+  const midnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  // Days to Friday (5): 0 when today is Friday.
+  let start = midnight + ((5 - date.getUTCDay() + 7) % 7) * 24 * HOUR_MS + 7 * HOUR_MS;
+  if (start <= now) start += 7 * 24 * HOUR_MS;
+  return { start, end: start + 3 * 24 * HOUR_MS };
+}

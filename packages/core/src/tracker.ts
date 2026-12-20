@@ -290,3 +290,39 @@ function tidy(entries: readonly VillageExportItem[]): VillageExportItem[] {
   }
   return out;
 }
+
+/** How a village's workers are doing right now. */
+export interface WorkerStatus {
+  /** Builders the village has: its Builder's Huts and B.O.B's Hut. */
+  builders: number;
+  /** Builders on an upgrade. */
+  busy: number;
+  /** Seconds until the next builder frees up, or null when none is busy. */
+  nextBuilderSeconds: number | null;
+  /** Seconds left on the research, or null when the Laboratory is idle. */
+  labSeconds: number | null;
+}
+
+/** What a village's builders and Laboratory are doing, from the timers in its entries. */
+export function workerStatus(bundle: GameDataBundle, village: VillageExport): WorkerStatus {
+  const idOf = (key: string) =>
+    bundle.items.find((item) => item.key === key && item.village === "home")?.id;
+  const copies = (key: string) => {
+    const id = idOf(key);
+    return village.buildings
+      .filter((entry) => entry.data === id)
+      .reduce((sum, entry) => sum + (entry.cnt ?? 1), 0);
+  };
+  const builders = Math.max(1, copies("builders-hut") + (copies("bobs-hut") > 0 ? 1 : 0));
+  const underway = upgradesUnderway(bundle, village);
+  const building = underway.filter((u) => u.pool === "builder");
+  return {
+    builders,
+    busy: Math.min(
+      builders,
+      building.reduce((sum, u) => sum + u.count, 0),
+    ),
+    nextBuilderSeconds: building[0]?.secondsLeft ?? null,
+    labSeconds: underway.find((u) => u.pool === "lab")?.secondsLeft ?? null,
+  };
+}

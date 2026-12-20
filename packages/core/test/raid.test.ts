@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capitalsDestroyed, raidParticipation } from "../src/raid";
+import { capitalsDestroyed, nextRaidWeekend, raidParticipation } from "../src/raid";
 
 const raider = (tag: string, attacks: number, looted: number, bonus = 0) => ({
   tag,
@@ -34,5 +34,18 @@ describe("capitalsDestroyed", () => {
     });
     expect(capitalsDestroyed([raid(9, 9), raid(6, 9), raid(8, 8)])).toBe(2);
     expect(capitalsDestroyed([])).toBe(0);
+  });
+});
+
+describe("nextRaidWeekend", () => {
+  it("finds the next Friday at 07:00 UTC", () => {
+    // Sunday 20 December 2026.
+    expect(nextRaidWeekend(Date.UTC(2026, 11, 20, 12))).toEqual({
+      start: Date.UTC(2026, 11, 25, 7),
+      end: Date.UTC(2026, 11, 28, 7),
+    });
+    // Friday before 07:00, then after.
+    expect(nextRaidWeekend(Date.UTC(2026, 11, 25, 6)).start).toBe(Date.UTC(2026, 11, 25, 7));
+    expect(nextRaidWeekend(Date.UTC(2026, 11, 25, 8)).start).toBe(Date.UTC(2027, 0, 1, 7));
   });
 });
