@@ -115,6 +115,9 @@ for (const item of bundle.items) {
     jobs.push({ key: item.key, level, layers: [...under, main] });
   }
 }
+for (const troop of bundle.superTroopBoosts?.troops ?? []) {
+  if (troop.icon) jobs.push({ key: troop.key, level: 1, layers: [troop.icon] });
+}
 for (const [resource, icon] of Object.entries(bundle.resourceIcons ?? {})) {
   jobs.push({ key: resourceArtKey(resource), level: 1, layers: [icon] });
 }

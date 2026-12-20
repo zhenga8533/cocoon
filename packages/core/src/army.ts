@@ -10,7 +10,7 @@ export interface ArmyRoom {
 
 /** How an army builder sorts what can be trained, by the building that trains it. */
 export type ArmyGroup =
-  "elixirTroops" | "darkTroops" | "siegeMachines" | "elixirSpells" | "darkSpells";
+  "elixirTroops" | "darkTroops" | "superTroops" | "siegeMachines" | "elixirSpells" | "darkSpells";
 
 /** The building that trains each group, by its key in the game data. */
 const GROUP_BUILDINGS: Readonly<Record<string, ArmyGroup>> = {
@@ -24,6 +24,7 @@ const GROUP_BUILDINGS: Readonly<Record<string, ArmyGroup>> = {
 export const ARMY_GROUPS: readonly ArmyGroup[] = [
   "elixirTroops",
   "darkTroops",
+  "superTroops",
   "siegeMachines",
   "elixirSpells",
   "darkSpells",
@@ -57,8 +58,48 @@ export function armyCapacity(
 }
 
 /**
- * Home-village troops, siege machines and spells by group, with the Town Hall that unlocks each.
- * Anything not trained in one of the five army buildings (such as squads) is left out.
+ * Super troops as items, so they can be listed like any troop. A super troop has its original's
+ * level, so its levels are the original's from the one needed to boost it, each reachable once
+ * the Town Hall can boost super troops at all. They cost nothing: they are boosted, not upgraded.
+ * Listed in the game's order.
+ */
+export function superTroopItems(bundle: GameDataBundle): Upgradable[] {
+  const boosts = bundle.superTroopBoosts;
+  if (!boosts) return [];
+  const byId = new Map(bundle.items.map((item) => [item.id, item]));
+  const items: Upgradable[] = [];
+  for (const troop of boosts.troops) {
+    const original = byId.get(troop.original);
+    if (!original) continue;
+    const levels = original.levels
+      .filter((level) => level.level >= troop.minOriginalLevel)
+      .map((level) => ({
+        level: level.level,
+        cost: [],
+        durationSeconds: 0,
+        hallLevel: Math.max(level.hallLevel, boosts.minHallLevel),
+      }));
+    if (!levels.length) continue;
+    items.push({
+      id: troop.id,
+      key: troop.key,
+      name: troop.name,
+      ...(troop.tid ? { tid: troop.tid } : {}),
+      kind: "troop",
+      village: "home",
+      ...(troop.icon ? { icon: troop.icon } : {}),
+      housingSpace: troop.housingSpace,
+      levels,
+    });
+  }
+  // Rows in the troops file follow the barracks, elixir troops first.
+  return items.sort((a, b) => a.id - b.id);
+}
+
+/**
+ * Home-village troops, super troops, siege machines and spells by group, with the Town Hall that
+ * unlocks each. Anything not trained in one of the five army buildings (such as squads) is left
+ * out.
  */
 export function armyUnits(bundle: GameDataBundle): Map<ArmyGroup, Upgradable[]> {
   const buildings = new Map(bundle.items.map((item) => [item.id, item]));
@@ -70,7 +111,22 @@ export function armyUnits(bundle: GameDataBundle): Map<ArmyGroup, Upgradable[]> 
     const group = producer ? GROUP_BUILDINGS[producer.key] : undefined;
     if (group) groups.get(group)?.push(item);
   }
+  groups.set("superTroops", superTroopItems(bundle));
   return groups;
+}
+
+/**
+ * The kinds of super troop in an army, in the order first added. The game boosts only a few at
+ * once (`superTroopBoosts.maxActive`), so an army can't hold more kinds than that; a Clan Castle
+ * can, as each comes from a different clanmate's boost.
+ */
+export function superTroopKinds(
+  slots: readonly ArmySlot[],
+  units: ReadonlyMap<number, { group: ArmyGroup }>,
+): number[] {
+  return slots
+    .filter((slot) => slot.count > 0 && units.get(slot.id)?.group === "superTroops")
+    .map((slot) => slot.id);
 }
 
 /** One kind of unit in an army: its game-data id and how many. */

@@ -40,6 +40,43 @@ describe("buildBundle", () => {
     expect(keys.some((k) => k.includes("ghost"))).toBe(false);
   });
 
+  it("pairs super troops with the troop they boost", () => {
+    expect(bundle.superTroopBoosts).toEqual({
+      minHallLevel: 11,
+      maxActive: 2,
+      troops: [
+        {
+          id: 4_000_001,
+          key: "super-barbarian",
+          name: "Super Barbarian",
+          tid: "TID_SUPER_BARBARIAN",
+          icon: { file: "sc/ui.sc", name: "icon_unit_super_barbarian" },
+          housingSpace: 5,
+          original: 4_000_000,
+          minOriginalLevel: 2,
+        },
+      ],
+    });
+  });
+
+  it("skips a super troop licence for a troop that isn't one, with a warning", () => {
+    const result = buildBundle({
+      tables: {
+        ...tables,
+        superLicences: parseSupercellCsv(
+          "Name,Original,MinOriginalLevel,Replacement\nString,String,int,String\nSuperGhost,Ghost,1,Ghost",
+        ),
+      },
+      texts,
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    });
+    expect(result.bundle.superTroopBoosts?.troops).toEqual([]);
+    expect(result.warnings).toEqual([
+      "super_licences/SuperGhost: unknown troop or missing level or housing, skipped",
+    ]);
+  });
+
   it("reads buildings as the cost of reaching each level", () => {
     expect(item("cannon")).toMatchObject({
       kind: "building",
@@ -298,6 +335,7 @@ describe("buildBundle", () => {
           "UnusedPrototype,TID_BARBARIAN,,Barrack,1,Elixir,1,,,1,1,,,,",
         ].join("\n"),
       ),
+      superLicences: parseSupercellCsv("Name,Original\nString,String"),
     };
     const result = buildBundle({
       tables: copied,

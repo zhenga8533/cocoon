@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-20T16:29:39.783Z",
+  "extractedAt": "2026-12-20T20:23:52.104Z",
   "items": [
     {
       "id": 1000000,
@@ -62083,6 +62083,233 @@
     "Ice Hound",
     "Super Bowler"
   ],
+  "superTroopBoosts": {
+    "minHallLevel": 10,
+    "maxActive": 2,
+    "troops": [
+      {
+        "id": 4000044,
+        "key": "super-barbarian",
+        "name": "Super Barbarian",
+        "tid": "TID_CHARACTER_ELITE_BARBARIAN",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_barbarian"
+        },
+        "housingSpace": 5,
+        "original": 4000000,
+        "minOriginalLevel": 7
+      },
+      {
+        "id": 4000047,
+        "key": "sneaky-goblin",
+        "name": "Sneaky Goblin",
+        "tid": "TID_CHARACTER_ELITE_GOBLIN",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_goblin"
+        },
+        "housingSpace": 3,
+        "original": 4000003,
+        "minOriginalLevel": 6
+      },
+      {
+        "id": 4000046,
+        "key": "super-giant",
+        "name": "Super Giant",
+        "tid": "TID_CHARACTER_ELITE_GIANT",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_giant"
+        },
+        "housingSpace": 10,
+        "original": 4000002,
+        "minOriginalLevel": 8
+      },
+      {
+        "id": 4000048,
+        "key": "super-wall-breaker",
+        "name": "Super Wall Breaker",
+        "tid": "TID_CHARACTER_ELITE_WALLBREAKER",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_wallbreaker"
+        },
+        "housingSpace": 8,
+        "original": 4000004,
+        "minOriginalLevel": 6
+      },
+      {
+        "id": 4000045,
+        "key": "super-archer",
+        "name": "Super Archer",
+        "tid": "TID_CHARACTER_MAGIC_ARCHER",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_archer"
+        },
+        "housingSpace": 12,
+        "original": 4000001,
+        "minOriginalLevel": 7
+      },
+      {
+        "id": 4000062,
+        "key": "super-witch",
+        "name": "Super Witch",
+        "tid": "TID_CHARACTER_SUPER_WITCH",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_witch"
+        },
+        "housingSpace": 40,
+        "original": 4000028,
+        "minOriginalLevel": 4
+      },
+      {
+        "id": 4000052,
+        "key": "inferno-dragon",
+        "name": "Inferno Dragon",
+        "tid": "TID_CHARACTER_INFERNO_DRAGON",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_infernodragon"
+        },
+        "housingSpace": 15,
+        "original": 4000010,
+        "minOriginalLevel": 5
+      },
+      {
+        "id": 4000061,
+        "key": "super-valkyrie",
+        "name": "Super Valkyrie",
+        "tid": "TID_CHARACTER_SUPER_VALKYRIE",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_valkyrie"
+        },
+        "housingSpace": 20,
+        "original": 4000025,
+        "minOriginalLevel": 6
+      },
+      {
+        "id": 4000056,
+        "key": "super-minion",
+        "name": "Super Minion",
+        "tid": "TID_SUPER_MINION",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_minion"
+        },
+        "housingSpace": 12,
+        "original": 4000023,
+        "minOriginalLevel": 7
+      },
+      {
+        "id": 4000050,
+        "key": "super-wizard",
+        "name": "Super Wizard",
+        "tid": "TID_SUPER_WIZARD",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_wizard"
+        },
+        "housingSpace": 10,
+        "original": 4000006,
+        "minOriginalLevel": 8
+      },
+      {
+        "id": 4000064,
+        "key": "ice-hound",
+        "name": "Ice Hound",
+        "tid": "TID_ICE_HOUND",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_icehound"
+        },
+        "housingSpace": 40,
+        "original": 4000030,
+        "minOriginalLevel": 4
+      },
+      {
+        "id": 4000049,
+        "key": "rocket-balloon",
+        "name": "Rocket Balloon",
+        "tid": "TID_CHARACTER_HASTY_BALLOON",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_balloon"
+        },
+        "housingSpace": 8,
+        "original": 4000005,
+        "minOriginalLevel": 7
+      },
+      {
+        "id": 4000067,
+        "key": "super-bowler",
+        "name": "Super Bowler",
+        "tid": "TID_SUPER_BOWLER",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_bowler"
+        },
+        "housingSpace": 30,
+        "original": 4000033,
+        "minOriginalLevel": 3
+      },
+      {
+        "id": 4000051,
+        "key": "super-dragon",
+        "name": "Super Dragon",
+        "tid": "TID_SUPER_DRAGON",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_dragon"
+        },
+        "housingSpace": 40,
+        "original": 4000008,
+        "minOriginalLevel": 6
+      },
+      {
+        "id": 4000053,
+        "key": "super-miner",
+        "name": "Super Miner",
+        "tid": "TID_SUPER_MINER",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_miner"
+        },
+        "housingSpace": 24,
+        "original": 4000011,
+        "minOriginalLevel": 6
+      },
+      {
+        "id": 4000058,
+        "key": "super-hog-rider",
+        "name": "Super Hog Rider",
+        "tid": "TID_CHARACTER_SUPER_HOG_RIDER",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_hogrider"
+        },
+        "housingSpace": 12,
+        "original": 4000024,
+        "minOriginalLevel": 9
+      },
+      {
+        "id": 4000054,
+        "key": "super-yeti",
+        "name": "Super Yeti",
+        "tid": "TID_CHARACTER_SUPER_YETI",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_yeti"
+        },
+        "housingSpace": 35,
+        "original": 4000013,
+        "minOriginalLevel": 2
+      }
+    ]
+  },
   "loot": {
     "byHall": [
       {

@@ -10,6 +10,7 @@ export const DATA_FILES = {
   townHallLevels: "logic/townhall_levels.csv",
   globals: "logic/globals.csv",
   resources: "logic/resources.csv",
+  superLicences: "logic/super_licences.csv",
   texts: "localization/texts.csv",
 } as const;
 

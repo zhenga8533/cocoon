@@ -67,6 +67,39 @@ describe("the army builder", () => {
     await expect.element(screen.getByRole("button", { name: "Add Barbarian" })).toBeDisabled();
   });
 
+  it("adds super troops, two kinds at most", async () => {
+    const { screen, router } = await renderTools("/tools?th=16");
+    await screen.getByRole("button", { name: "Add Super Barbarian" }).click();
+    await screen.getByRole("button", { name: "Add Sneaky Goblin" }).click();
+    await expect
+      .element(screen.getByRole("meter", { name: "Troops" }))
+      .toHaveAttribute("aria-valuetext", "8 of 320");
+    expect(router.state.location.search).toMatchObject({ army: "u1x44-1x47" });
+    await expect.element(screen.getByRole("button", { name: "Add Super Giant" })).toBeDisabled();
+    // More of a boosted one is fine.
+    await expect.element(screen.getByRole("button", { name: "Add Super Barbarian" })).toBeEnabled();
+    await expect.element(screen.getByText("Boost up to 2 at once (2 of 2)")).toBeVisible();
+  });
+
+  it("lets the Clan Castle hold any super troops", async () => {
+    const { screen } = await renderTools("/tools?th=16&army=u1x44-1x47");
+    await screen.getByRole("tab", { name: "Clan Castle" }).click();
+    await expect.element(screen.getByRole("button", { name: "Add Super Giant" })).toBeEnabled();
+  });
+
+  it("flags an army link with too many super troops", async () => {
+    const { screen } = await renderTools("/tools?th=16&army=u1x44-1x45-1x46");
+    await expect
+      .element(screen.getByText("3 super troops: only 2 can be boosted at once."))
+      .toBeVisible();
+  });
+
+  it("has no super troops below the Town Hall that can boost them", async () => {
+    const { screen } = await renderTools("/tools?th=9");
+    await expect.element(screen.getByRole("button", { name: "Add Barbarian" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Super troops" }).elements()).toHaveLength(0);
+  });
+
   it("ignores an army link it can't read", async () => {
     const { screen } = await renderTools("/tools?army=u1x0--x");
     await expect.element(screen.getByText("Nothing added yet.")).toBeVisible();

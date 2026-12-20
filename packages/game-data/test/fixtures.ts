@@ -44,7 +44,7 @@ export const rawFiles: Record<keyof Tables, string> = {
     "Barbarian,TID_BARBARIAN,,Barrack,1,Elixir,1,100,1,45,9,,,sc/ui.sc,icon_unit_barbarian,1",
     ",,,,,,2,200,2,54,11,,,,,",
     ",,,,,,2,,,65,14,,,,,",
-    "SuperBarbarian,TID_SUPER_BARBARIAN,,Barrack,1,Elixir,1,,,500,100,,TRUE,,,1",
+    "SuperBarbarian,TID_SUPER_BARBARIAN,,Barrack,1,Elixir,1,,,500,100,,TRUE,sc/ui.sc,icon_unit_super_barbarian,5",
     "Ghost,TID_GHOST,,Barrack,1,Elixir,1,,,1,1,TRUE,,,,1",
   ),
   traps: csv(
@@ -103,9 +103,16 @@ export const rawFiles: Record<keyof Tables, string> = {
     "BOOSTER_PET_SHOP_DURATION,3600,",
     "RESOURCE_PRODUCTION_LOOT_PERCENTAGE,50,",
     "RESOURCE_PRODUCTION_LOOT_PERCENTAGE_DARK_ELIXIR,75,",
+    "MIN_TH_LEVEL_FOR_SUPER_LICENCES,11,",
+    "MAX_ACTIVE_SUPER_LICENCES,2,",
     "LOOT_MULTIPLIER_BY_TH_DIFF,,,150",
     ",,,100",
     ",,,50",
+  ),
+  superLicences: csv(
+    "Name,Original,MinOriginalLevel,Replacement,DurationH",
+    "String,String,int,String,int",
+    "SuperBarbarian,Barbarian,2,SuperBarbarian,72",
   ),
   resources: csv(
     "Name,IconSWF,IconExportName",
