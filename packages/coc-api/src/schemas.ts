@@ -16,8 +16,27 @@ export const PlayerItem = z.object({
   level: z.number().int(),
   maxLevel: z.number().int(),
   village: z.enum(["home", "builderBase", "clanCapital"]).or(z.string()),
+  /** Super troops only: whether it is boosted now. */
+  superTroopIsActive: z.boolean().optional(),
 });
 export type PlayerItem = z.infer<typeof PlayerItem>;
+
+export const PlayerHero = PlayerItem.extend({
+  /** The equipment the hero has on. */
+  equipment: PlayerItem.array().optional(),
+});
+export type PlayerHero = z.infer<typeof PlayerHero>;
+
+const League = z.object({ id: z.number(), name: z.string(), iconUrls: IconUrls.optional() });
+
+export const PlayerAchievement = z.object({
+  name: z.string(),
+  stars: z.number().int(),
+  value: z.number(),
+  target: z.number(),
+  info: z.string().optional(),
+  village: z.string().optional(),
+});
 
 export const Player = z.object({
   tag: z.string(),
@@ -29,6 +48,16 @@ export const Player = z.object({
   trophies: z.number().int(),
   bestTrophies: z.number().int(),
   warStars: z.number().int().optional(),
+  attackWins: z.number().int().optional(),
+  defenseWins: z.number().int().optional(),
+  builderBaseTrophies: z.number().int().optional(),
+  bestBuilderBaseTrophies: z.number().int().optional(),
+  donations: z.number().int().optional(),
+  donationsReceived: z.number().int().optional(),
+  clanCapitalContributions: z.number().int().optional(),
+  /** The player's rank in their clan: member, admin (elder), coLeader or leader. */
+  role: z.string().optional(),
+  warPreference: z.string().optional(),
   clan: z
     .object({
       tag: z.string(),
@@ -37,8 +66,12 @@ export const Player = z.object({
       badgeUrls: IconUrls.optional(),
     })
     .optional(),
-  league: z.object({ id: z.number(), name: z.string(), iconUrls: IconUrls }).optional(),
-  heroes: PlayerItem.array().default([]),
+  league: League.optional(),
+  leagueTier: League.optional(),
+  builderBaseLeague: League.optional(),
+  labels: z.array(z.object({ id: z.number(), name: z.string(), iconUrls: IconUrls })).default([]),
+  achievements: PlayerAchievement.array().default([]),
+  heroes: PlayerHero.array().default([]),
   heroEquipment: PlayerItem.array().default([]),
   troops: PlayerItem.array().default([]),
   spells: PlayerItem.array().default([]),

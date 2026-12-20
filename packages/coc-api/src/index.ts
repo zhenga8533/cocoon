@@ -1,2 +1,2 @@
 export { CocApiError, type CocClient, type CocClientOptions, createCocClient } from "./client";
-export { Player, PlayerItem } from "./schemas";
+export { Player, PlayerAchievement, PlayerHero, PlayerItem } from "./schemas";
