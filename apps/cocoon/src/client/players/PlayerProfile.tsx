@@ -1,8 +1,8 @@
 import type { Player } from "@cocoon/coc-api";
-import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { GameIcon } from "../components/GameIcon";
+import { ClanLink } from "../components/TagLink";
 import { formatAmount, ROLE_LABELS } from "../format";
 import { cn } from "../ui/cn";
 
@@ -63,9 +63,9 @@ export function PlayerProfile({ player }: { player: Player }) {
           </p>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {player.clan && (
-              <Link
-                to="/clans/$tag"
-                params={{ tag: player.clan.tag.slice(1) }}
+              <ClanLink
+                tag={player.clan.tag}
+                underline={false}
                 className={cn(chip, "transition-colors hover:border-gold/60 hover:bg-surface-2")}
               >
                 {player.clan.badgeUrls?.small && (
@@ -77,7 +77,7 @@ export function PlayerProfile({ player }: { player: Player }) {
                 {player.role && (
                   <span className="text-muted">{ROLE_LABELS[player.role] ?? player.role}</span>
                 )}
-              </Link>
+              </ClanLink>
             )}
             {league && (
               <Chip>

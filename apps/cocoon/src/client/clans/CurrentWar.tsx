@@ -1,8 +1,8 @@
 import type { ClanWar, WarAttack, WarClan } from "@cocoon/coc-api";
 import { formatDuration, parseApiTime, warAttacks, warOutcome } from "@cocoon/core";
-import { Link } from "@tanstack/react-router";
 import { Shield, Star, Swords } from "lucide-react";
 import { GameIcon } from "../components/GameIcon";
+import { ClanLink, PlayerLink } from "../components/TagLink";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { NameList } from "./NameList";
@@ -86,7 +86,15 @@ export function CurrentWar({
       {war.state === "inWar" && ours.remaining.length > 0 && (
         <NameList
           label="Attacks left"
-          names={ours.remaining.map((m) => `${m.name}${m.left > 1 ? ` ×${m.left}` : ""}`)}
+          items={ours.remaining.map((m) => ({
+            key: m.tag,
+            name: (
+              <>
+                <PlayerLink tag={m.tag}>{m.name}</PlayerLink>
+                {m.left > 1 && ` ×${m.left}`}
+              </>
+            ),
+          }))}
           count={ours.total - ours.used}
         />
       )}
@@ -123,13 +131,9 @@ function Side({ clan, end = false }: { clan: WarClan; end?: boolean }) {
       )}
       <span className="flex min-w-0 flex-col">
         {clan.tag ? (
-          <Link
-            to="/clans/$tag"
-            params={{ tag: clan.tag.slice(1) }}
-            className="min-w-0 hover:underline"
-          >
+          <ClanLink tag={clan.tag} className="min-w-0">
             {name}
-          </Link>
+          </ClanLink>
         ) : (
           name
         )}
@@ -175,7 +179,9 @@ function Lineup({
                 <span className="w-7 shrink-0 text-muted text-xs">TH{m.townhallLevel}</span>
               }
             />
-            <span className="min-w-0 flex-1 truncate">{m.name}</span>
+            <PlayerLink tag={m.tag} className="min-w-0 flex-1 truncate">
+              {m.name}
+            </PlayerLink>
             {slots.length > 0 && (
               <span className="flex shrink-0 gap-2">
                 {slots.map((slot, i) => (

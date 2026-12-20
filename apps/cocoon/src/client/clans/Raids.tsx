@@ -1,10 +1,10 @@
 import type { Clan, ClanMember, RaidClan, RaidDistrict, RaidSeason } from "@cocoon/coc-api";
 import { capitalsDestroyed, formatDuration, parseApiTime, raidParticipation } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { Castle, ShieldHalf, Swords, Users } from "lucide-react";
 import { useState } from "react";
 import { fetchRaids } from "../api";
+import { ClanLink, PlayerLink } from "../components/TagLink";
 import { formatAmount } from "../format";
 import { Card } from "../ui/Card";
 import { Skeleton } from "../ui/Skeleton";
@@ -126,7 +126,13 @@ function RaidWeekend({
       >
         <StatGrid stats={stats} />
         {ongoing && idle.length > 0 && (
-          <NameList label="Haven't raided" names={idle.map((m) => m.name)} />
+          <NameList
+            label="Haven't raided"
+            items={idle.map((m) => ({
+              key: m.tag,
+              name: <PlayerLink tag={m.tag}>{m.name}</PlayerLink>,
+            }))}
+          />
         )}
       </Card>
 
@@ -161,7 +167,9 @@ function RaidWeekend({
                 {raiders.map((r, i) => (
                   <tr key={r.tag}>
                     <td className="py-1.5 text-muted tabular-nums">{i + 1}</td>
-                    <td className="max-w-0 truncate py-1.5">{r.name}</td>
+                    <td className="max-w-0 truncate py-1.5">
+                      <PlayerLink tag={r.tag}>{r.name}</PlayerLink>
+                    </td>
                     <td className="py-1.5 text-right tabular-nums">
                       {r.attacks}
                       <span className="text-muted">/{r.attackLimit + r.bonusAttackLimit}</span>
@@ -235,13 +243,9 @@ function RaidRow({
       <div className="flex items-center gap-3">
         <ClanBadge urls={clan.badgeUrls} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <Link
-            to="/clans/$tag"
-            params={{ tag: clan.tag.slice(1) }}
-            className="truncate text-sm hover:underline"
-          >
+          <ClanLink tag={clan.tag} className="truncate text-sm">
             {clan.name}
-          </Link>
+          </ClanLink>
           <span className="text-muted text-xs">Capital level {clan.level}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end text-sm tabular-nums">
