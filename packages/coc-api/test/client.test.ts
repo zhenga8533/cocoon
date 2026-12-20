@@ -106,4 +106,57 @@ describe("createCocClient", () => {
     expect(clans).toHaveLength(1);
     await expect(client.searchClans("ab")).rejects.toMatchObject({ status: 400 });
   });
+
+  it("fetches the current war and the war log", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input) =>
+      String(input).includes("warlog")
+        ? Response.json({
+            items: [
+              {
+                result: "win",
+                endTime: "20261219T120000.000Z",
+                teamSize: 15,
+                clan: { tag: "#2PP", name: "Us", stars: 40, destructionPercentage: 90.5 },
+                opponent: { tag: "#2PQ", name: "Them", stars: 30, destructionPercentage: 70 },
+              },
+              {
+                result: null,
+                endTime: "20261210T120000.000Z",
+                teamSize: 15,
+                clan: { stars: 20, destructionPercentage: 60 },
+                opponent: { stars: 25, destructionPercentage: 65 },
+              },
+            ],
+          })
+        : Response.json({
+            state: "inWar",
+            teamSize: 5,
+            attacksPerMember: 2,
+            clan: {
+              tag: "#2PP",
+              members: [{ tag: "#P", name: "A", townhallLevel: 15, mapPosition: 1 }],
+            },
+          }),
+    );
+    const client = createCocClient({ baseUrl: "https://example.test/v1", token: "t", fetch });
+
+    const war = await client.getCurrentWar("#2PP");
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://example.test/v1/clans/%232PP/currentwar");
+    expect(war.clan?.members[0]?.attacks).toEqual([]);
+    expect(war.clan?.stars).toBe(0);
+
+    const log = await client.getWarLog("2pp", 10);
+    expect(fetch.mock.calls[1]?.[0]).toBe("https://example.test/v1/clans/%232PP/warlog?limit=10");
+    expect(log[1]?.result).toBeNull();
+    expect(await client.getCurrentWar("#2PP").then((w) => w.state)).toBe("inWar");
+  });
+
+  it("parses a clan that isn't at war", async () => {
+    const client = createCocClient({
+      baseUrl: "https://example.test/v1",
+      token: "t",
+      fetch: respond(200, { state: "notInWar" }),
+    });
+    expect(await client.getCurrentWar("#2PP")).toEqual({ state: "notInWar" });
+  });
 });

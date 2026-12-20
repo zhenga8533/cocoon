@@ -30,6 +30,11 @@ describe("API", () => {
     expect(await short.json()).toMatchObject({ error: "bad_request" });
   });
 
+  it("rejects invalid tags for wars", async () => {
+    expect((await get("/api/clans/NOT-A-TAG/war")).status).toBe(400);
+    expect((await get("/api/clans/NOT-A-TAG/warlog")).status).toBe(400);
+  });
+
   it("says clan lookups need an API token too", async () => {
     const res = await get(`/api/clans/${encodeURIComponent("#2PP")}`);
     expect(res.status).toBe(503);

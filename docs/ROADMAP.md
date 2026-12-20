@@ -14,8 +14,8 @@
    hold; Books and Hammers go to the longest upgrades they can do; an upgrade tracker keeps the
    village current between exports. Next: a real village export to test the assumptions against.
 4. **Calculators:** army builder, spell and damage calculators, wall and loot calculators.
-5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search). Next:
-   current war and war log; verify-token sign-in, D1 sync, war/CWL/raid tracking via Cron Triggers,
-   push notifications when builders free up.
+5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
+   war and war log). Next: Clan War League rounds and capital raids; verify-token sign-in, D1 sync,
+   war/CWL/raid history via Cron Triggers, push notifications when builders free up.
 6. **Layouts:** grid editor → analyzer (defense coverage heatmaps) → generator.
 7. **Assets** (done: every icon is drawn from the game files at build time).

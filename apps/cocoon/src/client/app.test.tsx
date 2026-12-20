@@ -271,15 +271,70 @@ describe("the app", () => {
       ],
     };
 
-    function mockApi() {
+    const warMember = (tag: string, name: string, mapPosition: number, attacks: number) => ({
+      tag,
+      name,
+      townhallLevel: 15,
+      mapPosition,
+      attacks: Array.from({ length: attacks }, (_, i) => ({
+        attackerTag: tag,
+        defenderTag: "#9Q",
+        stars: 3 - i,
+        destructionPercentage: 100 - i * 20,
+        order: i + 1,
+      })),
+      opponentAttacks: 0,
+    });
+    const war = {
+      state: "inWar",
+      teamSize: 2,
+      attacksPerMember: 2,
+      endTime: "20991231T000000.000Z",
+      clan: {
+        tag: "#YCRRYR8V",
+        name: "Rocks",
+        stars: 5,
+        destructionPercentage: 90,
+        attacks: 2,
+        members: [warMember("#2PP", "Alpha", 1, 2), warMember("#2PQ", "Bravo", 2, 0)],
+      },
+      opponent: {
+        tag: "#9QQ",
+        name: "Pebbles",
+        stars: 3,
+        destructionPercentage: 50.5,
+        attacks: 1,
+        members: [warMember("#9Q", "Zed", 1, 1), warMember("#9R", "Yan", 2, 0)],
+      },
+    };
+    const warLog = [
+      {
+        result: "win",
+        endTime: "20261210T120000.000Z",
+        teamSize: 15,
+        clan: { stars: 40, destructionPercentage: 92 },
+        opponent: { tag: "#8LL", name: "Boulders", stars: 31, destructionPercentage: 71 },
+      },
+      {
+        result: null,
+        endTime: "20261201T120000.000Z",
+        teamSize: 15,
+        clan: { stars: 30, destructionPercentage: 80 },
+        opponent: { stars: 33, destructionPercentage: 85 },
+      },
+    ];
+
+    function mockApi(clanData: object = clan) {
       return vi.spyOn(window, "fetch").mockImplementation(async (input) => {
         const url = String(input);
+        if (url.endsWith("/war")) return Response.json(war);
+        if (url.endsWith("/warlog")) return Response.json(warLog);
         if (url.startsWith("/api/clans?")) {
           return Response.json([
             { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23, members: 3, labels: [] },
           ]);
         }
-        return Response.json(clan);
+        return Response.json(clanData);
       });
     }
 
@@ -309,6 +364,50 @@ describe("the app", () => {
         await router.navigate({ to: "/clans" });
         await expect.element(screen.getByRole("link", { name: /Rocks/ })).toBeVisible();
         expect(useRecentClans.getState().items[0]?.tag).toBe("#YCRRYR8V");
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("shows the current war and the war log", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V");
+        const current = screen.getByRole("region", { name: "Battle day" });
+        await expect.element(current.getByText(/2 v 2 · 2 attacks each · Ends in/)).toBeVisible();
+        await expect.element(current.getByText("2/4 · 1/4 attacks")).toBeVisible();
+        await expect.element(current.getByText("Attacks left: Bravo ×2")).toBeVisible();
+        const ours = current.getByRole("region", { name: "Rocks lineup" });
+        await expect.element(ours.getByText("3 stars")).toBeInTheDocument();
+        await expect.element(ours.getByText("Attack unused").first()).toBeInTheDocument();
+
+        const log = screen.getByRole("region", { name: "War log" });
+        await expect
+          .element(log.getByText("Last 2 wars: 1 won · 0 lost · 1 league round"))
+          .toBeVisible();
+        await expect
+          .element(log.getByRole("link", { name: "Boulders" }))
+          .toHaveAttribute("href", "/clans/8LL");
+        await expect.element(log.getByText("Clan War League")).toBeVisible();
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("says when a clan's wars are private, without asking for them", async () => {
+      const fetchSpy = mockApi({
+        ...clan,
+        isWarLogPublic: false,
+        warTies: undefined,
+        warLosses: undefined,
+      });
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V");
+        await expect.element(screen.getByText(/keeps its war log private/)).toBeVisible();
+        const api = fetchSpy.mock.calls
+          .map(([url]) => String(url))
+          .filter((u) => u.startsWith("/api"));
+        expect(api).toEqual(["/api/clans/%23YCRRYR8V"]);
       } finally {
         fetchSpy.mockRestore();
       }

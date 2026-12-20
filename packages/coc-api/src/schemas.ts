@@ -139,3 +139,72 @@ export const Clan = ClanSummary.extend({
 export type Clan = z.infer<typeof Clan>;
 
 export const ClanSearch = z.object({ items: ClanSummary.array() });
+
+/** One attack in a war. */
+export const WarAttack = z.object({
+  attackerTag: z.string(),
+  defenderTag: z.string(),
+  stars: z.number().int(),
+  destructionPercentage: z.number(),
+  order: z.number().int(),
+  duration: z.number().int().optional(),
+});
+export type WarAttack = z.infer<typeof WarAttack>;
+
+export const WarMember = z.object({
+  tag: z.string(),
+  name: z.string(),
+  /** The war API spells it with a small h. */
+  townhallLevel: z.number().int(),
+  mapPosition: z.number().int(),
+  attacks: WarAttack.array().default([]),
+  opponentAttacks: z.number().int().default(0),
+  bestOpponentAttack: WarAttack.optional(),
+});
+export type WarMember = z.infer<typeof WarMember>;
+
+export const WarClan = z.object({
+  tag: z.string().optional(),
+  name: z.string().optional(),
+  badgeUrls: IconUrls.optional(),
+  clanLevel: z.number().int().optional(),
+  attacks: z.number().int().default(0),
+  stars: z.number().int().default(0),
+  destructionPercentage: z.number().default(0),
+  expEarned: z.number().int().optional(),
+  members: WarMember.array().default([]),
+});
+export type WarClan = z.infer<typeof WarClan>;
+
+/**
+ * A clan's current war. Outside a war only `state` ("notInWar") is set. Times are in the API's
+ * compact form, e.g. "20261220T120000.000Z".
+ */
+export const ClanWar = z.object({
+  /** notInWar, preparation, inWar or warEnded. */
+  state: z.string(),
+  teamSize: z.number().int().optional(),
+  attacksPerMember: z.number().int().optional(),
+  battleModifier: z.string().optional(),
+  preparationStartTime: z.string().optional(),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+  clan: WarClan.optional(),
+  opponent: WarClan.optional(),
+});
+export type ClanWar = z.infer<typeof ClanWar>;
+
+/** A finished war in the clan's war log. League wars have no result and no opponent name. */
+export const WarLogEntry = z.object({
+  /** win, lose or tie; absent for Clan War League rounds. */
+  result: z.string().nullish(),
+  endTime: z.string(),
+  teamSize: z.number().int(),
+  attacksPerMember: z.number().int().optional(),
+  battleModifier: z.string().optional(),
+  clan: WarClan.omit({ members: true }),
+  opponent: WarClan.omit({ members: true }),
+});
+export type WarLogEntry = z.infer<typeof WarLogEntry>;
+
+export const WarLog = z.object({ items: WarLogEntry.array() });
