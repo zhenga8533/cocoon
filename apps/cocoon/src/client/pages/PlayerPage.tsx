@@ -116,7 +116,7 @@ export function PlayerPage() {
 
 /** The players looked up before in this browser, to open again in one click. */
 function RecentPlayers() {
-  const { players, clear } = useRecentPlayers();
+  const { items: players, clear } = useRecentPlayers();
   if (players.length === 0) return null;
   return (
     <Card

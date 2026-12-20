@@ -14,6 +14,7 @@ export function AppShell() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inVillages = pathname === "/" || pathname.startsWith("/villages/");
   const inPlayers = pathname === "/players" || pathname.startsWith("/players/");
+  const inClans = pathname === "/clans" || pathname.startsWith("/clans/");
 
   return (
     // The CSP allows no inline <style>: Base UI's few rules are in styles.css instead.
@@ -29,7 +30,8 @@ export function AppShell() {
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
             <Link to="/" className="group mr-auto flex items-center gap-2.5 rounded-lg">
               <BrandMark />
-              <span className="text-2xl text-game">Cocoon</span>
+              {/* Phones show just the mark, so the three nav links fit. */}
+              <span className="text-2xl text-game max-[480px]:sr-only">Cocoon</span>
               <span className="hidden text-muted text-sm md:inline">Clash of Clans planner</span>
             </Link>
             <nav
@@ -48,8 +50,14 @@ export function AppShell() {
                 className={cn(navLink, inPlayers && activeNavLink)}
                 aria-current={inPlayers ? "page" : undefined}
               >
-                Player<span className="hidden sm:inline"> lookup</span>
-                <span className="sm:hidden">s</span>
+                Players
+              </Link>
+              <Link
+                to="/clans"
+                className={cn(navLink, inClans && activeNavLink)}
+                aria-current={inClans ? "page" : undefined}
+              >
+                Clans
               </Link>
             </nav>
             <ThemeToggle />

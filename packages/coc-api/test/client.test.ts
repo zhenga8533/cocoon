@@ -59,4 +59,51 @@ describe("createCocClient", () => {
     await expect(client.getPlayer("#NOPE")).rejects.toBeInstanceOf(CocApiError);
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it("fetches a clan with its members", async () => {
+    const fetch = respond(200, {
+      tag: "#YCRRYR8V",
+      name: "Rocks",
+      clanLevel: 23,
+      members: 1,
+      warWins: 120,
+      memberList: [
+        {
+          tag: "#899QVV9",
+          name: "Chief",
+          role: "admin",
+          townHallLevel: 14,
+          expLevel: 187,
+          trophies: 404,
+          clanRank: 1,
+          previousClanRank: 2,
+          donations: 50,
+          donationsReceived: 20,
+          playerHouse: { elements: [] },
+        },
+      ],
+    });
+    const client = createCocClient({ baseUrl: "https://example.test/v1", token: "t", fetch });
+
+    const clan = await client.getClan("ycrryr8v");
+
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://example.test/v1/clans/%23YCRRYR8V");
+    expect(clan.memberList[0]?.townHallLevel).toBe(14);
+    expect(clan.memberList[0]).not.toHaveProperty("playerHouse");
+    expect(clan.labels).toEqual([]);
+  });
+
+  it("searches clans by name", async () => {
+    const fetch = respond(200, {
+      items: [{ tag: "#2PP", name: "Rocks", clanLevel: 5, members: 30 }],
+      paging: { cursors: {} },
+    });
+    const client = createCocClient({ baseUrl: "https://example.test/v1", token: "t", fetch });
+
+    const clans = await client.searchClans(" Rocks ");
+
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://example.test/v1/clans?name=Rocks&limit=20");
+    expect(clans).toHaveLength(1);
+    await expect(client.searchClans("ab")).rejects.toMatchObject({ status: 400 });
+  });
 });

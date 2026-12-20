@@ -18,7 +18,8 @@ Early scaffold. Working today:
   to any Town Hall: progress per category, resources still to spend (and days of income), a
   builder / Laboratory / Pet House timeline with Town Hall upgrades, Gold Pass boosts, potions
   and income, a rush check, and every upgrade left. Villages are saved in your browser only.
-- Player lookup by tag through the official API (via the Worker proxy)
+- **Lookups** through the official API (via the Worker proxy): a player's profile and army
+  progress by tag, and a clan's profile, members and Town Hall mix by tag or name
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle of 208 items
   extracted from game 18.0.2 (December 2025; to be refreshed with the current version)
 
@@ -56,7 +57,7 @@ pnpm typecheck
 pnpm test
 ```
 
-Player lookup needs an API token. Create a key at
+Player and clan lookups need an API token. Create a key at
 [developer.clashofclans.com](https://developer.clashofclans.com), whitelisting the IP of the proxy in
 `apps/cocoon/wrangler.jsonc` (see [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md)), then:
 
@@ -73,7 +74,7 @@ Actions):
 1. Add the repository secrets `CLOUDFLARE_API_TOKEN` (a Cloudflare token from the "Edit Cloudflare
    Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
 2. Optionally add `COC_API_TOKEN`: a key from developer.clashofclans.com for the RoyaleAPI proxy
-   IP `45.79.218.79`. Each deploy uploads it as a Worker secret. Without it, player lookup answers
+   IP `45.79.218.79`. Each deploy uploads it as a Worker secret. Without it, lookups answer
    "not configured" and everything else works.
 3. Set the repository variable `DEPLOY_ENABLED` to `true`.
 

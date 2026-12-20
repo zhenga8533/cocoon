@@ -31,3 +31,11 @@ export const RESOURCE_ORDER: readonly Resource[] = [
   "builderGold",
   "builderElixir",
 ];
+
+/** A clan member's rank, as the game names it (the API calls Elders "admin"). */
+export const ROLE_LABELS: Record<string, string> = {
+  member: "Member",
+  admin: "Elder",
+  coLeader: "Co-leader",
+  leader: "Leader",
+};

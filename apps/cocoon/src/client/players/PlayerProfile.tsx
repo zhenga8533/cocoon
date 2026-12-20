@@ -1,15 +1,10 @@
 import type { Player } from "@cocoon/coc-api";
+import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { GameIcon } from "../components/GameIcon";
-import { formatAmount } from "../format";
-
-const ROLES: Record<string, string> = {
-  member: "Member",
-  admin: "Elder",
-  coLeader: "Co-leader",
-  leader: "Leader",
-};
+import { formatAmount, ROLE_LABELS } from "../format";
+import { cn } from "../ui/cn";
 
 /** Who the player is: Town Hall, name, level, clan and league, then their numbers. */
 export function PlayerProfile({ player }: { player: Player }) {
@@ -68,15 +63,21 @@ export function PlayerProfile({ player }: { player: Player }) {
           </p>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {player.clan && (
-              <Chip>
+              <Link
+                to="/clans/$tag"
+                params={{ tag: player.clan.tag.slice(1) }}
+                className={cn(chip, "transition-colors hover:border-gold/60 hover:bg-surface-2")}
+              >
                 {player.clan.badgeUrls?.small && (
                   <img src={player.clan.badgeUrls.small} alt="" className="size-5" />
                 )}
-                {player.clan.name}
+                <span className="underline decoration-line underline-offset-4">
+                  {player.clan.name}
+                </span>
                 {player.role && (
-                  <span className="text-muted">{ROLES[player.role] ?? player.role}</span>
+                  <span className="text-muted">{ROLE_LABELS[player.role] ?? player.role}</span>
                 )}
-              </Chip>
+              </Link>
             )}
             {league && (
               <Chip>
@@ -116,10 +117,9 @@ export function PlayerProfile({ player }: { player: Player }) {
   );
 }
 
+const chip =
+  "inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 py-0.5 pr-2.5 pl-1.5";
+
 function Chip({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 py-0.5 pr-2.5 pl-1.5">
-      {children}
-    </span>
-  );
+  return <span className={chip}>{children}</span>;
 }

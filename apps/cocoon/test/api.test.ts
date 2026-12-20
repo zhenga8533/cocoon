@@ -22,6 +22,20 @@ describe("API", () => {
     expect(await res.json()).toMatchObject({ error: "not_configured" });
   });
 
+  it("rejects invalid clan tags and short clan searches", async () => {
+    const bad = await get("/api/clans/NOT-A-TAG");
+    expect(bad.status).toBe(400);
+    const short = await get("/api/clans?name=ab");
+    expect(short.status).toBe(400);
+    expect(await short.json()).toMatchObject({ error: "bad_request" });
+  });
+
+  it("says clan lookups need an API token too", async () => {
+    const res = await get(`/api/clans/${encodeURIComponent("#2PP")}`);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ error: "not_configured" });
+  });
+
   it("answers unknown API routes with JSON", async () => {
     const res = await get("/api/nope");
     expect(res.status).toBe(404);

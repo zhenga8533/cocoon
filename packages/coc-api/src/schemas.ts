@@ -77,3 +77,65 @@ export const Player = z.object({
   spells: PlayerItem.array().default([]),
 });
 export type Player = z.infer<typeof Player>;
+
+const Label = z.object({ id: z.number(), name: z.string(), iconUrls: IconUrls });
+const Named = z.object({ id: z.number(), name: z.string() });
+
+/** One member, as the clan's member list gives them. */
+export const ClanMember = z.object({
+  tag: z.string(),
+  name: z.string(),
+  role: z.string().optional(),
+  townHallLevel: z.number().int().optional(),
+  expLevel: z.number().int(),
+  league: League.optional(),
+  leagueTier: League.optional(),
+  trophies: z.number().int(),
+  builderBaseTrophies: z.number().int().optional(),
+  clanRank: z.number().int(),
+  previousClanRank: z.number().int().optional(),
+  donations: z.number().int(),
+  donationsReceived: z.number().int(),
+});
+export type ClanMember = z.infer<typeof ClanMember>;
+
+/** What a clan search gives for each clan: everything but the member list. */
+export const ClanSummary = z.object({
+  tag: z.string(),
+  name: z.string(),
+  /** open, inviteOnly or closed. */
+  type: z.string().optional(),
+  description: z.string().optional(),
+  location: z.object({ id: z.number(), name: z.string() }).optional(),
+  chatLanguage: z.object({ id: z.number(), name: z.string() }).optional(),
+  isFamilyFriendly: z.boolean().optional(),
+  badgeUrls: IconUrls.optional(),
+  clanLevel: z.number().int(),
+  clanPoints: z.number().int().optional(),
+  clanBuilderBasePoints: z.number().int().optional(),
+  clanCapitalPoints: z.number().int().optional(),
+  capitalLeague: Named.optional(),
+  warLeague: Named.optional(),
+  requiredTrophies: z.number().int().optional(),
+  requiredBuilderBaseTrophies: z.number().int().optional(),
+  requiredTownhallLevel: z.number().int().optional(),
+  /** always, moreThanOncePerWeek, oncePerWeek, lessThanOncePerWeek, never or unknown. */
+  warFrequency: z.string().optional(),
+  warWinStreak: z.number().int().optional(),
+  warWins: z.number().int().optional(),
+  /** Only when the war log is public. */
+  warTies: z.number().int().optional(),
+  warLosses: z.number().int().optional(),
+  isWarLogPublic: z.boolean().optional(),
+  members: z.number().int(),
+  labels: Label.array().default([]),
+});
+export type ClanSummary = z.infer<typeof ClanSummary>;
+
+export const Clan = ClanSummary.extend({
+  memberList: ClanMember.array().default([]),
+  clanCapital: z.object({ capitalHallLevel: z.number().int().optional() }).optional(),
+});
+export type Clan = z.infer<typeof Clan>;
+
+export const ClanSearch = z.object({ items: ClanSummary.array() });

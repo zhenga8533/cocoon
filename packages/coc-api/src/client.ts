@@ -1,5 +1,5 @@
 import { encodeTag, normalizeTag } from "@cocoon/core";
-import { Player } from "./schemas";
+import { Clan, ClanSearch, type ClanSummary, Player } from "./schemas";
 
 export interface CocClientOptions {
   /** Official API (`https://api.clashofclans.com/v1`) or an IP-whitelisted proxy in front of it. */
@@ -22,6 +22,9 @@ export class CocApiError extends Error {
 
 export interface CocClient {
   getPlayer(tag: string): Promise<Player>;
+  getClan(tag: string): Promise<Clan>;
+  /** Clans whose name contains `name` (at least three characters), best matches first. */
+  searchClans(name: string, limit?: number): Promise<ClanSummary[]>;
 }
 
 export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: CocClientOptions) {
@@ -50,6 +53,19 @@ export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: Co
       const normalized = normalizeTag(tag);
       if (!normalized) throw new CocApiError(400, "badRequest", `Invalid player tag: ${tag}`);
       return Player.parse(await get(`/players/${encodeTag(normalized)}`));
+    },
+    async getClan(tag) {
+      const normalized = normalizeTag(tag);
+      if (!normalized) throw new CocApiError(400, "badRequest", `Invalid clan tag: ${tag}`);
+      return Clan.parse(await get(`/clans/${encodeTag(normalized)}`));
+    },
+    async searchClans(name, limit = 20) {
+      const query = name.trim();
+      if (query.length < 3) {
+        throw new CocApiError(400, "badRequest", "A clan search needs at least three characters.");
+      }
+      const params = new URLSearchParams({ name: query, limit: String(limit) });
+      return ClanSearch.parse(await get(`/clans?${params}`)).items;
     },
   } satisfies CocClient;
 }

@@ -1,4 +1,4 @@
-import type { Player } from "@cocoon/coc-api";
+import type { Clan, ClanSummary, Player } from "@cocoon/coc-api";
 import type { ApiError } from "../shared/api";
 
 export class ApiRequestError extends Error {
@@ -31,3 +31,8 @@ async function getJson<T>(path: string): Promise<T> {
 
 export const fetchPlayer = (tag: string) =>
   getJson<Player>(`/api/players/${encodeURIComponent(tag)}`);
+
+export const fetchClan = (tag: string) => getJson<Clan>(`/api/clans/${encodeURIComponent(tag)}`);
+
+export const searchClans = (name: string) =>
+  getJson<ClanSummary[]>(`/api/clans?${new URLSearchParams({ name })}`);
