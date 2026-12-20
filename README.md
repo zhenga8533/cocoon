@@ -24,6 +24,8 @@ Early scaffold. Working today:
 - **Lookups** through the official API (via the Worker proxy): a player's profile and army
   progress by tag, and a clan's profile, members, Town Hall mix, current war, war log, Clan War
   League standings and raid weekends by tag or name
+- **Sign-in:** prove a player account is yours with the API token from the game's settings
+  (checked with Supercell, never stored); sessions live in a Durable Object
 - **Tools:** an army builder (army and Clan Castle against a Town Hall's room, shared by link
   or opened in the game), a spell calculator (Lightning and Earthquake mixes that destroy a
   building), a wall calculator (gold and elixir to raise walls to a level) and a loot calculator

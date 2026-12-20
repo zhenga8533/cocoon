@@ -1,9 +1,8 @@
 import { CocApiError, type CocClient, createCocClient } from "@cocoon/coc-api";
 import { normalizeTag } from "@cocoon/core";
 import { type Context, Hono } from "hono";
-import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { ZodError } from "zod";
-import type { ApiError, ApiErrorCode } from "../shared/api";
+import { authRoutes } from "./auth";
+import { fail, upstreamFailure } from "./errors";
 import { leagueSeason, leagueWarTags, NOT_IN_LEAGUE } from "./league";
 
 /** COC_API_TOKEN is a secret, so it may not be set (locally, or before the first deploy). */
@@ -27,10 +26,9 @@ const RAID_SEASONS = 8;
 
 const app = new Hono<{ Bindings: Bindings }>().basePath("/api");
 
-const fail = (error: ApiErrorCode, message: string, status: ContentfulStatusCode) =>
-  Response.json({ error, message } satisfies ApiError, { status });
-
 app.get("/health", (c) => c.json({ ok: true }));
+
+app.route("/auth", authRoutes);
 
 app.get("/players/:tag", async (c) => {
   const tag = normalizeTag(c.req.param("tag"));
@@ -159,27 +157,6 @@ async function cachedLookup(
   return response;
 }
 
-function upstreamFailure(
-  err: unknown,
-  path: string,
-  notFound: string,
-  accessDenied?: string,
-): Response {
-  if (err instanceof CocApiError) {
-    // A bad key or IP answers "accessDenied.invalidIp"; only plain "accessDenied" means private.
-    if (err.status === 403 && accessDenied && err.reason === "accessDenied") {
-      return fail("private", accessDenied, 403);
-    }
-    if (err.status === 404) return fail("not_found", notFound, 404);
-    if (err.status === 429) return fail("rate_limited", "Too many lookups; try again soon.", 503);
-    if (err.status === 503) return fail("maintenance", "Clash of Clans is in maintenance.", 503);
-  }
-  if (err instanceof ZodError) {
-    console.error("Unexpected response shape", path, err.issues);
-  } else {
-    console.error("Lookup failed", path, err);
-  }
-  return fail("upstream_error", "The Clash of Clans API couldn't be reached.", 502);
-}
+export { Directory } from "./directory";
 
 export default app;

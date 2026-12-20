@@ -13,5 +13,10 @@
     // proxy's published IP. Set the token with `wrangler secret put COC_API_TOKEN`.
     "COC_API_BASE_URL": "https://cocproxy.royaleapi.dev/v1"
   },
+  // Accounts and sessions live in Durable Objects with SQLite storage, deployed with the Worker.
+  "durable_objects": {
+    "bindings": [{ "name": "DIRECTORY", "class_name": "Directory" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Directory"] }],
   "observability": { "enabled": true }
 }

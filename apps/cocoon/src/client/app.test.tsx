@@ -452,6 +452,7 @@ describe("the app", () => {
     function mockApi(clanData: object = clan, leagueData: object = league) {
       return vi.spyOn(window, "fetch").mockImplementation(async (input) => {
         const url = String(input);
+        if (url === "/api/auth/me") return Response.json({ account: null });
         if (url.endsWith("/war")) return Response.json(war);
         if (url.endsWith("/cwl")) return Response.json(leagueData);
         if (url.endsWith("/raids")) return Response.json(raids);
@@ -545,7 +546,7 @@ describe("the app", () => {
         await expect.element(screen.getByText(/keeps its war log private/)).toBeVisible();
         const api = fetchSpy.mock.calls
           .map(([url]) => String(url))
-          .filter((u) => u.startsWith("/api"));
+          .filter((u) => u.startsWith("/api") && !u.startsWith("/api/auth"));
         expect(api).toEqual(["/api/clans/%23YCRRYR8V"]);
       } finally {
         fetchSpy.mockRestore();
@@ -650,7 +651,7 @@ describe("the app", () => {
         await screen.getByRole("button", { name: "Look up" }).click();
         await expect.element(screen.getByRole("link", { name: /Rocks/ })).toBeVisible();
         expect(router.state.location.search).toEqual({ name: "rocks" });
-        expect(String(fetchSpy.mock.calls[0]?.[0])).toBe("/api/clans?name=rocks");
+        expect(fetchSpy.mock.calls.map(([url]) => String(url))).toContain("/api/clans?name=rocks");
       } finally {
         fetchSpy.mockRestore();
       }

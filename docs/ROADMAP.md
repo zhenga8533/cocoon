@@ -18,8 +18,8 @@
    wall calculator; a loot calculator by the attacker's Town Hall. Later: super troops in the
    army builder, more damage spells and hero abilities.
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
-   war, war log, Clan War League standings and days, raid weekends). Next: verify-token sign-in, D1
-   sync, war/CWL/raid history past what the API keeps via Cron Triggers, push notifications when
-   builders free up.
+   war, war log, Clan War League standings and days, raid weekends; sign-in with the in-game API
+   token). Next: war/CWL/raid history past what the API keeps via Cron Triggers, syncing saved
+   villages, push notifications when builders free up.
 6. **Layouts:** grid editor → analyzer (defense coverage heatmaps) → generator.
 7. **Assets** (done: every icon is drawn from the game files at build time).

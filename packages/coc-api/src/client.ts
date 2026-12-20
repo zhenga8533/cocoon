@@ -8,6 +8,7 @@ import {
   Player,
   type RaidSeason,
   RaidSeasons,
+  VerifyTokenResult,
   WarLog,
   type WarLogEntry,
 } from "./schemas";
@@ -46,6 +47,11 @@ export interface CocClient {
   getLeagueWar(warTag: string): Promise<ClanWar>;
   /** The clan's raid weekends, newest first. */
   getRaidSeasons(tag: string, limit?: number): Promise<RaidSeason[]>;
+  /**
+   * Whether `token` is the player's current API token, shown in the game's settings. It proves
+   * the caller can open that account in the game.
+   */
+  verifyToken(tag: string, token: string): Promise<boolean>;
 }
 
 function clanPath(tag: string) {
@@ -61,9 +67,15 @@ function tagPath(tag: string, kind: string) {
 export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: CocClientOptions) {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function get(path: string): Promise<unknown> {
+  async function get(path: string, init: { method?: "POST"; body?: unknown } = {}) {
     const response = await fetch(`${root}${path}`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      method: init.method ?? "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
     });
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as {
@@ -76,7 +88,7 @@ export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: Co
         body.message ?? `Clash of Clans API returned ${response.status}`,
       );
     }
-    return response.json();
+    return (await response.json()) as unknown;
   }
 
   return {
@@ -105,6 +117,17 @@ export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: Co
     async getRaidSeasons(tag, limit = 10) {
       const path = `/clans/${clanPath(tag)}/capitalraidseasons?limit=${limit}`;
       return RaidSeasons.parse(await get(path)).items;
+    },
+    async verifyToken(tag, playerToken) {
+      const normalized = normalizeTag(tag);
+      if (!normalized) throw new CocApiError(400, "badRequest", `Invalid player tag: ${tag}`);
+      const result = VerifyTokenResult.parse(
+        await get(`/players/${encodeTag(normalized)}/verifytoken`, {
+          method: "POST",
+          body: { token: playerToken },
+        }),
+      );
+      return result.status === "ok" && normalizeTag(result.tag) === normalized;
     },
     async searchClans(name, limit = 20) {
       const query = name.trim();

@@ -7,7 +7,13 @@ export type ApiErrorCode =
   | "not_configured"
   | "rate_limited"
   | "maintenance"
-  | "upstream_error";
+  | "upstream_error"
+  /** The request needs a signed-in player. */
+  | "unauthorized"
+  /** The request came from another site. */
+  | "forbidden"
+  /** The API token doesn't belong to the player. */
+  | "invalid_token";
 
 export interface ApiError {
   error: ApiErrorCode;
