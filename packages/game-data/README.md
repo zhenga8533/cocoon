@@ -82,6 +82,11 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
 - **`spellDamage`** (each level of a damaging spell) is `{ hits, damage?, buildingPermil? }`:
   `NumberOfHits`, `Damage` (negative heals) and `BuildingDamagePermil`, the thousandths of a
   building's maximum hitpoints each hit takes (Earthquake). Blank cells repeat the level below.
+- **`superTroopBoosts`** lists the super troops, which are timed boosts rather than upgrades:
+  each one's id, name, icon and housing from its row in `characters.csv`, and from
+  `super_licences.csv` the troop it boosts (`original`) and the level that troop needs
+  (`minOriginalLevel`). `minHallLevel` and `maxActive` (how many can be boosted at once) come from
+  `MIN_TH_LEVEL_FOR_SUPER_LICENCES` and `MAX_ACTIVE_SUPER_LICENCES` in `globals.csv`.
 - **`loot`** holds the multiplayer loot rules: per Town Hall, the percent and cap of storage loot
   (`ResourceStorageLoot*` and `DarkElixirStorageLoot*` in `townhall_levels.csv`); the share of
   collectors and drills (`RESOURCE_PRODUCTION_LOOT_PERCENTAGE*`); and `hallDifference`, the

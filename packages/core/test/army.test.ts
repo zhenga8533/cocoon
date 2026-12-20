@@ -9,7 +9,10 @@ import {
   armyUnits,
   formatArmyCode,
   parseArmyCode,
+  superTroopItems,
+  superTroopKinds,
 } from "../src/army";
+import { maxLevelAt } from "../src/planner";
 
 const bundle = realBundle as GameDataBundle;
 const byKey = (key: string) => {
@@ -52,6 +55,77 @@ describe("armyUnits", () => {
     const all = [...groups.values()].flat();
     expect(all.some((i) => i.key.endsWith("-squad"))).toBe(false);
     expect(all.some((i) => i.village !== "home")).toBe(false);
+  });
+});
+
+describe("super troops", () => {
+  const supers = superTroopItems(bundle);
+  const superItem = (key: string) => {
+    const item = supers.find((i) => i.key === key);
+    if (!item) throw new Error(`no ${key}`);
+    return item;
+  };
+
+  it("lists every super troop with its housing, in its own group", () => {
+    expect(supers).toHaveLength(bundle.superTroopBoosts?.troops.length ?? -1);
+    expect(armyUnits(bundle).get("superTroops")).toEqual(supers);
+    expect(superItem("super-barbarian")).toMatchObject({
+      id: 4_000_044,
+      name: "Super Barbarian",
+      kind: "troop",
+      housingSpace: 5,
+    });
+    expect(supers.slice(0, 3).map((i) => i.name)).toEqual([
+      "Super Barbarian",
+      "Super Archer",
+      "Super Giant",
+    ]);
+  });
+
+  it("has its original's levels, from the one needed to boost it", () => {
+    const barbarian = byKey("barbarian");
+    const levels = superItem("super-barbarian").levels;
+    // Boosting needs a level 7 Barbarian.
+    expect(levels[0]?.level).toBe(7);
+    expect(levels.at(-1)?.level).toBe(barbarian.levels.at(-1)?.level);
+    expect(levels.every((level) => level.cost.length === 0)).toBe(true);
+  });
+
+  it("unlocks once the Town Hall can boost and the original is high enough", () => {
+    const minHall = bundle.superTroopBoosts?.minHallLevel ?? 0;
+    const barbarians = superItem("super-barbarian");
+    expect(maxLevelAt(barbarians, minHall - 1)).toBe(0);
+    expect(maxLevelAt(barbarians, minHall)).toBe(maxLevelAt(byKey("barbarian"), minHall));
+    // A Yeti needs level 2, which only a Town Hall above the minimum reaches.
+    const yetiHall = byKey("yeti").levels.find((l) => l.level === 2)?.hallLevel ?? 0;
+    expect(yetiHall).toBeGreaterThan(minHall);
+    expect(maxLevelAt(superItem("super-yeti"), yetiHall - 1)).toBe(0);
+    expect(maxLevelAt(superItem("super-yeti"), yetiHall)).toBe(2);
+  });
+
+  it("counts the kinds of super troop in an army", () => {
+    const units = new Map([
+      [1, { group: "superTroops" as const }],
+      [2, { group: "superTroops" as const }],
+      [3, { group: "elixirTroops" as const }],
+    ]);
+    expect(
+      superTroopKinds(
+        [
+          { id: 3, count: 10 },
+          { id: 2, count: 4 },
+          { id: 1, count: 0 },
+          { id: 99, count: 1 },
+        ],
+        units,
+      ),
+    ).toEqual([2]);
+  });
+
+  it("is empty for a bundle without super troops", () => {
+    expect(superTroopItems({ ...bundle, superTroopBoosts: undefined } as GameDataBundle)).toEqual(
+      [],
+    );
   });
 });
 

@@ -11,6 +11,7 @@ import {
   formatArmyCode,
   maxLevelAt,
   parseArmyCode,
+  superTroopKinds,
 } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
 import { Check, Copy, ExternalLink, Plus, Swords, Trash2, X } from "lucide-react";
@@ -28,6 +29,7 @@ type Pool = "army" | "clanCastle";
 const GROUP_LABELS: Record<ArmyGroup, string> = {
   elixirTroops: "Elixir troops",
   darkTroops: "Dark troops",
+  superTroops: "Super troops",
   siegeMachines: "Siege machines",
   elixirSpells: "Spells",
   darkSpells: "Dark spells",
@@ -91,6 +93,9 @@ export function ArmyBuilder({
     clanCastle: armyHousing(slots.clanCastle, units),
   };
   const room = capacity[pool];
+  /** How many kinds of super troop the army can hold: the game boosts only a few at once. */
+  const maxSupers = bundle.superTroopBoosts?.maxActive ?? 2;
+  const supers = superTroopKinds(slots.army, units);
 
   const update = (next: ArmySlot[]) => {
     const codes = { army, clanCastle, [pool]: formatArmyCode(next) };
@@ -139,20 +144,40 @@ export function ArmyBuilder({
           if (!available.length) return null;
           return (
             <section key={group} aria-label={GROUP_LABELS[group]} className="flex flex-col gap-2">
-              <h3 className="font-medium text-sm">{GROUP_LABELS[group]}</h3>
+              <h3 className="font-medium text-sm">
+                {GROUP_LABELS[group]}
+                {group === "superTroops" && (
+                  <span className="ml-2 font-normal text-muted text-xs">
+                    {pool === "army"
+                      ? `Boost up to ${maxSupers} at once (${supers.length} of ${maxSupers})`
+                      : "From clanmates' boosts"}
+                  </span>
+                )}
+              </h3>
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-2">
                 {available.map((item) => {
                   const unit = units.get(item.id) as Unit;
                   const roomy = fits(unit);
                   const count = slots[pool].find((s) => s.id === item.id)?.count ?? 0;
+                  const unboosted =
+                    pool === "army" &&
+                    group === "superTroops" &&
+                    count === 0 &&
+                    supers.length >= maxSupers;
                   return (
                     <li key={item.id}>
                       <button
                         type="button"
-                        disabled={!roomy}
+                        disabled={!roomy || unboosted}
                         onClick={() => setCount(item.id, count + 1)}
                         aria-label={`Add ${item.name}`}
-                        title={roomy ? `Add ${item.name}` : `No room for ${item.name}`}
+                        title={
+                          unboosted
+                            ? `Only ${maxSupers} super troops can be boosted at once`
+                            : roomy
+                              ? `Add ${item.name}`
+                              : `No room for ${item.name}`
+                        }
                         className={cn(
                           "relative flex w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-1 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:bg-surface-2/80",
                           count > 0
@@ -224,6 +249,11 @@ export function ArmyBuilder({
                 />
               ))}
             </div>
+          )}
+          {pool === "army" && supers.length > maxSupers && (
+            <p className="font-medium text-danger text-sm">
+              {supers.length} super troops: only {maxSupers} can be boosted at once.
+            </p>
           )}
           {slots[pool].length === 0 ? (
             <p className="text-muted text-sm">Nothing added yet.</p>

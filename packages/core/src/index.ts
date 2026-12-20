@@ -26,6 +26,8 @@ export {
   armyUnits,
   formatArmyCode,
   parseArmyCode,
+  superTroopItems,
+  superTroopKinds,
 } from "./army";
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
 export { formatDuration } from "./duration";

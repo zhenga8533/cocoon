@@ -165,6 +165,32 @@ export const LootRules = z.object({
 });
 export type LootRules = z.infer<typeof LootRules>;
 
+/** A super troop: a troop boosted for a few days, which then takes the place of its original. */
+export const SuperTroop = z.object({
+  /** Global id, from the troop's row in `logic/characters.csv` like any troop's. */
+  id: z.number().int().positive(),
+  key: z.string().min(1),
+  name: z.string().min(1),
+  tid: z.string().optional(),
+  icon: ArtRef.optional(),
+  housingSpace: z.number().int().positive(),
+  /** Id of the troop it is a boost of. */
+  original: z.number().int().positive(),
+  /** The original's level needed to boost it; the super troop then has the original's level. */
+  minOriginalLevel: z.number().int().positive(),
+});
+export type SuperTroop = z.infer<typeof SuperTroop>;
+
+/** Super troops and the rules for boosting them, from `logic/super_licences.csv` and globals. */
+export const SuperTroopBoosts = z.object({
+  /** The lowest Town Hall that can boost super troops. */
+  minHallLevel: z.number().int().positive(),
+  /** How many super troops can be boosted at once. */
+  maxActive: z.number().int().positive(),
+  troops: SuperTroop.array(),
+});
+export type SuperTroopBoosts = z.infer<typeof SuperTroopBoosts>;
+
 export const GameDataBundle = z.object({
   /** Content fingerprint (sha) of the game files the bundle was extracted from. */
   fingerprint: z.string().min(1),
@@ -183,6 +209,8 @@ export const GameDataBundle = z.object({
   resourceIcons: z.partialRecord(Resource, ArtRef).optional(),
   /** English names of the home village's super troops, which are boosts rather than upgrades. */
   superTroops: z.string().array().optional(),
+  /** Super troops with their housing and originals; absent from bundles made before they were. */
+  superTroopBoosts: SuperTroopBoosts.optional(),
   /** Multiplayer loot rules; absent from bundles made before they were extracted. */
   loot: LootRules.optional(),
 });

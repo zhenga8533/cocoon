@@ -8,6 +8,8 @@ import {
   LevelArt,
   type LootRules,
   type Resource,
+  type SuperTroop,
+  type SuperTroopBoosts,
   type Upgradable,
   type UpgradeLevel,
   type Village,
@@ -352,10 +354,12 @@ export function buildBundle(input: BundleInput): BundleResult {
 
   // Super troops are timed boosts of a troop, not upgrades: list their names only.
   const superTroops: string[] = [];
+  const superEntries = new Map<string, CsvEntry>();
   for (const entry of tables.characters.entries) {
     const village = villageOf(entry);
     if (village === "home" && entryValue(entry, "EnabledBySuperLicence")) {
       superTroops.push(nameOf(entry).name);
+      superEntries.set(entry.name, entry);
     }
     if (
       !village ||
@@ -496,6 +500,40 @@ export function buildBundle(input: BundleInput): BundleResult {
     keys.add(item.key);
   }
 
+  // Super troops, paired with the troop each is a boost of.
+  const troopsByEntry = new Map(
+    tables.characters.entries.map((entry) => [entry.name, ID_BASE.characters + entry.index]),
+  );
+  const itemIds = new Set(items.map((item) => item.id));
+  const superList: SuperTroop[] = [];
+  for (const licence of tables.superLicences.entries) {
+    const context = `super_licences/${licence.name}`;
+    const replacement = superEntries.get(text(entryValue(licence, "Replacement")) ?? "");
+    const original = troopsByEntry.get(text(entryValue(licence, "Original")) ?? "");
+    const minOriginalLevel = int(licence.rows[0], "MinOriginalLevel");
+    const housingSpace = replacement && int(replacement.rows[0], "HousingSpace");
+    if (!replacement || !original || !itemIds.has(original) || !minOriginalLevel || !housingSpace) {
+      warnings.push(`${context}: unknown troop or missing level or housing, skipped`);
+      continue;
+    }
+    const { tid, name } = nameOf(replacement);
+    const icon = iconOf(replacement);
+    let key = slug(name);
+    if (keys.has(key)) key = `${key}-super`;
+    if (keys.has(key)) throw new PipelineError("keys", `duplicate key "${key}"`);
+    keys.add(key);
+    superList.push({
+      id: ID_BASE.characters + replacement.index,
+      key,
+      name,
+      ...(tid ? { tid } : {}),
+      ...(icon ? { icon } : {}),
+      housingSpace,
+      original,
+      minOriginalLevel,
+    });
+  }
+
   const bundle = GameDataBundle.parse({
     fingerprint: input.fingerprint,
     ...(input.gameVersion ? { gameVersion: input.gameVersion } : {}),
@@ -505,6 +543,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     boosts: readBoosts(tables.globals),
     resourceIcons: readResourceIcons(tables.resources, warnings),
     superTroops,
+    superTroopBoosts: readSuperTroopBoosts(tables.globals, superList),
     loot: readLoot(tables.townHallLevels, tables.globals),
   });
   return { bundle, warnings };
@@ -570,6 +609,21 @@ export function readLoot(halls: CsvTable, globals: CsvTable): LootRules {
     collectorPercent: number("RESOURCE_PRODUCTION_LOOT_PERCENTAGE"),
     darkCollectorPercent: number("RESOURCE_PRODUCTION_LOOT_PERCENTAGE_DARK_ELIXIR"),
     hallDifference: { offset: (percent.length - 1) / 2, percent: percent as number[] },
+  };
+}
+
+/** The super troops, with how many can be boosted at once and from which Town Hall. */
+export function readSuperTroopBoosts(globals: CsvTable, troops: SuperTroop[]): SuperTroopBoosts {
+  const number = (name: string) => {
+    const entry = globals.entries.find((e) => e.name === name);
+    const value = entry && entryValue(entry, "NumberValue");
+    if (typeof value !== "number") throw new PipelineError("globals", `missing ${name}`);
+    return value;
+  };
+  return {
+    minHallLevel: number("MIN_TH_LEVEL_FOR_SUPER_LICENCES"),
+    maxActive: number("MAX_ACTIVE_SUPER_LICENCES"),
+    troops,
   };
 }
 

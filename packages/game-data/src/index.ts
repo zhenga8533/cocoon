@@ -15,6 +15,8 @@ export {
   LevelArt,
   LootRules,
   Resource,
+  SuperTroop,
+  SuperTroopBoosts,
   Upgradable,
   UpgradeLevel,
   Village,
