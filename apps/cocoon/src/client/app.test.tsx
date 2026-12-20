@@ -281,6 +281,79 @@ describe("the app", () => {
     }
   });
 
+  it("shows the league day when the war log is private", async () => {
+    const responses: Record<string, [number, unknown]> = {
+      "/api/auth/me": [200, { account: { tag: "#2PP", name: "Chief" } }],
+      "/api/players/%232PP": [
+        200,
+        {
+          tag: "#2PP",
+          name: "Chief",
+          expLevel: 200,
+          townHallLevel: 16,
+          trophies: 5100,
+          bestTrophies: 5500,
+          clan: { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23 },
+          heroes: [],
+          troops: [],
+          spells: [],
+          heroEquipment: [],
+          labels: [],
+          achievements: [],
+        },
+      ],
+      "/api/clans/%23YCRRYR8V/war": [403, { error: "forbidden", message: "Private war log." }],
+      "/api/clans/%23YCRRYR8V/cwl": [
+        200,
+        {
+          state: "inWar",
+          season: "2027-01",
+          clans: [],
+          rounds: [
+            {
+              wars: [],
+              ours: {
+                warTag: "#W1",
+                state: "inWar",
+                teamSize: 15,
+                attacksPerMember: 1,
+                clan: {
+                  tag: "#YCRRYR8V",
+                  name: "Rocks",
+                  stars: 3,
+                  attacks: 1,
+                  destructionPercentage: 10,
+                  members: [{ tag: "#2PP", name: "Chief", mapPosition: 1, attacks: [] }],
+                },
+                opponent: {
+                  tag: "#9QQ",
+                  name: "Foes",
+                  stars: 0,
+                  attacks: 0,
+                  destructionPercentage: 0,
+                  members: [],
+                },
+              },
+            },
+          ],
+        },
+      ],
+      "/api/clans/%23YCRRYR8V/raids": [200, []],
+      "/api/villages/sync": [200, { villages: [], removed: {} }],
+    };
+    const fetchSpy = vi.spyOn(window, "fetch").mockImplementation(async (input) => {
+      const [status, body] = responses[String(input)] ?? [200, {}];
+      return Response.json(body, { status });
+    });
+    try {
+      const { screen } = await renderApp();
+      const day = screen.getByRole("region", { name: "League day 1" });
+      await expect.element(day.getByText("1 of 1 attack left")).toBeVisible();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("looks up the example player and shows their army against their Town Hall", async () => {
     const player = {
       tag: "#899QVV9",

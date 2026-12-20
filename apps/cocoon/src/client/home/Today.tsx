@@ -74,8 +74,9 @@ function WarCard({ clanTag, playerTag, now }: { clanTag: string; playerTag: stri
     queryFn: () => fetchClanWar(clanTag),
     retry: false,
   });
-  // League wars aren't the clan's current war, so the league is asked for when there's none.
-  const notAtWar = war.data?.state === "notInWar";
+  // League wars aren't the clan's current war, so the league is asked for when there's none,
+  // or when the war log is private (the league may still answer).
+  const notAtWar = war.data?.state === "notInWar" || war.isError;
   const league = useQuery({
     queryKey: ["clan-league", clanTag],
     queryFn: () => fetchLeague(clanTag),
@@ -86,7 +87,8 @@ function WarCard({ clanTag, playerTag, now }: { clanTag: string; playerTag: stri
   if (war.isPending || (notAtWar && league.isPending)) {
     return <Skeleton className="h-44 rounded-2xl" />;
   }
-  if (war.isError) {
+  const day = league.data ? leagueDay(league.data) : null;
+  if (war.isError && !day) {
     const privateLog =
       war.error instanceof ApiRequestError && war.error.status === 403
         ? "The clan's war log is private, so its war can't be shown here. A leader or co-leader can make it public."
@@ -97,7 +99,6 @@ function WarCard({ clanTag, playerTag, now }: { clanTag: string; playerTag: stri
       </Card>
     );
   }
-  const day = league.data ? leagueDay(league.data) : null;
   const shown = day?.war ?? (notAtWar ? null : war.data);
   const view: ClanView = day ? "league" : "wars";
   const title = day ? `League day ${day.day}` : "War";
