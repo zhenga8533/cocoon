@@ -20,6 +20,13 @@ export {
   leagueStandings,
 } from "./league";
 export {
+  availableLoot,
+  fullStorage,
+  hallDifferencePercent,
+  type LootAmounts,
+  type VillageLoot,
+} from "./loot";
+export {
   applyMagicItems,
   MAGIC_ITEM_ORDER,
   MAGIC_ITEMS,
@@ -72,6 +79,7 @@ export {
   type UpgradeTask,
   type WorkerSchedule,
 } from "./scheduler";
+export { earthquakeShare, spellHitDamage, type ZapQuake, zapQuake } from "./spells";
 export { encodeTag, isValidTag, normalizeTag, TAG_ALPHABET } from "./tag";
 export {
   type AvailableUpgrade,

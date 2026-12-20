@@ -13,9 +13,10 @@
    for the Laboratory, Pet House or Hero Hall level they need; savings stop at what storages
    hold; Books and Hammers go to the longest upgrades they can do; an upgrade tracker keeps the
    village current between exports. Next: a real village export to test the assumptions against.
-4. **Calculators** (army builder and wall calculator done): the army builder counts an army and
-   Clan Castle against a Town Hall's room and shares them by link; the wall calculator prices
-   raising walls to a level. Next: spell (Lightning and Earthquake) and loot calculators.
+4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
+   Hall's room and shares them by link; a spell calculator for Lightning and Earthquake mixes; a
+   wall calculator; a loot calculator by the attacker's Town Hall. Later: super troops in the
+   army builder, more damage spells and hero abilities.
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
    war, war log, Clan War League standings and days, raid weekends). Next: verify-token sign-in, D1
    sync, war/CWL/raid history past what the API keeps via Cron Triggers, push notifications when

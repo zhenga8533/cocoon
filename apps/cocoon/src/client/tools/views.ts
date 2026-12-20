@@ -1,5 +1,5 @@
 /** The calculators on the Tools page, each a tab and a `?view=` value in the URL. */
-export const TOOL_VIEWS = ["army", "walls"] as const;
+export const TOOL_VIEWS = ["army", "spells", "walls", "loot"] as const;
 export type ToolView = (typeof TOOL_VIEWS)[number];
 
 export function parseToolView(value: unknown): ToolView | undefined {

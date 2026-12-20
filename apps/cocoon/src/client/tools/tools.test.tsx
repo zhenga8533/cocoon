@@ -85,3 +85,37 @@ describe("the wall calculator", () => {
     await expect.element(screen.getByText("10 of 325 walls placed")).toBeVisible();
   });
 });
+
+describe("the spell calculator", () => {
+  it("lists the Lightning and Earthquake mixes that destroy a building", async () => {
+    const { screen } = await renderTools("/tools?view=spells&th=17");
+    await expect.element(screen.getByRole("heading", { name: /^Air Defense \d+$/ })).toBeVisible();
+    const rows = screen.getByRole("row");
+    // A header, then at least the all-Lightning row.
+    await expect.poll(() => rows.elements().length).toBeGreaterThan(1);
+    expect(rows.elements()[1]?.textContent).toMatch(/^0\d+\d+$/);
+  });
+
+  it("says when Lightning isn't unlocked yet", async () => {
+    const { screen } = await renderTools("/tools?view=spells&th=3");
+    await expect.element(screen.getByText("Lightning unlocks at Town Hall 5.")).toBeVisible();
+  });
+});
+
+describe("the loot calculator", () => {
+  it("caps what an attack takes from full storages", async () => {
+    const { screen } = await renderTools("/tools?view=loot&th=17");
+    await expect.element(screen.getByRole("heading", { name: "Loot at risk" })).toBeVisible();
+    // Town Hall 17's storages give up at most 1,680,000 gold and elixir each.
+    await expect.poll(() => screen.getByText("1,680,000").elements().length).toBe(2);
+    expect(document.querySelector("tr[aria-current]")?.textContent).toMatch(/^TH 17 100%/);
+  });
+
+  it("takes a share of collectors on top", async () => {
+    const { screen } = await renderTools("/tools?view=loot&th=17");
+    const field = screen.getByRole("textbox", { name: "Gold in mines, collectors and drills" });
+    await field.fill("100000");
+    await screen.getByRole("heading", { name: "Loot at risk" }).click();
+    await expect.element(screen.getByText("1,730,000")).toBeVisible();
+  });
+});
