@@ -1,11 +1,12 @@
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { AccountButton } from "../components/AccountButton";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useLoadedGameData } from "../gameData";
 import { cn } from "../ui/cn";
 
 const navLink =
-  "whitespace-nowrap rounded-lg px-2.5 py-1.5 font-medium text-muted text-sm transition-colors hover:text-fg sm:px-3";
+  "whitespace-nowrap rounded-lg px-2.5 py-1.5 font-medium text-muted text-sm transition-colors hover:text-fg max-[420px]:px-2 max-[420px]:text-[13px] max-[340px]:px-1.5 sm:px-3";
 const activeNavLink = "bg-surface text-fg shadow-card";
 
 /** The frame around every page: brand and navigation, the page, and the fan content notice. */
@@ -28,7 +29,7 @@ export function AppShell() {
           Skip to content
         </a>
         <header className="sticky top-0 z-20 border-line border-b bg-bg/85 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 max-[420px]:gap-1 max-[420px]:px-3">
             <Link to="/" className="group mr-auto flex items-center gap-2.5 rounded-lg">
               <BrandMark />
               {/* Phones show just the mark, so the nav links fit. */}
@@ -37,7 +38,7 @@ export function AppShell() {
             </Link>
             <nav
               aria-label="Main"
-              className="flex gap-1 rounded-xl border border-line bg-surface-2/70 p-1"
+              className="flex gap-1 rounded-xl border border-line bg-surface-2/70 p-1 max-[420px]:gap-0"
             >
               <Link
                 to="/"
@@ -69,6 +70,7 @@ export function AppShell() {
               </Link>
             </nav>
             <ThemeToggle />
+            <AccountButton />
           </div>
         </header>
 

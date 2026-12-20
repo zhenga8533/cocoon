@@ -238,3 +238,27 @@ describe("createCocClient", () => {
     expect(season?.attackLog[0]?.districts[0]).not.toHaveProperty("attacks");
   });
 });
+
+describe("verifyToken", () => {
+  it("posts the token and accepts only an ok for the same player", async () => {
+    const fetch = respond(200, { tag: "#2PP", token: "abc", status: "ok" });
+    const client = createCocClient({ baseUrl: "https://example.test/v1", token: "t", fetch });
+
+    expect(await client.verifyToken("#2pp", "abc")).toBe(true);
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe("https://example.test/v1/players/%232PP/verifytoken");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ token: "abc" });
+    expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
+  });
+
+  it("says no to an invalid token or another player's answer", async () => {
+    const invalid = respond(200, { tag: "#2PP", token: "abc", status: "invalid" });
+    const other = respond(200, { tag: "#9YY", token: "abc", status: "ok" });
+    const base = { baseUrl: "https://example.test/v1", token: "t" };
+    expect(await createCocClient({ ...base, fetch: invalid }).verifyToken("#2PP", "abc")).toBe(
+      false,
+    );
+    expect(await createCocClient({ ...base, fetch: other }).verifyToken("#2PP", "abc")).toBe(false);
+  });
+});

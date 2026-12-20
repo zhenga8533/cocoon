@@ -306,3 +306,10 @@ export const RaidSeason = z.object({
 export type RaidSeason = z.infer<typeof RaidSeason>;
 
 export const RaidSeasons = z.object({ items: RaidSeason.array() });
+
+/** The answer to a player API token check: `status` is "ok" or "invalid". */
+export const VerifyTokenResult = z.object({
+  tag: z.string(),
+  status: z.string(),
+});
+export type VerifyTokenResult = z.infer<typeof VerifyTokenResult>;

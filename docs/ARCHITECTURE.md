@@ -34,6 +34,18 @@ doesn't ask for them. `/cwl` is the one composed answer: the league group plus e
 it (up to 28 upstream calls, cached together for two minutes), cut down to each war's score and the
 clan's own wars in full, so the page can rank the group itself.
 
+### Sign-in
+
+`POST /api/auth/sign-in` takes a player tag and the API token the game shows in its settings, and
+asks the official API's `verifytoken` whether the token is that player's. The token is passed on,
+never stored. On success the Worker starts a session in the `Directory` Durable Object (SQLite
+storage, deployed with the Worker, so there is no database to create) and sets an HTTP-only
+`__Host-session` cookie. The Directory keeps only a SHA-256 hash of the session token, the tag
+and the name. Sessions last 90 days and renew when used in the second half. Sign-in is limited to
+10 attempts per address and 5 per player every 15 minutes, and changing requests must come from
+the site's own origin. `GET /api/auth/me` answers the account or `null`; `POST
+/api/auth/sign-out` ends the session.
+
 ## Packages
 
 | Package             | Depends on       | Notes                                                     |
@@ -89,6 +101,6 @@ bundle them, so there is no per-package build step.
 ## Planned additions
 
 - **Persistence:** villages are in localStorage today (Zustand `persist`, validated on load);
-  move to IndexedDB if saved data outgrows it, and D1 for optional sync.
-- **Clan tools:** Cron Triggers polling wars and raids into D1.
+  move to IndexedDB if saved data outgrows it, and a Durable Object per account for optional sync.
+- **Clan tools:** Cron Triggers polling wars and raids into a Durable Object per clan.
 - **Layout engine:** a separate package run in a Web Worker; Rust → WASM if it needs the speed.

@@ -1,4 +1,5 @@
 import type { Clan, ClanSummary, ClanWar, Player, RaidSeason, WarLogEntry } from "@cocoon/coc-api";
+import type { AccountResponse } from "../shared/account";
 import type { ApiError } from "../shared/api";
 import type { LeagueSeason } from "../shared/league";
 
@@ -12,10 +13,20 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function getJson<T>(path: string): Promise<T> {
+async function getJson<T>(
+  path: string,
+  init: { method?: "POST"; body?: unknown } = {},
+): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { headers: { Accept: "application/json" } });
+    res = await fetch(path, {
+      method: init.method ?? "GET",
+      headers: {
+        Accept: "application/json",
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    });
   } catch {
     throw new ApiRequestError(0, "network", "Couldn't reach Cocoon. Check your connection.");
   }
@@ -49,3 +60,10 @@ export const fetchLeague = (tag: string) =>
 
 export const fetchRaids = (tag: string) =>
   getJson<RaidSeason[]>(`/api/clans/${encodeURIComponent(tag)}/raids`);
+
+export const fetchAccount = () => getJson<AccountResponse>("/api/auth/me");
+
+export const signIn = (tag: string, token: string) =>
+  getJson<AccountResponse>("/api/auth/sign-in", { method: "POST", body: { tag, token } });
+
+export const signOut = () => getJson<AccountResponse>("/api/auth/sign-out", { method: "POST" });
