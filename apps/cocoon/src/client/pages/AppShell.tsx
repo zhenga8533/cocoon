@@ -78,25 +78,15 @@ export function AppShell() {
   );
 }
 
-/** Cocoon's mark: a silk cocoon on the accent colour. */
+/** Cocoon's mark: an elixir-drop cocoon hanging from a twig. The same picture is the favicon. */
 function BrandMark() {
   return (
-    <span
-      aria-hidden
-      className="grid size-8 place-items-center rounded-lg bg-accent text-accent-fg"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="size-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      >
-        <ellipse cx="12" cy="12.5" rx="6" ry="8.5" />
-        <path d="M6.6 9.2c3.4 1.4 7.4 1.2 10.8-.6M6.1 13.4c3.8 1.6 8 1.4 11.8-.8M7.4 17.6c2.9 1.1 6.1.9 9-.6M12 4V2" />
-      </svg>
-    </span>
+    <img
+      src="/favicon.svg"
+      alt=""
+      width={36}
+      height={36}
+      className="size-9 transition-transform group-hover:-rotate-6 motion-reduce:transition-none"
+    />
   );
 }

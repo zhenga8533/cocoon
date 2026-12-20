@@ -81,17 +81,17 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
             <table className="w-full text-left text-sm">
               <thead className="text-muted">
                 <tr className="border-line border-b">
-                  <th className="py-2 pr-4 font-normal">Item</th>
-                  {showCopies && <th className="py-2 pr-4 font-normal">Copies left</th>}
-                  <th className="py-2 pr-4 font-normal">Level</th>
-                  <th className="py-2 pr-4 font-normal">Cost</th>
+                  <th className="py-2 pr-3 sm:pr-4 font-normal">Item</th>
+                  {showCopies && <th className="py-2 pr-3 sm:pr-4 font-normal">Copies left</th>}
+                  <th className="py-2 pr-3 sm:pr-4 font-normal">Level</th>
+                  <th className="py-2 pr-3 sm:pr-4 font-normal">Cost</th>
                   <th className="py-2 text-right font-normal">Time</th>
                 </tr>
               </thead>
               <tbody>
                 {todo.map((item) => (
                   <tr key={item.item.key} className="border-line border-b last:border-0">
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pr-3 sm:pr-4">
                       <span className="flex items-center gap-2">
                         <GameIcon
                           artKey={item.item.key}
@@ -107,9 +107,11 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
                         </span>
                       </span>
                     </td>
-                    {showCopies && <td className="py-2 pr-4 tabular-nums">{copiesLeft(item)}</td>}
-                    <td className="py-2 pr-4 tabular-nums">{levelRange(item)}</td>
-                    <td className="py-2 pr-4">{costText(item) || "Free"}</td>
+                    {showCopies && (
+                      <td className="py-2 pr-3 sm:pr-4 tabular-nums">{copiesLeft(item)}</td>
+                    )}
+                    <td className="py-2 pr-3 sm:pr-4 tabular-nums">{levelRange(item)}</td>
+                    <td className="py-2 pr-3 sm:pr-4">{costText(item) || "Free"}</td>
                     <td className="py-2 text-right tabular-nums">
                       {item.remaining.durationSeconds
                         ? formatDuration(item.remaining.durationSeconds)
