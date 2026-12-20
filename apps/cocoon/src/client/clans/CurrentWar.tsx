@@ -2,6 +2,7 @@ import type { ClanWar, WarAttack, WarClan } from "@cocoon/coc-api";
 import { formatDuration, parseApiTime, warAttacks, warOutcome } from "@cocoon/core";
 import { Link } from "@tanstack/react-router";
 import { Shield, Star, Swords } from "lucide-react";
+import { useState } from "react";
 import { GameIcon } from "../components/GameIcon";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
@@ -65,10 +66,7 @@ export function CurrentWar({ war, now = Date.now() }: { war: ClanWar; now?: numb
       </div>
 
       {war.state === "inWar" && ours.remaining.length > 0 && (
-        <p className="text-sm">
-          <span className="text-muted">Attacks left: </span>
-          {ours.remaining.map((m) => `${m.name}${m.left > 1 ? ` ×${m.left}` : ""}`).join(", ")}
-        </p>
+        <AttacksLeft remaining={ours.remaining} left={ours.total - ours.used} />
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -118,6 +116,41 @@ function Side({ clan, end = false }: { clan: WarClan; end?: boolean }) {
         )}
       </span>
     </div>
+  );
+}
+
+const NAMES = 12;
+
+/** Who still has attacks to make; a big war's list stays short until asked for in full. */
+function AttacksLeft({
+  remaining,
+  left,
+}: {
+  remaining: readonly { tag: string; name: string; left: number }[];
+  left: number;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? remaining : remaining.slice(0, NAMES);
+  const hidden = remaining.length - shown.length;
+  return (
+    <p className="text-sm">
+      <span className="text-muted">
+        {remaining.length > NAMES ? `Attacks left (${left}): ` : "Attacks left: "}
+      </span>
+      {shown.map((m) => `${m.name}${m.left > 1 ? ` ×${m.left}` : ""}`).join(", ")}
+      {remaining.length > NAMES && (
+        <>
+          {hidden > 0 ? " " : " · "}
+          <button
+            type="button"
+            className="text-accent hover:underline"
+            onClick={() => setAll(!all)}
+          >
+            {hidden > 0 ? `and ${hidden} more` : "show fewer"}
+          </button>
+        </>
+      )}
+    </p>
   );
 }
 
