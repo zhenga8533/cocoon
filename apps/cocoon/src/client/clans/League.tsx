@@ -1,11 +1,11 @@
 import type { Clan } from "@cocoon/coc-api";
 import { leagueStandings, warOutcome } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { Star, Trophy } from "lucide-react";
 import { useState } from "react";
 import type { LeagueSeason } from "../../shared/league";
 import { fetchLeague } from "../api";
+import { ClanLink } from "../components/TagLink";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { Skeleton } from "../ui/Skeleton";
@@ -121,17 +121,9 @@ export function League({
                     <td className="py-2">
                       <span className="flex min-w-0 items-center gap-2">
                         <ClanBadge urls={clan?.badgeUrls} className="size-7" />
-                        {own ? (
-                          <span className="truncate">{clan?.name ?? row.tag}</span>
-                        ) : (
-                          <Link
-                            to="/clans/$tag"
-                            params={{ tag: row.tag.slice(1) }}
-                            className="truncate hover:underline"
-                          >
-                            {clan?.name ?? row.tag}
-                          </Link>
-                        )}
+                        <ClanLink tag={row.tag} className="truncate">
+                          {clan?.name ?? row.tag}
+                        </ClanLink>
                       </span>
                     </td>
                     <td className="py-2 text-right tabular-nums">

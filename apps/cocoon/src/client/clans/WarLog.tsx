@@ -1,8 +1,8 @@
 import type { WarLogEntry } from "@cocoon/coc-api";
 import { parseApiTime, warRecord } from "@cocoon/core";
-import { Link } from "@tanstack/react-router";
 import { ScrollText, Shield, Star } from "lucide-react";
 import { useState } from "react";
+import { ClanLink } from "../components/TagLink";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
@@ -80,13 +80,9 @@ function Row({ war }: { war: WarLogEntry }) {
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         {war.opponent.tag ? (
-          <Link
-            to="/clans/$tag"
-            params={{ tag: war.opponent.tag.slice(1) }}
-            className="truncate font-medium hover:underline"
-          >
+          <ClanLink tag={war.opponent.tag} className="truncate font-medium">
             {opponent}
-          </Link>
+          </ClanLink>
         ) : (
           <span className="truncate font-medium">{opponent}</span>
         )}

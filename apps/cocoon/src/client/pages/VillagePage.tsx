@@ -4,6 +4,7 @@ import { Plus, RotateCw, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { GameIcon } from "../components/GameIcon";
+import { PlayerLink } from "../components/TagLink";
 import { useGameData } from "../gameData";
 import { Planner } from "../planner/Planner";
 import { PlannerSkeleton } from "../planner/PlannerSkeleton";
@@ -66,7 +67,8 @@ export function VillagePage() {
             </h1>
             <p className="text-muted text-sm">
               {townHall > 0 && <>Town Hall {townHall} · </>}
-              {saved.id} · saved {new Date(saved.savedAt).toLocaleDateString()}
+              <PlayerLink tag={saved.id}>{saved.id}</PlayerLink> · saved{" "}
+              {new Date(saved.savedAt).toLocaleDateString()}
             </p>
           </div>
         </div>

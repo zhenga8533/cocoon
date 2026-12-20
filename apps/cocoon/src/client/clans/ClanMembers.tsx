@@ -1,8 +1,8 @@
 import type { ClanMember } from "@cocoon/coc-api";
-import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { GameIcon } from "../components/GameIcon";
+import { PlayerLink } from "../components/TagLink";
 import { formatAmount, ROLE_LABELS } from "../format";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
@@ -107,9 +107,9 @@ export function ClanMembers({
                   </span>
                 </td>
                 <td className="py-2 pr-3 sm:pr-4">
-                  <Link
-                    to="/players/$tag"
-                    params={{ tag: m.tag.slice(1) }}
+                  <PlayerLink
+                    tag={m.tag}
+                    underline={false}
                     className="group flex min-w-36 items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-gold"
                   >
                     {m.townHallLevel ? (
@@ -126,7 +126,7 @@ export function ClanMembers({
                         {m.role ? (ROLE_LABELS[m.role] ?? m.role) : m.tag}
                       </span>
                     </span>
-                  </Link>
+                  </PlayerLink>
                 </td>
                 <td className="py-2 pr-3 tabular-nums max-sm:hidden sm:pr-4">
                   {m.townHallLevel ?? "—"}

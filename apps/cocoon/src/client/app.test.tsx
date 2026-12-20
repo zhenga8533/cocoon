@@ -57,6 +57,9 @@ describe("the app", () => {
   it("plans a sample village end to end", async () => {
     const { screen, router } = await trySample();
     expect(router.state.location.pathname).toBe("/villages/SAMPLE-TH14");
+    // A sample's stand-in tag isn't a player to link to.
+    await expect.element(screen.getByText("#SAMPLE-TH14")).toBeVisible();
+    expect(screen.getByRole("link", { name: "#SAMPLE-TH14" }).elements()).toHaveLength(0);
 
     // Plan one Town Hall further. On a phone the settings start folded away.
     await screen.getByRole("button", { name: /Plan settings/ }).click();
@@ -503,7 +506,17 @@ describe("the app", () => {
         await expect.element(current.getByText(/2 v 2 · 2 attacks each · Ends in/)).toBeVisible();
         await expect.element(current.getByText("2/4 · 1/4 attacks")).toBeVisible();
         await expect.element(current.getByText("Attacks left: Bravo ×2")).toBeVisible();
+        // Every player and clan named links to its page, except this clan's own.
+        await expect
+          .element(current.getByRole("link", { name: "Pebbles" }))
+          .toHaveAttribute("href", "/clans/9QQ");
+        expect(current.getByRole("link", { name: "Rocks" }).elements()).toHaveLength(0);
+        // Bravo has attacks left, and is in the lineup.
+        expect(current.getByRole("link", { name: "Bravo" }).elements()).toHaveLength(2);
         const ours = current.getByRole("region", { name: "Rocks lineup" });
+        await expect
+          .element(ours.getByRole("link", { name: "Alpha" }))
+          .toHaveAttribute("href", "/players/2PP");
         await expect.element(ours.getByText("3 stars")).toBeInTheDocument();
         await expect.element(ours.getByText("Attack unused").first()).toBeInTheDocument();
 
@@ -554,6 +567,7 @@ describe("the app", () => {
         await expect
           .element(table.getByRole("link", { name: "Pebbles" }))
           .toHaveAttribute("href", "/clans/9QQ");
+        expect(table.getByRole("link", { name: "Rocks" }).elements()).toHaveLength(0);
 
         // Today's war first; the days before are a tab away.
         const today = screen.getByRole("region", { name: "Day 2 · Battle day" });
@@ -600,12 +614,18 @@ describe("the app", () => {
         const weekend = screen.getByRole("region", { name: "Raid weekend" });
         await expect.element(weekend.getByText("26K")).toBeVisible();
         await expect.element(weekend.getByText("Haven't raided: Alpha")).toBeVisible();
+        await expect
+          .element(weekend.getByRole("link", { name: "Alpha" }))
+          .toHaveAttribute("href", "/players/2PP");
         // One capital raided, a district short of destroyed.
         await expect.element(weekend.getByText("of 1 raided")).toBeVisible();
 
         const raiders = screen.getByRole("region", { name: "Raiders" });
         const first = raiders.getByRole("row").nth(1);
         await expect.poll(() => first.element().textContent).toContain("Charlie6/620,000");
+        await expect
+          .element(raiders.getByRole("link", { name: "Charlie" }))
+          .toHaveAttribute("href", "/players/2PR");
 
         const raided = screen.getByRole("region", { name: "Capitals raided" });
         await expect.element(raided.getByText("7/8 districts")).toBeVisible();
