@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-20T20:23:52.104Z",
+  "extractedAt": "2026-12-20T21:38:25.375Z",
   "items": [
     {
       "id": 1000000,
@@ -45860,7 +45860,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1000
         },
         {
           "level": 2,
@@ -45875,7 +45876,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1000
         },
         {
           "level": 3,
@@ -45894,7 +45896,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1250
         },
         {
           "level": 4,
@@ -45909,7 +45912,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1250
         },
         {
           "level": 5,
@@ -45924,7 +45928,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1250
         },
         {
           "level": 6,
@@ -45943,7 +45948,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 7,
@@ -45958,7 +45964,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 8,
@@ -45973,7 +45980,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 9,
@@ -45992,7 +46000,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1750
         },
         {
           "level": 10,
@@ -46007,7 +46016,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 1750
         },
         {
           "level": 11,
@@ -46022,7 +46032,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 1750
         },
         {
           "level": 12,
@@ -46041,7 +46052,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 2000
         },
         {
           "level": 13,
@@ -46056,7 +46068,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 2000
         },
         {
           "level": 14,
@@ -46071,7 +46084,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 2000
         },
         {
           "level": 15,
@@ -46090,7 +46104,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 2250
         },
         {
           "level": 16,
@@ -46105,7 +46120,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 2250
         },
         {
           "level": 17,
@@ -46120,7 +46136,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 2250
         },
         {
           "level": 18,
@@ -46139,7 +46156,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 2500
         }
       ]
     },
@@ -48761,7 +48779,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1000
         },
         {
           "level": 2,
@@ -48777,7 +48796,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1000
         },
         {
           "level": 3,
@@ -48797,7 +48817,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1250
         },
         {
           "level": 4,
@@ -48813,7 +48834,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1250
         },
         {
           "level": 5,
@@ -48829,7 +48851,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1250
         },
         {
           "level": 6,
@@ -48849,7 +48872,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 7,
@@ -48865,7 +48889,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 8,
@@ -48881,7 +48906,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 9,
@@ -48905,7 +48931,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1750
         },
         {
           "level": 10,
@@ -48921,7 +48948,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1750
         },
         {
           "level": 11,
@@ -48937,7 +48965,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1750
         },
         {
           "level": 12,
@@ -48961,7 +48990,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 2000
         },
         {
           "level": 13,
@@ -48977,7 +49007,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 2000
         },
         {
           "level": 14,
@@ -48993,7 +49024,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 2000
         },
         {
           "level": 15,
@@ -49017,7 +49049,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 2250
         },
         {
           "level": 16,
@@ -49033,7 +49066,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 2250
         },
         {
           "level": 17,
@@ -49049,7 +49083,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 2250
         },
         {
           "level": 18,
@@ -49073,7 +49108,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 2500
         },
         {
           "level": 19,
@@ -49089,7 +49125,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 2500
         },
         {
           "level": 20,
@@ -49105,7 +49142,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 2500
         },
         {
           "level": 21,
@@ -49129,7 +49167,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 2750
         },
         {
           "level": 22,
@@ -49145,7 +49184,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 2750
         },
         {
           "level": 23,
@@ -49161,7 +49201,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 2750
         },
         {
           "level": 24,
@@ -49185,7 +49226,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 3000
         },
         {
           "level": 25,
@@ -49201,7 +49243,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 3000
         },
         {
           "level": 26,
@@ -49217,7 +49260,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 3000
         },
         {
           "level": 27,
@@ -49241,7 +49285,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 3250
         }
       ]
     },
@@ -50249,7 +50294,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 750
         },
         {
           "level": 2,
@@ -50265,7 +50311,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 750
         },
         {
           "level": 3,
@@ -50285,7 +50332,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 850
         },
         {
           "level": 4,
@@ -50301,7 +50349,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 850
         },
         {
           "level": 5,
@@ -50317,7 +50366,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 850
         },
         {
           "level": 6,
@@ -50337,7 +50387,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 1000
         },
         {
           "level": 7,
@@ -50353,7 +50404,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 1000
         },
         {
           "level": 8,
@@ -50369,7 +50421,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 1000
         },
         {
           "level": 9,
@@ -50389,7 +50442,8 @@
           "requires": {
             "id": 1000017,
             "level": 2
-          }
+          },
+          "strikeDamage": 1100
         },
         {
           "level": 10,
@@ -50405,7 +50459,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 1100
         },
         {
           "level": 11,
@@ -50421,7 +50476,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 1100
         },
         {
           "level": 12,
@@ -50441,7 +50497,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 1200
         },
         {
           "level": 13,
@@ -50457,7 +50514,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 1200
         },
         {
           "level": 14,
@@ -50473,7 +50531,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 1200
         },
         {
           "level": 15,
@@ -50493,7 +50552,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 1350
         },
         {
           "level": 16,
@@ -50509,7 +50569,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 1350
         },
         {
           "level": 17,
@@ -50525,7 +50586,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 1350
         },
         {
           "level": 18,
@@ -50545,7 +50607,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 1500
         }
       ]
     },
@@ -51378,7 +51441,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 2,
@@ -51394,7 +51458,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1500
         },
         {
           "level": 3,
@@ -51414,7 +51479,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1700
         },
         {
           "level": 4,
@@ -51430,7 +51496,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1700
         },
         {
           "level": 5,
@@ -51446,7 +51513,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1800
         },
         {
           "level": 6,
@@ -51466,7 +51534,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1950
         },
         {
           "level": 7,
@@ -51482,7 +51551,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 1950
         },
         {
           "level": 8,
@@ -51498,7 +51568,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 2050
         },
         {
           "level": 9,
@@ -51522,7 +51593,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 2200
         },
         {
           "level": 10,
@@ -51538,7 +51610,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 2200
         },
         {
           "level": 11,
@@ -51554,7 +51627,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 2350
         },
         {
           "level": 12,
@@ -51578,7 +51652,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 2650
         },
         {
           "level": 13,
@@ -51594,7 +51669,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 2650
         },
         {
           "level": 14,
@@ -51610,7 +51686,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 2750
         },
         {
           "level": 15,
@@ -51634,7 +51711,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 3100
         },
         {
           "level": 16,
@@ -51650,7 +51728,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 3100
         },
         {
           "level": 17,
@@ -51666,7 +51745,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 3250
         },
         {
           "level": 18,
@@ -51690,7 +51770,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 3400
         },
         {
           "level": 19,
@@ -51706,7 +51787,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 3400
         },
         {
           "level": 20,
@@ -51722,7 +51804,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 3500
         },
         {
           "level": 21,
@@ -51746,7 +51829,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 3650
         },
         {
           "level": 22,
@@ -51762,7 +51846,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 3650
         },
         {
           "level": 23,
@@ -51778,7 +51863,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 3750
         },
         {
           "level": 24,
@@ -51802,7 +51888,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 3900
         },
         {
           "level": 25,
@@ -51818,7 +51905,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 3900
         },
         {
           "level": 26,
@@ -51834,7 +51922,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 3950
         },
         {
           "level": 27,
@@ -51858,7 +51947,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 4100
         }
       ]
     },
@@ -55272,7 +55362,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 45
         },
         {
           "level": 2,
@@ -55288,7 +55379,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 45
         },
         {
           "level": 3,
@@ -55308,7 +55400,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 55
         },
         {
           "level": 4,
@@ -55324,7 +55417,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 55
         },
         {
           "level": 5,
@@ -55340,7 +55434,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 55
         },
         {
           "level": 6,
@@ -55360,7 +55455,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 65
         },
         {
           "level": 7,
@@ -55376,7 +55472,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 65
         },
         {
           "level": 8,
@@ -55392,7 +55489,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 65
         },
         {
           "level": 9,
@@ -55412,7 +55510,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 75
         },
         {
           "level": 10,
@@ -55428,7 +55527,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 75
         },
         {
           "level": 11,
@@ -55444,7 +55544,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 75
         },
         {
           "level": 12,
@@ -55464,7 +55565,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 100
         },
         {
           "level": 13,
@@ -55480,7 +55582,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 100
         },
         {
           "level": 14,
@@ -55496,7 +55599,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 100
         },
         {
           "level": 15,
@@ -55516,7 +55620,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 150
         },
         {
           "level": 16,
@@ -55532,7 +55637,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 150
         },
         {
           "level": 17,
@@ -55548,7 +55654,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 150
         },
         {
           "level": 18,
@@ -55568,7 +55675,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 200
         }
       ]
     },
@@ -57209,7 +57317,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 105
         },
         {
           "level": 2,
@@ -57225,7 +57334,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 105
         },
         {
           "level": 3,
@@ -57245,7 +57355,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 126
         },
         {
           "level": 4,
@@ -57261,7 +57372,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 126
         },
         {
           "level": 5,
@@ -57277,7 +57389,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 126
         },
         {
           "level": 6,
@@ -57297,7 +57410,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 147
         },
         {
           "level": 7,
@@ -57313,7 +57427,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 147
         },
         {
           "level": 8,
@@ -57329,7 +57444,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 147
         },
         {
           "level": 9,
@@ -57353,7 +57469,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 168
         },
         {
           "level": 10,
@@ -57369,7 +57486,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 168
         },
         {
           "level": 11,
@@ -57385,7 +57503,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 168
         },
         {
           "level": 12,
@@ -57409,7 +57528,8 @@
           "requires": {
             "id": 1000017,
             "level": 1
-          }
+          },
+          "strikeDamage": 189
         },
         {
           "level": 13,
@@ -57425,7 +57545,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 189
         },
         {
           "level": 14,
@@ -57441,7 +57562,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 189
         },
         {
           "level": 15,
@@ -57465,7 +57587,8 @@
           "requires": {
             "id": 1000017,
             "level": 3
-          }
+          },
+          "strikeDamage": 210
         },
         {
           "level": 16,
@@ -57481,7 +57604,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 210
         },
         {
           "level": 17,
@@ -57497,7 +57621,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 210
         },
         {
           "level": 18,
@@ -57521,7 +57646,8 @@
           "requires": {
             "id": 1000017,
             "level": 5
-          }
+          },
+          "strikeDamage": 231
         },
         {
           "level": 19,
@@ -57537,7 +57663,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 231
         },
         {
           "level": 20,
@@ -57553,7 +57680,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 231
         },
         {
           "level": 21,
@@ -57577,7 +57705,8 @@
           "requires": {
             "id": 1000017,
             "level": 7
-          }
+          },
+          "strikeDamage": 252
         },
         {
           "level": 22,
@@ -57593,7 +57722,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 252
         },
         {
           "level": 23,
@@ -57609,7 +57739,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 252
         },
         {
           "level": 24,
@@ -57633,7 +57764,8 @@
           "requires": {
             "id": 1000017,
             "level": 8
-          }
+          },
+          "strikeDamage": 273
         },
         {
           "level": 25,
@@ -57649,7 +57781,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 273
         },
         {
           "level": 26,
@@ -57665,7 +57798,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 273
         },
         {
           "level": 27,
@@ -57689,7 +57823,8 @@
           "requires": {
             "id": 1000017,
             "level": 9
-          }
+          },
+          "strikeDamage": 294
         }
       ]
     },

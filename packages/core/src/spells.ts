@@ -28,7 +28,8 @@ export interface ZapQuake {
  * The fewest Lightning spells that destroy a building of `hitpoints`, after 0, 1, 2… Earthquakes,
  * for every mix that fits in `maxSpace` and needs fewer Lightning spells than any mix with fewer
  * Earthquakes. Earthquakes take a share of the building's maximum hitpoints, so the order the
- * spells land in doesn't matter.
+ * spells land in doesn't matter. `strikeDamage` is what hero equipment (a Fireball, a Giant
+ * Arrow…) takes off on top, as flat hitpoints: a building it destroys alone needs no spell.
  */
 export function zapQuake(options: {
   hitpoints: number;
@@ -37,15 +38,17 @@ export function zapQuake(options: {
   maxSpace: number;
   lightningSpace: number;
   earthquakeSpace: number;
+  strikeDamage?: number;
 }): ZapQuake[] {
   const { hitpoints, lightning, earthquake, maxSpace, lightningSpace, earthquakeSpace } = options;
+  const strikes = options.strikeDamage ?? 0;
   const zap = spellHitDamage(lightning);
   const plans: ZapQuake[] = [];
   let share = 0;
   let fewest = Infinity;
   for (let earthquakes = 0; earthquakes * earthquakeSpace <= maxSpace; earthquakes++) {
     if (earthquakes > 0) share += earthquakeShare(earthquake, earthquakes);
-    const left = hitpoints * (1 - share);
+    const left = hitpoints * (1 - share) - strikes;
     // A hair of slack, so a total that lands exactly on the hitpoints isn't lost to rounding.
     const lightnings = left <= 1e-9 ? 0 : zap > 0 ? Math.ceil(left / zap - 1e-9) : Infinity;
     const space = lightnings * lightningSpace + earthquakes * earthquakeSpace;

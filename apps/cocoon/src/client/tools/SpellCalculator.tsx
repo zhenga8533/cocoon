@@ -13,7 +13,8 @@ const DEFAULT_TARGET = "air-defense";
 
 /**
  * How many Lightning spells, after how many Earthquakes, destroy a building: the classic
- * "zap-quake" on an Air Defense.
+ * "zap-quake" on an Air Defense. Hero equipment that strikes a building once (a Fireball, a Giant
+ * Arrow…) can soften it first.
  */
 export function SpellCalculator({
   bundle,
@@ -42,8 +43,17 @@ export function SpellCalculator({
         .toSorted((a, b) => a.name.localeCompare(b.name)),
     [bundle],
   );
+  const strikers = useMemo(
+    () =>
+      bundle.items
+        .filter((i) => i.kind === "equipment" && i.levels.some((l) => l.strikeDamage))
+        .toSorted((a, b) => a.name.localeCompare(b.name)),
+    [bundle],
+  );
 
   const [targetKey, setTargetKey] = useState(DEFAULT_TARGET);
+  /** Chosen level of each striking equipment by key; 0 or missing when not used. */
+  const [strikeLevels, setStrikeLevels] = useState<Record<string, number>>({});
   const [chosenTargetLevel, setTargetLevel] = useState<number | null>(null);
   const [chosenZapLevel, setZapLevel] = useState<number | null>(null);
   const [chosenQuakeLevel, setQuakeLevel] = useState<number | null>(null);
@@ -65,6 +75,14 @@ export function SpellCalculator({
   const capacity = armyCapacity(bundle, townHall);
   const armySpace = capacity.army.spells;
   const maxSpace = armySpace + capacity.clanCastle.spells;
+  const strikes = strikers
+    .map((item) => {
+      const level = Math.min(strikeLevels[item.key] ?? 0, maxLevelAt(item, townHall));
+      return { item, level, damage: item.levels[level - 1]?.strikeDamage ?? 0 };
+    })
+    .filter(({ level }) => level > 0);
+  const strikeDamage = strikes.reduce((sum, strike) => sum + strike.damage, 0);
+  const availableStrikers = strikers.filter((item) => maxLevelAt(item, townHall) > 0);
   const zap = lightning.levels[zapLevel - 1]?.spellDamage;
   const quake = earthquake.levels[quakeLevel - 1]?.spellDamage;
 
@@ -78,8 +96,10 @@ export function SpellCalculator({
           maxSpace,
           lightningSpace: lightning.housingSpace ?? 1,
           earthquakeSpace: quakeLevel > 0 ? (earthquake.housingSpace ?? 1) : maxSpace + 1,
+          strikeDamage,
         })
       : [];
+  const strikesAlone = strikeDamage >= hitpoints && hitpoints > 0;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
@@ -99,6 +119,28 @@ export function SpellCalculator({
           value={quakeLevel}
           onValueChange={setQuakeLevel}
         />
+        {availableStrikers.length > 0 && (
+          <section
+            aria-label="Hero equipment"
+            className="flex flex-col gap-3 border-line border-t pt-4"
+          >
+            <div>
+              <h3 className="font-medium text-sm">Hero equipment</h3>
+              <p className="text-muted text-xs">Abilities that hit the target once.</p>
+            </div>
+            {availableStrikers.map((item) => (
+              <StrikeSelect
+                key={item.key}
+                item={item}
+                max={maxLevelAt(item, townHall)}
+                value={Math.min(strikeLevels[item.key] ?? 0, maxLevelAt(item, townHall))}
+                onValueChange={(level) =>
+                  setStrikeLevels((levels) => ({ ...levels, [item.key]: level }))
+                }
+              />
+            ))}
+          </section>
+        )}
         <div className="flex flex-col gap-3 border-line border-t pt-4">
           <Field label="Target">
             <Select
@@ -127,7 +169,18 @@ export function SpellCalculator({
         tone="sky"
         actions={<GameIcon artKey={target.key} level={targetLevel} className="-my-2 size-12" />}
       >
-        {zapLevel === 0 ? (
+        {strikeDamage > 0 && !strikesAlone && (
+          <p className="text-sm">
+            {strikes.map((s) => s.item.name).join(" and ")}{" "}
+            {strikes.length === 1 ? "takes" : "take"} {formatWhole(strikeDamage)} off first.
+          </p>
+        )}
+        {strikesAlone ? (
+          <p className="text-sm">
+            {strikes.map((s) => s.item.name).join(" and ")}{" "}
+            {strikes.length === 1 ? "destroys" : "destroy"} it without spells.
+          </p>
+        ) : zapLevel === 0 ? (
           <p className="text-muted text-sm">
             Lightning unlocks at Town Hall {lightning.levels[0]?.hallLevel}.
           </p>
@@ -163,10 +216,59 @@ export function SpellCalculator({
         <p className="border-line border-t pt-3 text-muted text-xs">
           From the game data: Lightning damage and the share of a building's hitpoints an Earthquake
           takes. Each further Earthquake on the same building takes a third, then a fifth, a
-          seventh… of the first. Clan Castle spells are counted at your levels.
+          seventh… of the first. Hero equipment hits once each, for its ability's damage. Clan
+          Castle spells are counted at your levels.
         </p>
       </Card>
     </div>
+  );
+}
+
+/** A striking piece of hero equipment: not used, or at a level. */
+function StrikeSelect({
+  item,
+  max,
+  value,
+  onValueChange,
+}: {
+  item: Upgradable;
+  max: number;
+  value: number;
+  onValueChange: (level: number) => void;
+}) {
+  return (
+    <Field
+      label={
+        <span className="flex items-center gap-2">
+          <GameIcon
+            artKey={item.key}
+            className="size-7"
+            fallback={
+              <span
+                aria-hidden
+                className="grid size-7 shrink-0 place-items-center rounded-md bg-surface-3 font-display text-muted text-xs"
+              >
+                {item.name.charAt(0)}
+              </span>
+            }
+          />
+          {item.name}
+        </span>
+      }
+    >
+      <Select
+        value={value}
+        onValueChange={onValueChange}
+        options={[
+          { value: 0, label: "Not used" },
+          ...Array.from({ length: max }, (_, i) => {
+            const level = max - i;
+            const damage = item.levels[level - 1]?.strikeDamage ?? 0;
+            return { value: level, label: `Level ${level} · ${formatWhole(damage)}` };
+          }),
+        ]}
+      />
+    </Field>
   );
 }
 

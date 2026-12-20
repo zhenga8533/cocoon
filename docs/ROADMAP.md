@@ -15,8 +15,9 @@
    village current between exports. Next: a real village export to test the assumptions against.
 4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
    Hall's room, with super troops (two kinds boosted at most), and shares them by link; a spell
-   calculator for Lightning and Earthquake mixes; a wall calculator; a loot calculator by the
-   attacker's Town Hall. Later: more damage spells and hero abilities.
+   calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building
+   (Fireball, Giant Arrow, Spiky Ball…); a wall calculator; a loot calculator by the attacker's
+   Town Hall.
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
    war, war log, Clan War League standings and days, raid weekends; sign-in with the in-game API
    token; war, Clan War League and raid history recorded by a Cron Trigger once a member signs in;

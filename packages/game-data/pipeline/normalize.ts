@@ -453,6 +453,37 @@ export function buildBundle(input: BundleInput): BundleResult {
     if (levels) push(entry, ID_BASE.pets, "pet", "home", levels);
   }
 
+  const abilities = new Map(tables.abilities.entries.map((entry) => [entry.name, entry]));
+  /**
+   * Hitpoints the equipment's ability takes off a building, by equipment level, when that ability
+   * is a one-off strike: tapped once, it fires a projectile with `Damage` at a building. Each
+   * equipment level names its ability level (`MainAbilityLevels`; blank repeats the row above),
+   * and blank damage cells repeat the ability level below.
+   */
+  const strikeDamage = (entry: CsvEntry): (number | undefined)[] => {
+    const name = text(entryValue(entry, "MainAbilities"))?.split(";")[0] ?? "";
+    const ability = abilities.get(name);
+    const strike =
+      ability &&
+      entryValue(ability, "ActiveAfterPlayerInput") === true &&
+      entryValue(ability, "MaxActivations") === 1 &&
+      entryValue(ability, "ProjectileOnActivation") !== undefined &&
+      entryValue(ability, "PreferedTargetBuildingClass") !== undefined;
+    if (!ability || !strike) return [];
+    const byAbilityLevel: (number | undefined)[] = [];
+    let damage: number | undefined;
+    for (const row of ability.rows) {
+      damage = int(row, "Damage") ?? damage;
+      byAbilityLevel.push(damage && damage > 0 ? damage : undefined);
+    }
+    let abilityLevel = 1;
+    return entry.rows.map((row) => {
+      const level = Number(text(row.MainAbilityLevels)?.split(";")[0]);
+      if (Number.isInteger(level) && level > 0) abilityLevel = level;
+      return byAbilityLevel[abilityLevel - 1];
+    });
+  };
+
   for (const entry of tables.equipment.entries) {
     if (entryValue(entry, "Deprecated")) continue;
     const context = `equipment/${entry.name}`;
@@ -469,7 +500,14 @@ export function buildBundle(input: BundleInput): BundleResult {
       building: blacksmith,
       level: int(row, "RequiredBlacksmithLevel"),
     }));
-    if (levels) push(entry, ID_BASE.equipment, "equipment", "home", levels);
+    if (levels) {
+      const strikes = strikeDamage(entry);
+      for (const [i, level] of levels.entries()) {
+        const damage = strikes[i];
+        if (damage) level.strikeDamage = damage;
+      }
+      push(entry, ID_BASE.equipment, "equipment", "home", levels);
+    }
   }
 
   // An entry that repeats another of the same kind under the same name is a copy (such as an

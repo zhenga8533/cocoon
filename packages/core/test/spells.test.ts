@@ -50,4 +50,18 @@ describe("zapQuake", () => {
       { earthquakes: 1, lightnings: 6, space: 7 },
     ]);
   });
+
+  it("takes hero equipment strikes off first", () => {
+    // 2,000 hitpoints less a 1,000 strike: 2 zaps; a quake takes 500 of the rest, still 1 zap.
+    expect(zapQuake({ ...base, hitpoints: 2_000, maxSpace: 5, strikeDamage: 1_000 })).toEqual([
+      { earthquakes: 0, lightnings: 2, space: 2 },
+      { earthquakes: 1, lightnings: 1, space: 2 },
+    ]);
+  });
+
+  it("needs no spells when the strikes alone are enough", () => {
+    expect(zapQuake({ ...base, hitpoints: 1_000, maxSpace: 5, strikeDamage: 1_500 })).toEqual([
+      { earthquakes: 0, lightnings: 0, space: 0 },
+    ]);
+  });
 });

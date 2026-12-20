@@ -129,6 +129,30 @@ describe("the spell calculator", () => {
     expect(rows.elements()[1]?.textContent).toMatch(/^0\d+\d+$/);
   });
 
+  it("takes hero equipment strikes off the target first", async () => {
+    const { screen } = await renderTools("/tools?view=spells&th=17");
+    // Lightning spells in the all-Lightning row.
+    const zaps = () =>
+      Number(screen.getByRole("row").elements()[1]?.querySelectorAll("td")[1]?.textContent);
+    await expect.poll(zaps).toBeGreaterThan(0);
+    const before = zaps();
+    await screen.getByRole("combobox", { name: "Fireball" }).click();
+    await screen.getByRole("option", { name: "Level 1 · 1,500" }).click();
+    await expect.element(screen.getByText("Fireball takes 1,500 off first.")).toBeVisible();
+    await expect.poll(zaps).toBeLessThan(before);
+  });
+
+  it("says when hero equipment destroys the target alone", async () => {
+    const { screen } = await renderTools("/tools?view=spells&th=17");
+    await screen.getByRole("combobox", { name: "Target", exact: true }).click();
+    await screen.getByRole("option", { name: "Cannon", exact: true }).click();
+    await screen.getByRole("combobox", { name: "Target level" }).click();
+    await screen.getByRole("option", { name: "Level 1", exact: true }).click();
+    await screen.getByRole("combobox", { name: "Fireball" }).click();
+    await screen.getByRole("option", { name: "Level 1 · 1,500" }).click();
+    await expect.element(screen.getByText("Fireball destroys it without spells.")).toBeVisible();
+  });
+
   it("says when Lightning isn't unlocked yet", async () => {
     const { screen } = await renderTools("/tools?view=spells&th=3");
     await expect.element(screen.getByText("Lightning unlocks at Town Hall 5.")).toBeVisible();
