@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Cocoon</title>
 <defs>
-<linearGradient id="e" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffc2f4"/><stop offset="0.45" stop-color="#e05ccd"/><stop offset="1" stop-color="#6a1880"/></linearGradient>
-<clipPath id="c"><path d="M31 9C38 18 54 28 54 43A23 19 0 0 1 8 43C8 28 24 18 31 9Z"/></clipPath>
+<linearGradient id="e" x1="0.3" y1="0.1" x2="0.7" y2="1"><stop offset="0" stop-color="#ffaaee"/><stop offset="0.5" stop-color="#d94fc8"/><stop offset="1" stop-color="#6a1880"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe9f6"/><stop offset="0.35" stop-color="#fff8ec"/><stop offset="1" stop-color="#f4dcc8"/></linearGradient>
+<radialGradient id="r" cx="0.38" cy="0.5" r="0.62"><stop offset="0.66" stop-color="#4a0c5e" stop-opacity="0"/><stop offset="1" stop-color="#4a0c5e" stop-opacity="0.42"/></radialGradient>
+<clipPath id="c"><path d="M30.2 4.6Q32 2 33.8 4.6C40 14 54 24.5 54 40A22 22 0 0 1 10 40C10 24.5 24 14 30.2 4.6Z"/></clipPath>
 </defs>
-<path d="M31 10C30 4 36 0 41 2.5C45 4.5 44 9 40.5 9" fill="none" stroke="#2a1030" stroke-width="5.2" stroke-linecap="round"/>
-<path d="M31 10C30 4 36 0 41 2.5C45 4.5 44 9 40.5 9" fill="none" stroke="#fff1dc" stroke-width="2.4" stroke-linecap="round"/>
-<path d="M31 9C38 18 54 28 54 43A23 19 0 0 1 8 43C8 28 24 18 31 9Z" fill="url(#e)"/>
-<g clip-path="url(#c)" fill="none" stroke-linecap="round" stroke="#fff1dc">
-<path d="M2 27Q28 37 60 22M2 41Q30 53 62 34M4 56Q32 67 62 48" stroke-width="3.2" stroke-opacity="0.9"/>
-<path d="M2 20Q32 28 62 46M2 34Q30 44 62 62" stroke-width="2" stroke-opacity="0.6"/>
-<path d="M4 29.5Q28 39.5 60 24.5M2 43.5Q30 55.5 62 36.5" stroke="#5a1070" stroke-width="1" stroke-opacity="0.35"/>
-<ellipse cx="19.5" cy="36" rx="3.4" ry="8" fill="#fff" fill-opacity="0.65" stroke="none" transform="rotate(26 19.5 36)"/>
-<circle cx="25" cy="24.5" r="1.7" fill="#fff" fill-opacity="0.85" stroke="none"/>
+<path d="M30.2 4.6Q32 2 33.8 4.6C40 14 54 24.5 54 40A22 22 0 0 1 10 40C10 24.5 24 14 30.2 4.6Z" fill="url(#e)"/>
+<g clip-path="url(#c)">
+<g fill="#4a0c5e" fill-opacity="0.4" transform="translate(0 2.2)"><path d="M2 20Q32 29 62 12L62 13.6Q32 36.199999999999996 2 21.6Z"/><path d="M2 33.5Q32 42.5 62 25.5L62 27.5Q32 51.3 2 35.5Z"/><path d="M2 47Q32 56 62 39L62 40.8Q32 64.60000000000001 2 48.8Z"/></g>
+<g fill="url(#s)"><path d="M2 20Q32 29 62 12L62 13.6Q32 36.199999999999996 2 21.6Z"/><path d="M2 33.5Q32 42.5 62 25.5L62 27.5Q32 51.3 2 35.5Z"/><path d="M2 47Q32 56 62 39L62 40.8Q32 64.60000000000001 2 48.8Z"/></g>
+<path d="M2 20.58Q32 32.17 62 12.58M2 21.09Q32 34.98 62 13.09M2 34.22Q32 46.39 62 26.22M2 34.86Q32 49.84 62 26.86M2 47.65Q32 59.74 62 39.65M2 48.22Q32 63.07 62 40.22" fill="none" stroke="#d9b596" stroke-width="0.55" stroke-opacity="0.85"/>
+<path d="M30.2 4.6Q32 2 33.8 4.6C40 14 54 24.5 54 40A22 22 0 0 1 10 40C10 24.5 24 14 30.2 4.6Z" fill="url(#r)"/>
+<path d="M18.5 27Q20.5 19.5 26.5 14.5" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="3.2" stroke-linecap="round"/>
+<circle cx="15.6" cy="35.5" r="1.6" fill="#fff" fill-opacity="0.75"/>
 </g>
-<path d="M31 9C38 18 54 28 54 43A23 19 0 0 1 8 43C8 28 24 18 31 9Z" fill="none" stroke="#2a1030" stroke-width="3.4" stroke-linejoin="round"/>
-<path d="M54.5 12.5l1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2Z" fill="#ffd54a" stroke="#2a1030" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M30.2 4.6Q32 2 33.8 4.6C40 14 54 24.5 54 40A22 22 0 0 1 10 40C10 24.5 24 14 30.2 4.6Z" fill="none" stroke="#2a0c33" stroke-width="3" stroke-linejoin="round"/>
 </svg>

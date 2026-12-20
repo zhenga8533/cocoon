@@ -79,7 +79,7 @@ export function AppShell() {
   );
 }
 
-/** Cocoon's mark: an elixir-drop cocoon with a curl of silk. The same picture is the favicon. */
+/** Cocoon's mark: an elixir drop wound in silk. The same picture is the favicon. */
 function BrandMark() {
   return (
     <img
