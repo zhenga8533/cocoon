@@ -1,12 +1,15 @@
 import { normalizeTag, profileProgress } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { Search } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { History, Search } from "lucide-react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { fetchPlayer } from "../api";
+import { GameIcon } from "../components/GameIcon";
 import { useGameData } from "../gameData";
 import { ArmyProgress } from "../players/ArmyProgress";
 import { PlayerProfile } from "../players/PlayerProfile";
+import { PlayerSkeleton } from "../players/PlayerSkeleton";
+import { useRecentPlayers } from "../players/recentPlayers";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
@@ -34,6 +37,14 @@ export function PlayerPage() {
     [player.data, gameData.data],
   );
   useTitle(player.data?.name ?? (tag ? tag : "Player lookup"));
+
+  const remember = useRecentPlayers((state) => state.remember);
+  useEffect(() => {
+    if (player.data) {
+      const { tag, name, townHallLevel } = player.data;
+      remember({ tag, name, townHallLevel });
+    }
+  }, [player.data, remember]);
 
   function lookUp(value: string) {
     const normalized = normalizeTag(value);
@@ -91,6 +102,8 @@ export function PlayerPage() {
         {player.isError && <p className="text-danger text-sm">{player.error.message}</p>}
       </Card>
 
+      {tag === null && <RecentPlayers />}
+      {tag !== null && player.isPending && <PlayerSkeleton />}
       {player.data && (
         <>
           <PlayerProfile player={player.data} />
@@ -98,5 +111,45 @@ export function PlayerPage() {
         </>
       )}
     </>
+  );
+}
+
+/** The players looked up before in this browser, to open again in one click. */
+function RecentPlayers() {
+  const { players, clear } = useRecentPlayers();
+  if (players.length === 0) return null;
+  return (
+    <Card
+      title="Recent lookups"
+      icon={<History />}
+      actions={
+        <Button variant="ghost" size="sm" onClick={clear}>
+          Clear
+        </Button>
+      }
+    >
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {players.map((p) => (
+          <li key={p.tag}>
+            <Link
+              to="/players/$tag"
+              params={{ tag: p.tag.slice(1) }}
+              className="flex items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-3 py-2 transition-colors hover:border-gold/60 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              <GameIcon
+                artKey="town-hall"
+                level={p.townHallLevel}
+                alt={`Town Hall ${p.townHallLevel}`}
+                className="size-10"
+              />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-display">{p.name}</span>
+                <span className="text-muted text-xs">{p.tag}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

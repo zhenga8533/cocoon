@@ -5,11 +5,13 @@ import {
   Construction,
   LayoutDashboard,
   ListChecks,
+  LoaderCircle,
   SlidersHorizontal,
   Zap,
 } from "lucide-react";
 import { type ReactNode, useDeferredValue, useMemo } from "react";
 import { Card } from "../ui/Card";
+import { cn } from "../ui/cn";
 import { Disclosure } from "../ui/Disclosure";
 import { Tabs } from "../ui/Tabs";
 import { useMediaQuery, WIDE } from "../useMediaQuery";
@@ -19,10 +21,13 @@ import { PlanSettingsForm, settingsSummary } from "./PlanSettingsForm";
 import { ProgressMeters } from "./ProgressMeters";
 import { ResourceTiles } from "./ResourceTiles";
 import { RushCard } from "./RushCard";
-import { BUDGETED, toPlanOptions } from "./settings";
+import { BUDGETED, type PlanSettings, toPlanOptions } from "./settings";
 import { TimeTiles } from "./TimeTiles";
 import { UpgradeTable } from "./UpgradeTable";
 import type { PlanView } from "./views";
+
+/** One shared empty value, so a village without settings doesn't look changed on every render. */
+const NO_SETTINGS: PlanSettings = {};
 
 interface Props {
   bundle: GameDataBundle;
@@ -34,7 +39,7 @@ interface Props {
 export function Planner({ bundle, saved, view, onViewChange }: Props) {
   const updateSettings = useVillages((state) => state.updateSettings);
   const wide = useMediaQuery(WIDE);
-  const settings = saved.settings ?? {};
+  const settings = saved.settings ?? NO_SETTINGS;
   // Planning several Town Halls ahead takes a moment: keep typing in the settings responsive.
   const deferred = useDeferredValue(settings);
   const result = useMemo(() => {
@@ -52,6 +57,8 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
     );
   }
   const { plan } = result;
+  // The plan on screen is for settings a moment old while the new one is worked out.
+  const stale = deferred !== settings;
   const budgeted = Boolean(settings.budgetOn);
   const income = budgeted
     ? Object.fromEntries(BUDGETED.map((r) => [r, settings.budget?.[r]?.perDay ?? 0]))
@@ -99,7 +106,23 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
         </Disclosure>
       )}
 
-      <div className="flex min-w-0 flex-col gap-6">
+      <div
+        aria-busy={stale}
+        className={cn(
+          "relative flex min-w-0 flex-col gap-6 *:transition-opacity",
+          // Fade the plan, not the status pill over it.
+          stale && "[&>:not([role=status])]:opacity-60 [&>:not([role=status])]:delay-150",
+        )}
+      >
+        {stale && (
+          <span
+            role="status"
+            className="-top-3 absolute right-0 z-10 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-muted text-xs shadow-card"
+          >
+            <LoaderCircle aria-hidden className="size-3.5 motion-safe:animate-spin" />
+            Updating plan…
+          </span>
+        )}
         <TimeTiles plan={plan} />
         {unaffordable > 0 && (
           <p className="overflow-hidden rounded-2xl border border-line bg-surface/85 text-sm shadow-card">

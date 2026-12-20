@@ -1,12 +1,13 @@
 import { townHallLevelOf } from "@cocoon/core";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { MapPinOff, Plus, Trash2 } from "lucide-react";
+import { Plus, RotateCw, Trash2 } from "lucide-react";
 import { useEffect } from "react";
+import { EmptyState } from "../components/EmptyState";
 import { GameIcon } from "../components/GameIcon";
 import { useGameData } from "../gameData";
 import { Planner } from "../planner/Planner";
+import { PlannerSkeleton } from "../planner/PlannerSkeleton";
 import { Button, buttonVariants } from "../ui/Button";
-import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Select } from "../ui/Select";
 import { useTitle } from "../useTitle";
@@ -31,15 +32,23 @@ export function VillagePage() {
 
   if (!saved) {
     return (
-      <Card title="Village not found" icon={<MapPinOff />} tone="danger">
-        <p className="text-muted">
-          There's no village {id} saved in this browser. Villages are kept in the browser they were
-          added in.
-        </p>
-        <Link to="/" className={buttonVariants({ variant: "secondary", className: "self-start" })}>
-          Back to your villages
-        </Link>
-      </Card>
+      <EmptyState
+        title="Village not found"
+        actions={
+          <>
+            <Link to="/" className={buttonVariants()}>
+              Your villages
+            </Link>
+            <Link to="/" hash="add" className={buttonVariants({ variant: "secondary" })}>
+              <Plus aria-hidden />
+              Add a village
+            </Link>
+          </>
+        }
+      >
+        There's no village {id} saved in this browser. Villages are kept in the browser they were
+        added in: import it again here to plan it.
+      </EmptyState>
     );
   }
 
@@ -52,7 +61,9 @@ export function VillagePage() {
         <div className="flex min-w-0 items-center gap-3">
           {townHall > 0 && <GameIcon artKey="town-hall" level={townHall} className="size-16" />}
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="truncate text-4xl text-game">{saved.label}</h1>
+            <h1 className="line-clamp-2 break-words text-3xl text-game sm:text-4xl">
+              {saved.label}
+            </h1>
             <p className="text-muted text-sm">
               {townHall > 0 && <>Town Hall {townHall} · </>}
               {saved.id} · saved {new Date(saved.savedAt).toLocaleDateString()}
@@ -72,7 +83,7 @@ export function VillagePage() {
               className="min-w-48"
             />
           )}
-          <Link to="/" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          <Link to="/" hash="add" className={buttonVariants({ variant: "secondary", size: "sm" })}>
             <Plus aria-hidden />
             Add a village
           </Link>
@@ -95,9 +106,15 @@ export function VillagePage() {
       </header>
 
       {gameData.isError && (
-        <p className="text-danger">Couldn't load the game data. Reload the page to try again.</p>
+        <p className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4 text-danger">
+          Couldn't load the game data.
+          <Button variant="secondary" size="sm" onClick={() => gameData.refetch()}>
+            <RotateCw aria-hidden />
+            Try again
+          </Button>
+        </p>
       )}
-      {gameData.isPending && <p className="text-muted">Loading game data…</p>}
+      {gameData.isPending && <PlannerSkeleton />}
       {gameData.data && (
         <Planner
           bundle={gameData.data}
