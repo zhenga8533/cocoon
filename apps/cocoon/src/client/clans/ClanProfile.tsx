@@ -98,10 +98,14 @@ export function ClanProfile({ clan }: { clan: Clan }) {
           <p className="text-muted text-sm">{facts.join(" · ")}</p>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {clan.warLeague && clan.warLeague.name !== "Unranked" && (
-              <Chip>{clan.warLeague.name}</Chip>
+              <Chip>
+                <span className="text-muted">War</span> {clan.warLeague.name}
+              </Chip>
             )}
             {clan.capitalLeague && clan.capitalLeague.name !== "Unranked" && (
-              <Chip>{clan.capitalLeague.name}</Chip>
+              <Chip>
+                <span className="text-muted">Capital</span> {clan.capitalLeague.name}
+              </Chip>
             )}
             {clan.isFamilyFriendly && <Chip>Family friendly</Chip>}
             {clan.labels.map((label) => (
