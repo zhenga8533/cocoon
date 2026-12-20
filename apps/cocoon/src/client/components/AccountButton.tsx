@@ -2,13 +2,14 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import { normalizeTag } from "@cocoon/core";
 import { Link } from "@tanstack/react-router";
-import { LogIn, LogOut, UserRound } from "lucide-react";
+import { Cloud, CloudAlert, LogIn, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useAccount, useSignIn, useSignOut } from "../account";
 import { Button, buttonVariants } from "../ui/Button";
 import { cn } from "../ui/cn";
 import { Field } from "../ui/Field";
 import { Input } from "../ui/Input";
+import { useSyncStatus } from "../villageSync";
 
 const menuItem =
   "flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none select-none data-highlighted:bg-surface-3 [&_svg]:size-4 [&_svg]:text-muted";
@@ -56,6 +57,7 @@ export function AccountButton() {
               <p className="truncate font-medium text-sm">{name}</p>
               <p className="text-muted text-xs">{tag}</p>
             </div>
+            <SyncLine />
             <Menu.Separator className="my-1 h-px bg-line" />
             <Menu.Item
               className={menuItem}
@@ -119,8 +121,9 @@ function SignInDialog({
           <div className="flex flex-col gap-1">
             <Dialog.Title className="text-2xl text-game">Sign in</Dialog.Title>
             <Dialog.Description className="text-muted text-sm">
-              Prove the account is yours with the API token the game shows you. Signing in also
-              starts recording your clan's wars and raid weekends.
+              Prove the account is yours with the API token the game shows you. Signing in syncs
+              your saved villages across devices and starts recording your clan's wars and raid
+              weekends.
             </Dialog.Description>
           </div>
           <ol className="flex list-decimal flex-col gap-1 rounded-lg bg-surface-2 py-3 pr-3 pl-8 text-sm">
@@ -171,5 +174,27 @@ function SignInDialog({
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** How the saved villages' sync stands, under the player's name. */
+function SyncLine() {
+  const sync = useSyncStatus();
+  const [icon, text, tone] =
+    sync.state === "error"
+      ? [<CloudAlert key="i" />, "Couldn't sync villages", "text-danger"]
+      : sync.state === "synced"
+        ? [<Cloud key="i" />, "Villages synced", "text-muted"]
+        : [<RefreshCw key="i" />, "Syncing villages…", "text-muted"];
+  return (
+    <p
+      className={cn("flex items-center gap-1.5 px-2.5 pb-1.5 text-xs [&_svg]:size-3.5", tone)}
+      title={sync.state === "error" ? sync.message : undefined}
+    >
+      <span aria-hidden className="contents">
+        {icon}
+      </span>
+      {text}
+    </p>
   );
 }

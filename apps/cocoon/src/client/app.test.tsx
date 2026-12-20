@@ -22,7 +22,7 @@ async function renderApp(path = "/") {
 
 beforeEach(() => {
   localStorage.clear();
-  useVillages.setState({ villages: {}, currentId: null, history: {} });
+  useVillages.setState({ villages: {}, removed: {}, currentId: null, history: {} });
   useRecentPlayers.setState({ items: [] });
   useRecentClans.setState({ items: [] });
 });

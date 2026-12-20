@@ -31,7 +31,7 @@ export function VillageBar({ current, onAdd }: { current: SavedVillage; onAdd: (
         type="button"
         className="text-muted text-sm underline hover:text-danger"
         onClick={() => {
-          if (confirm(`Remove ${current.label} from this browser?`)) remove(current.id);
+          if (confirm(`Remove ${current.label} and its plan settings?`)) remove(current.id);
         }}
       >
         Remove

@@ -48,7 +48,8 @@ export function VillagePage() {
         }
       >
         There's no village {id} saved in this browser. Villages are kept in the browser they were
-        added in: import it again here to plan it.
+        added in, and on every device where you're signed in: import it again here, or sign in to
+        bring your villages over.
       </EmptyState>
     );
   }
@@ -97,7 +98,7 @@ export function VillagePage() {
               </Button>
             }
             title={`Remove ${saved.label}?`}
-            description="It's deleted from this browser, along with its plan settings. You can import it again later."
+            description="It's deleted along with its plan settings, here and on your other devices if you're signed in. You can import it again later."
             confirmLabel="Remove"
             onConfirm={() => {
               remove(saved.id);

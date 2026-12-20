@@ -17,12 +17,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "DIRECTORY", "class_name": "Directory" },
-      { "name": "CLAN_HISTORY", "class_name": "ClanHistory" }
+      { "name": "CLAN_HISTORY", "class_name": "ClanHistory" },
+      { "name": "ACCOUNT", "class_name": "Account" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Directory"] },
-    { "tag": "v2", "new_sqlite_classes": ["ClanHistory"] }
+    { "tag": "v2", "new_sqlite_classes": ["ClanHistory"] },
+    { "tag": "v3", "new_sqlite_classes": ["Account"] }
   ],
   // Records tracked clans' wars and raid weekends (see src/worker/history.ts).
   "triggers": { "crons": ["*/10 * * * *"] },
