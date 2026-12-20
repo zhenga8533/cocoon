@@ -6,6 +6,7 @@ import { ClanLink, PlayerLink } from "../components/TagLink";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { NameList } from "./NameList";
+import { WarPlan } from "./WarPlan";
 
 const STATES: Record<string, string> = {
   preparation: "Preparation day",
@@ -97,6 +98,10 @@ export function CurrentWar({
           }))}
           count={ours.total - ours.used}
         />
+      )}
+
+      {(war.state === "preparation" || war.state === "inWar") && (
+        <WarPlan clan={clan} opponent={opponent} attacksPerMember={perMember} />
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">

@@ -136,3 +136,11 @@ export {
   warOutcome,
   warRecord,
 } from "./war";
+export {
+  bestAssignment,
+  expectedStars,
+  type PlanAttacker,
+  type PlanBase,
+  type PlannedAttack,
+  planNextAttacks,
+} from "./warPlan";
