@@ -1,4 +1,4 @@
-import { normalizeTag, profileProgress } from "@cocoon/core";
+import { normalizeTag, profileProgress, profileRush } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { History, Search } from "lucide-react";
@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { fetchPlayer } from "../api";
 import { GameIcon } from "../components/GameIcon";
 import { useGameData } from "../gameData";
+import { RushCard } from "../planner/RushCard";
 import { ArmyProgress } from "../players/ArmyProgress";
 import { PlayerProfile } from "../players/PlayerProfile";
 import { PlayerSkeleton } from "../players/PlayerSkeleton";
@@ -36,6 +37,11 @@ export function PlayerPage() {
     () => (player.data && gameData.data ? profileProgress(gameData.data, player.data) : []),
     [player.data, gameData.data],
   );
+  const rush = useMemo(() => {
+    if (!player.data || !gameData.data) return null;
+    const { townHallLevel, heroes, troops, spells } = player.data;
+    return profileRush(gameData.data, { townHallLevel, units: [...heroes, ...troops, ...spells] });
+  }, [player.data, gameData.data]);
   useTitle(player.data?.name ?? (tag ? tag : "Player lookup"));
 
   const remember = useRecentPlayers((state) => state.remember);
@@ -107,6 +113,12 @@ export function PlayerPage() {
       {player.data && (
         <>
           <PlayerProfile player={player.data} />
+          {rush && (
+            <RushCard
+              rush={rush}
+              note="Heroes, pets, troops and spells against the max of the Town Hall below, weighted by upgrade time. Upgrades underway don't count yet: the profile shows the level before."
+            />
+          )}
           {villages.length > 0 && <ArmyProgress villages={villages} />}
         </>
       )}
