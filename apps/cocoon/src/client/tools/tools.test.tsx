@@ -18,7 +18,7 @@ async function renderTools(path: string) {
 
 beforeEach(() => {
   localStorage.clear();
-  useVillages.setState({ villages: {}, currentId: null, history: {} });
+  useVillages.setState({ villages: {}, removed: {}, currentId: null, history: {} });
 });
 
 describe("the army builder", () => {

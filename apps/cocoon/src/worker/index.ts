@@ -5,6 +5,7 @@ import { authRoutes } from "./auth";
 import { fail, upstreamFailure } from "./errors";
 import { historyRoutes, recordHistory } from "./history";
 import { leagueSeason, leagueWarTags, NOT_IN_LEAGUE } from "./league";
+import { villageRoutes } from "./villages";
 
 /** COC_API_TOKEN is a secret, so it may not be set (locally, or before the first deploy). */
 type Bindings = Env & { COC_API_TOKEN?: string };
@@ -31,6 +32,7 @@ app.get("/health", (c) => c.json({ ok: true }));
 
 app.route("/auth", authRoutes);
 app.route("/clans", historyRoutes);
+app.route("/villages", villageRoutes);
 
 app.get("/players/:tag", async (c) => {
   const tag = normalizeTag(c.req.param("tag"));
@@ -159,6 +161,7 @@ async function cachedLookup(
   return response;
 }
 
+export { Account } from "./account";
 export { ClanHistory } from "./clanHistory";
 export { Directory } from "./directory";
 

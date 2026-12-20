@@ -3,6 +3,7 @@ import type { AccountResponse } from "../shared/account";
 import type { ApiError } from "../shared/api";
 import type { ClanHistoryResponse } from "../shared/history";
 import type { LeagueSeason } from "../shared/league";
+import type { VillageSync } from "../shared/villages";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -67,6 +68,9 @@ export const fetchHistory = (tag: string) =>
 
 export const trackClan = (tag: string) =>
   getJson<ClanHistoryResponse>(`/api/clans/${encodeURIComponent(tag)}/track`, { method: "POST" });
+
+export const syncVillages = (body: VillageSync) =>
+  getJson<VillageSync>("/api/villages/sync", { method: "POST", body });
 
 export const fetchAccount = () => getJson<AccountResponse>("/api/auth/me");
 

@@ -81,6 +81,7 @@ export {
   type WorkerSchedule,
 } from "./scheduler";
 export { earthquakeShare, spellHitDamage, type ZapQuake, zapQuake } from "./spells";
+export { mergeSynced, pruneRemoved, type Synced, type SyncState } from "./sync";
 export { encodeTag, isValidTag, normalizeTag, TAG_ALPHABET } from "./tag";
 export {
   type AvailableUpgrade,

@@ -87,7 +87,7 @@ export async function signIn(
 }
 
 /** Requests that change something must come from this site's own pages. */
-function sameOrigin(c: Ctx): boolean {
+export function sameOrigin(c: Ctx): boolean {
   return c.req.header("Origin") === new URL(c.req.url).origin;
 }
 

@@ -4,6 +4,7 @@ import { AccountButton } from "../components/AccountButton";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useLoadedGameData } from "../gameData";
 import { cn } from "../ui/cn";
+import { useVillageSync } from "../villageSync";
 
 const navLink =
   "whitespace-nowrap rounded-lg px-2.5 py-1.5 font-medium text-muted text-sm transition-colors hover:text-fg max-[420px]:px-2 max-[420px]:text-[13px] max-[340px]:px-1.5 sm:px-3";
@@ -11,6 +12,7 @@ const activeNavLink = "bg-surface text-fg shadow-card";
 
 /** The frame around every page: brand and navigation, the page, and the fan content notice. */
 export function AppShell() {
+  useVillageSync();
   const gameData = useLoadedGameData();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inVillages = pathname === "/" || pathname.startsWith("/villages/");

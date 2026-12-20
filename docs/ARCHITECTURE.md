@@ -46,6 +46,17 @@ and the name. Sessions last 90 days and renew when used in the second half. Sign
 the site's own origin. `GET /api/auth/me` answers the account or `null`; `POST
 /api/auth/sign-out` ends the session.
 
+### Village sync
+
+Signed in, the browser keeps its saved villages in step with the player's `Account` Durable
+Object (SQLite, keyed by tag). Every village carries the time it last changed, and a removal is
+kept as a tombstone with its time. `POST /api/villages/sync` takes the device's villages and
+removals, merges them with the account's (`mergeSynced` in core: per village, the newest change
+wins, an edit or a removal) and answers the merge, which the browser merges back in with the same
+function. The client syncs on sign-in, 1.5 s after a change and when the page comes back into
+view. An account syncs up to 25 villages; tombstones are dropped after 180 days. The current
+village and undo steps stay per device.
+
 ### Clan history
 
 The official API keeps only a clan's current war and the scores of past ones, so a Cron Trigger
@@ -114,7 +125,7 @@ bundle them, so there is no per-package build step.
 
 ## Planned additions
 
-- **Persistence:** villages are in localStorage today (Zustand `persist`, validated on load);
-  move to IndexedDB if saved data outgrows it, and a Durable Object per account for optional sync.
+- **Persistence:** villages are in localStorage (Zustand `persist`, validated on load); move to
+  IndexedDB if saved data outgrows it.
 - **Clan history:** Clan War League rounds (their wars aren't in `currentwar`), and alerts.
 - **Layout engine:** a separate package run in a Web Worker; Rust → WASM if it needs the speed.
