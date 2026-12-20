@@ -24,8 +24,10 @@ Early scaffold. Working today:
 - **Lookups** through the official API (via the Worker proxy): a player's profile and army
   progress by tag, and a clan's profile, members, Town Hall mix, current war, war log, Clan War
   League standings and raid weekends by tag or name
-- The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle of 208 items
-  extracted from game 18.0.2 (December 2025; to be refreshed with the current version)
+- **Tools:** an army builder (army and Clan Castle against a Town Hall's room, shared by link
+  or opened in the game) and a wall calculator (gold and elixir to raise walls to a level)
+- The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
+  the newest game version, refreshed automatically
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 

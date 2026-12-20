@@ -15,6 +15,7 @@ export function AppShell() {
   const inVillages = pathname === "/" || pathname.startsWith("/villages/");
   const inPlayers = pathname === "/players" || pathname.startsWith("/players/");
   const inClans = pathname === "/clans" || pathname.startsWith("/clans/");
+  const inTools = pathname === "/tools";
 
   return (
     // The CSP allows no inline <style>: Base UI's few rules are in styles.css instead.
@@ -30,7 +31,7 @@ export function AppShell() {
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
             <Link to="/" className="group mr-auto flex items-center gap-2.5 rounded-lg">
               <BrandMark />
-              {/* Phones show just the mark, so the three nav links fit. */}
+              {/* Phones show just the mark, so the nav links fit. */}
               <span className="text-2xl text-game max-[480px]:sr-only">Cocoon</span>
               <span className="hidden text-muted text-sm md:inline">Clash of Clans planner</span>
             </Link>
@@ -58,6 +59,13 @@ export function AppShell() {
                 aria-current={inClans ? "page" : undefined}
               >
                 Clans
+              </Link>
+              <Link
+                to="/tools"
+                className={cn(navLink, inTools && activeNavLink)}
+                aria-current={inTools ? "page" : undefined}
+              >
+                Tools
               </Link>
             </nav>
             <ThemeToggle />
