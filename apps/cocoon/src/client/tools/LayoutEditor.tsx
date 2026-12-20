@@ -1,12 +1,16 @@
 import { artUrl } from "@cocoon/assets";
 import {
+  defenseOf,
   fits,
   LAYOUT_SIZE,
   type Layout,
   type LayoutPiece,
+  layoutCoverage,
+  layoutLevel,
   layoutPieces,
-  maxLevelAt,
+  modeOf,
   occupancy,
+  type Placement,
   placedCounts,
   tidyLayout,
 } from "@cocoon/core";
@@ -26,6 +30,8 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { cn } from "../ui/cn";
+import { Select } from "../ui/Select";
+import { CoverageCard, type CoverageView, HeatLegend, heatOpacity } from "./LayoutCoverage";
 
 const ZOOMS = [1, 1.5, 2, 3] as const;
 const WALL = "wall";
@@ -63,6 +69,7 @@ export function LayoutEditor({
   const counts = placedCounts(layout.placements);
   const allowed = new Map(pieces.map((piece) => [piece.item.id, piece.allowed]));
   const over = layout.placements.length - tidyLayout(layout, pieces).placements.length;
+  const coverage = useMemo(() => layoutCoverage(layout, items), [layout, items]);
 
   const [tool, setTool] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -70,6 +77,15 @@ export function LayoutEditor({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [painting, setPainting] = useState(false);
   const [zoom, setZoom] = useState(0);
+  const [view, setView] = useState<CoverageView>("pieces");
+  const heatTiles = useMemo(() => {
+    if (view === "pieces") return [];
+    const tiles: { tile: number; count: number }[] = [];
+    coverage[view].forEach((count, tile) => {
+      if (count > 0) tiles.push({ tile, count });
+    });
+    return tiles;
+  }, [coverage, view]);
   const svg = useRef<SVGSVGElement>(null);
   // The newest layout, for pointer moves that come faster than renders (laying walls).
   const latest = useRef(layout);
@@ -124,6 +140,20 @@ export function LayoutEditor({
     onChange({
       ...layout,
       placements: layout.placements.map((p, i) => (i === index ? { ...p, x, y } : p)),
+    });
+  };
+  /** Switches a defense's mode; only one of a kind can be geared up, so the others switch back. */
+  const setAlt = (index: number, alt: boolean, gearUp: boolean) => {
+    const target = layout.placements[index];
+    if (!target) return;
+    onChange({
+      ...layout,
+      placements: layout.placements.map((p, i): Placement => {
+        const { alt: _, ...rest } = p;
+        if (i === index) return alt ? { ...rest, alt: true } : rest;
+        if (alt && gearUp && p.id === target.id) return rest;
+        return p;
+      }),
     });
   };
   const remove = (index: number) => {
@@ -198,7 +228,12 @@ export function LayoutEditor({
   };
 
   const iconUrl = (item: Upgradable) =>
-    art ? artUrl(art, item.key, Math.max(1, maxLevelAt(item, layout.townHall))) : null;
+    art ? artUrl(art, item.key, layoutLevel(item, layout.townHall)) : null;
+  const defenseFor = (id: number) => {
+    const item = items.get(id);
+    return item ? defenseOf(item, layout.townHall) : null;
+  };
+  const selectedDefense = selectedPlacement ? defenseFor(selectedPlacement.id) : null;
 
   const ghost = toolPiece && hover ? ghostAt(hover, toolPiece.size) : null;
   const ghostFits =
@@ -208,6 +243,31 @@ export function LayoutEditor({
   const dragged = drag ? layout.placements[drag.index] : undefined;
   const dragFits =
     drag && dragged ? fits(grid, sizeOf(dragged.id), drag.x, drag.y, drag.index) : false;
+
+  const heatLayer = view !== "pieces" && (
+    <g pointerEvents="none" className="fill-heat" data-testid="heat-map">
+      {heatTiles.map(({ tile, count }) => (
+        <rect
+          key={tile}
+          x={tile % LAYOUT_SIZE}
+          y={Math.floor(tile / LAYOUT_SIZE)}
+          width={1}
+          height={1}
+          opacity={heatOpacity(count)}
+        />
+      ))}
+    </g>
+  );
+
+  // Range rings: the selected defense where it stands (or where it's being dragged), and a new
+  // one under the pointer.
+  const rings: { placement: Placement; size: number }[] = [];
+  if (drag?.moved && dragged)
+    rings.push({ placement: { ...dragged, x: drag.x, y: drag.y }, size: sizeOf(dragged.id) });
+  else if (selectedPlacement)
+    rings.push({ placement: selectedPlacement, size: sizeOf(selectedPlacement.id) });
+  if (ghost && toolPiece)
+    rings.push({ placement: { id: toolPiece.item.id, ...ghost }, size: toolPiece.size });
 
   const groups: { label: string; pieces: LayoutPiece[] }[] = [
     {
@@ -241,6 +301,29 @@ export function LayoutEditor({
           >
             <ZoomIn aria-hidden />
           </Button>
+          <fieldset className="flex rounded-lg border border-line bg-surface-2 p-0.5 text-sm">
+            <legend className="sr-only">Show</legend>
+            {(
+              [
+                ["pieces", "Pieces"],
+                ["ground", "Ground cover"],
+                ["air", "Air cover"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={view === value}
+                onClick={() => setView(value)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 transition-colors",
+                  view === value ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
           <span className="mr-auto text-muted text-sm tabular-nums">
             {layout.placements.length} of {total} placed
           </span>
@@ -282,6 +365,26 @@ export function LayoutEditor({
                 <span className="font-medium">{items.get(selectedPlacement.id)?.name}</span>
                 <span className="text-muted"> · drag it, or use the arrow keys</span>
               </span>
+              {selectedDefense?.alternate && (
+                <Select
+                  aria-label="Mode"
+                  value={selectedPlacement.alt ? "alt" : "normal"}
+                  onValueChange={(value) =>
+                    setAlt(
+                      selected ?? -1,
+                      value === "alt",
+                      selectedDefense.alternate?.gearUp ?? false,
+                    )
+                  }
+                  options={[
+                    { value: "normal", label: selectedDefense.normal.name ?? "Normal" },
+                    {
+                      value: "alt",
+                      label: `${selectedDefense.alternate.name ?? "Other mode"}${selectedDefense.alternate.gearUp ? " (geared up)" : ""}`,
+                    },
+                  ]}
+                />
+              )}
               <Button variant="ghost" size="sm" onClick={() => remove(selected ?? -1)}>
                 <X aria-hidden />
                 Remove
@@ -330,13 +433,23 @@ export function LayoutEditor({
             onKeyDown={onKeyDown}
           >
             <defs>
+              <pattern id="layout-ground" width="2" height="2" patternUnits="userSpaceOnUse">
+                <rect width="2" height="2" className="fill-surface-2" />
+                <rect width="1" height="1" className="fill-surface-3" />
+                <rect x="1" y="1" width="1" height="1" className="fill-surface-3" />
+              </pattern>
               <pattern id="layout-grass" width="2" height="2" patternUnits="userSpaceOnUse">
                 <rect width="2" height="2" className="fill-grass" />
                 <rect width="1" height="1" className="fill-grass-2" />
                 <rect x="1" y="1" width="1" height="1" className="fill-grass-2" />
               </pattern>
             </defs>
-            <rect width={LAYOUT_SIZE} height={LAYOUT_SIZE} fill="url(#layout-grass)" />
+            <rect
+              width={LAYOUT_SIZE}
+              height={LAYOUT_SIZE}
+              fill={view === "pieces" ? "url(#layout-grass)" : "url(#layout-ground)"}
+            />
+            {heatLayer}
             {layout.placements.map((placement, index) => {
               const item = items.get(placement.id);
               if (!item) return null;
@@ -353,6 +466,7 @@ export function LayoutEditor({
                   url={iconUrl(item)}
                   selected={selected === index}
                   faded={moving}
+                  bare={view !== "pieces"}
                 />
               );
             })}
@@ -378,8 +492,41 @@ export function LayoutEditor({
                 ghost
               />
             )}
+            {rings.map(({ placement, size }) => {
+              const defense = defenseFor(placement.id);
+              if (!defense) return null;
+              const mode = modeOf(defense, placement);
+              const cx = placement.x + size / 2;
+              const cy = placement.y + size / 2;
+              return (
+                <g
+                  key={`${placement.x},${placement.y}`}
+                  pointerEvents="none"
+                  fill="none"
+                  className="stroke-fg"
+                  strokeWidth={0.12}
+                  data-testid="range-ring"
+                >
+                  <circle cx={cx} cy={cy} r={mode.range} className="fill-fg/8" />
+                  {mode.minRange && (
+                    <circle cx={cx} cy={cy} r={mode.minRange} strokeDasharray="0.4 0.3" />
+                  )}
+                </g>
+              );
+            })}
           </svg>
         </div>
+        {view !== "pieces" && <HeatLegend view={view} />}
+        <CoverageCard
+          layout={layout}
+          coverage={coverage}
+          items={items}
+          view={view}
+          onSelect={(index) => {
+            setTool(null);
+            setSelected(index);
+          }}
+        />
       </div>
 
       <Card
@@ -415,7 +562,7 @@ export function LayoutEditor({
                         >
                           <GameIcon
                             artKey={piece.item.key}
-                            level={Math.max(1, maxLevelAt(piece.item, layout.townHall))}
+                            level={layoutLevel(piece.item, layout.townHall)}
                             className="size-9"
                             fallback={<Initial name={piece.item.name} className="size-9" />}
                           />
@@ -468,6 +615,7 @@ function PieceView({
   faded = false,
   ghost = false,
   invalid = false,
+  bare = false,
 }: {
   item: Upgradable;
   x: number;
@@ -478,6 +626,8 @@ function PieceView({
   faded?: boolean;
   ghost?: boolean;
   invalid?: boolean;
+  /** Drawn without its tile, so a heat map underneath shows through. */
+  bare?: boolean;
 }): ReactNode {
   const wall = item.key === WALL;
   return (
@@ -496,7 +646,7 @@ function PieceView({
         rx={wall ? 0.15 : 0.3}
         strokeWidth={selected || invalid ? 0.14 : 0.06}
         className={cn(
-          wall ? "fill-surface-3" : "fill-surface-2/70",
+          bare ? "fill-none" : wall ? "fill-surface-3" : "fill-surface-2/70",
           invalid ? "stroke-danger" : selected ? "stroke-accent" : "stroke-line",
         )}
       />

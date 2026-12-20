@@ -30,6 +30,16 @@ export {
   superTroopKinds,
 } from "./army";
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
+export {
+  type Coverage,
+  type Defense,
+  defenseOf,
+  layoutCoverage,
+  modeOf,
+  type Reach,
+  reaches,
+  type SkipReason,
+} from "./coverage";
 export { formatDuration } from "./duration";
 export { type MemberWarStats, memberWarStats, type RecordedWarLike } from "./history";
 export {
@@ -39,6 +49,7 @@ export {
   LAYOUT_SIZE,
   type Layout,
   type LayoutPiece,
+  layoutLevel,
   layoutPieces,
   occupancy,
   type Placement,

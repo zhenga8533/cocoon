@@ -230,6 +230,47 @@ describe("the layout editor", () => {
     });
   });
 
+  it("shows what the defenses cover and switches a defense's mode", async () => {
+    const bundle = (await import("@cocoon/game-data/data/game-data.json"))
+      .default as GameDataBundle;
+    const id = (key: string) =>
+      bundle.items.find((i) => i.key === key && i.village === "home")?.id ?? 0;
+    const code = encodeLayout({
+      townHall: 13,
+      placements: [
+        { id: id("town-hall"), x: 20, y: 20 },
+        { id: id("x-bow"), x: 15, y: 20 },
+        { id: id("gold-storage"), x: 40, y: 40 },
+      ],
+    });
+    const { screen } = await renderTools(`/tools?view=layouts&share=${code}`);
+    // The Town Hall 13 weapon reaches the Town Hall; nothing reaches the far storage.
+    await expect
+      .element(screen.getByText("1 building is out of reach of every ground defense."))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("1 building is out of reach of every air defense."))
+      .toBeVisible();
+    await expect.element(screen.getByText("Least covered, by ground defenses")).toBeVisible();
+
+    await screen.getByRole("button", { name: "Ground cover" }).click();
+    await expect.element(screen.getByTestId("heat-map")).toBeInTheDocument();
+    await expect.element(screen.getByText("Ground defenses in range:")).toBeVisible();
+
+    // Select the X-Bow from the map and switch it to ground and air.
+    const map = screen.getByRole("application", { name: "Village map" });
+    const box = map.element().getBoundingClientRect();
+    await map.click({ position: { x: (box.width * 16.5) / 44, y: (box.height * 21.5) / 44 } });
+    await expect.element(screen.getByTestId("range-ring")).toBeInTheDocument();
+    await screen.getByRole("combobox", { name: "Mode" }).click();
+    await screen.getByRole("option", { name: "Ground & Air Targeting X-Bow" }).click();
+    await expect
+      .poll(() => screen.getByRole("combobox", { name: "Mode" }).element().textContent)
+      .toBe("Ground & Air Targeting X-Bow");
+    await screen.getByRole("button", { name: "Air cover" }).click();
+    await expect.element(screen.getByText("Least covered, by air defenses")).toBeVisible();
+  });
+
   it("says when a shared link can't be read", async () => {
     const { screen } = await renderTools("/tools?view=layouts&share=nonsense");
     await expect.element(screen.getByText("This link's layout can't be read.")).toBeVisible();

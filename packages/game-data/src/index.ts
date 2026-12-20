@@ -6,6 +6,8 @@
  */
 export {
   ArtRef,
+  Attack,
+  AttackMode,
   Boost,
   Boosts,
   Cost,

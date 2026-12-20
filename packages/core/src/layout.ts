@@ -1,4 +1,5 @@
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
+import { maxLevelAt } from "./planner";
 
 /** Tiles along each side of the home village's buildable area. */
 export const LAYOUT_SIZE = 44;
@@ -10,6 +11,8 @@ export interface Placement {
   id: number;
   x: number;
   y: number;
+  /** A defense switched to its other mode (a Ground & Air X-Bow, a geared-up Cannon). */
+  alt?: true;
 }
 
 export interface Layout {
@@ -37,6 +40,15 @@ export function layoutPieces(bundle: GameDataBundle, townHall: number): LayoutPi
     if (allowed > 0) pieces.push({ item, size: item.size, allowed });
   }
   return pieces;
+}
+
+/**
+ * The level a piece is shown at in a village of `townHall`: the Town Hall is that level, anything
+ * else the highest level that Town Hall allows.
+ */
+export function layoutLevel(item: Upgradable, townHall: number): number {
+  if (item.key === TOWN_HALL) return Math.min(townHall, item.levels.length);
+  return Math.max(1, maxLevelAt(item, townHall));
 }
 
 /** Each tile's placement, by index into `placements`, or -1 where the ground is free. */
@@ -101,16 +113,23 @@ export function tidyLayout(layout: Layout, pieces: readonly LayoutPiece[]): Layo
       }
     }
     counts.set(placement.id, count + 1);
-    kept.push({ id: placement.id, x: placement.x, y: placement.y });
+    kept.push({
+      id: placement.id,
+      x: placement.x,
+      y: placement.y,
+      ...(placement.alt ? { alt: true as const } : {}),
+    });
   }
   return { townHall: layout.townHall, placements: kept };
 }
 
 const CODE_VERSION = 1;
+const ALT_BIT = 0x80;
 
 /**
  * A layout as a short, URL-safe code: a version, the Town Hall, then for each kind of piece its id,
- * how many and their tiles. Numbers are LEB128 varints; tiles are one byte per coordinate.
+ * how many and their tiles. Numbers are LEB128 varints; tiles are one byte per coordinate, with the
+ * x byte's top bit set for a defense in its other mode.
  */
 export function encodeLayout(layout: Layout): string {
   const bytes: number[] = [CODE_VERSION];
@@ -130,7 +149,7 @@ export function encodeLayout(layout: Layout): string {
   for (const [id, placements] of byId) {
     varint(id);
     varint(placements.length);
-    for (const { x, y } of placements) bytes.push(x, y);
+    for (const { x, y, alt } of placements) bytes.push(alt ? x | ALT_BIT : x, y);
   }
   return toBase64Url(bytes);
 }
@@ -193,10 +212,11 @@ export function decodeLayout(code: string): Layout | null {
     const count = varint();
     if (id === null || count === null || at + count * 2 > bytes.length) return null;
     for (let i = 0; i < count; i++) {
-      const x = bytes[at++] as number;
+      const first = bytes[at++] as number;
+      const x = first & ~ALT_BIT;
       const y = bytes[at++] as number;
       if (x >= LAYOUT_SIZE || y >= LAYOUT_SIZE) return null;
-      placements.push({ id, x, y });
+      placements.push({ id, x, y, ...(first & ALT_BIT ? { alt: true as const } : {}) });
     }
   }
   return { townHall, placements };

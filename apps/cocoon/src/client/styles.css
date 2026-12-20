@@ -89,6 +89,7 @@
   /* The village map in the layout editor: two greens in a checkerboard. */
   --color-grass: light-dark(#a6c868, #2c4119);
   --color-grass-2: light-dark(#9bbf5c, #273a16);
+  --color-heat: light-dark(#a3161c, #ff7043);
 }
 
 :root {

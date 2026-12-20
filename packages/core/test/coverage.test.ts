@@ -1,0 +1,139 @@
+import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
+import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
+import { describe, expect, it } from "vitest";
+import { defenseOf, layoutCoverage, modeOf, reaches } from "../src/coverage";
+import {
+  decodeLayout,
+  encodeLayout,
+  LAYOUT_SIZE,
+  layoutLevel,
+  layoutPieces,
+  tidyLayout,
+} from "../src/layout";
+
+const bundle = realBundle as GameDataBundle;
+const items = new Map(bundle.items.map((item) => [item.id, item]));
+const home = (key: string): Upgradable => {
+  const found = bundle.items.find((item) => item.key === key && item.village === "home");
+  if (!found) throw new Error(`no ${key}`);
+  return found;
+};
+
+describe("defenseOf", () => {
+  it("reads a defense's range and targets", () => {
+    expect(defenseOf(home("cannon"), 10)?.normal).toMatchObject({
+      range: 9,
+      ground: true,
+      air: false,
+    });
+    expect(defenseOf(home("air-defense"), 10)?.normal).toMatchObject({ air: true, ground: false });
+    expect(defenseOf(home("mortar"), 10)?.normal).toMatchObject({ range: 11, minRange: 4 });
+  });
+
+  it("knows the modes a player can switch between", () => {
+    const xbow = defenseOf(home("x-bow"), 13);
+    expect(xbow?.normal).toMatchObject({ range: 14, air: false });
+    expect(xbow?.alternate).toMatchObject({ range: 11.5, air: true, ground: true });
+    expect(defenseOf(home("cannon"), 10)?.alternate?.gearUp).toBe(true);
+  });
+
+  it("arms the Town Hall from its weapon, by level", () => {
+    expect(defenseOf(home("town-hall"), 11)).toBeNull();
+    expect(defenseOf(home("town-hall"), 12)?.normal).toMatchObject({
+      name: "Giga Tesla",
+      range: 10,
+    });
+    expect(defenseOf(home("town-hall"), 17)?.normal.range).toBe(12);
+  });
+
+  it("leaves out what isn't a defense yet, and says why some are left out", () => {
+    expect(defenseOf(home("gold-storage"), 10)).toBeNull();
+    expect(defenseOf(home("builders-hut"), 13)).toBeNull();
+    expect(defenseOf(home("builders-hut"), 14)?.normal.range).toBe(7);
+    expect(defenseOf(home("air-sweeper"), 12)?.skipped).toBe("facesOneWay");
+    expect(defenseOf(home("spell-tower"), 15)?.skipped).toBe("noTargets");
+  });
+});
+
+describe("layoutLevel", () => {
+  it("puts the Town Hall at the village's level and the rest at their highest", () => {
+    expect(layoutLevel(home("town-hall"), 11)).toBe(11);
+    expect(layoutLevel(home("cannon"), 1)).toBe(maxCannonAt(1));
+  });
+});
+
+const maxCannonAt = (townHall: number) =>
+  Math.max(
+    ...home("cannon")
+      .levels.filter((l) => l.hallLevel <= townHall)
+      .map((l) => l.level),
+  );
+
+describe("reaches", () => {
+  const mortar = { range: 11, minRange: 4, air: false, ground: true };
+  it("measures from the defense's centre, between its minimum and maximum range", () => {
+    // A 3 by 3 Mortar at (10, 10) has its centre at (11.5, 11.5).
+    expect(reaches(mortar, 10, 10, 3, 11.5, 11.5 + 3.9)).toBe(false);
+    expect(reaches(mortar, 10, 10, 3, 11.5, 11.5 + 4)).toBe(true);
+    expect(reaches(mortar, 10, 10, 3, 11.5 + 11, 11.5)).toBe(true);
+    expect(reaches(mortar, 10, 10, 3, 11.5 + 11.1, 11.5)).toBe(false);
+  });
+});
+
+describe("layoutCoverage", () => {
+  const cannon = home("cannon");
+  const airDefense = home("air-defense");
+  const storage = home("gold-storage");
+  const layout = {
+    townHall: 10,
+    placements: [
+      { id: cannon.id, x: 10, y: 10 },
+      { id: airDefense.id, x: 30, y: 30 },
+      { id: storage.id, x: 14, y: 10 },
+      { id: home("wall").id, x: 0, y: 0 },
+      { id: home("air-sweeper").id, x: 40, y: 40 },
+    ],
+  };
+  const coverage = layoutCoverage(layout, items);
+  const at = (x: number, y: number) => y * LAYOUT_SIZE + x;
+
+  it("counts the defenses reaching each tile, for ground and air", () => {
+    expect(coverage.ground[at(11, 11)]).toBe(1);
+    expect(coverage.air[at(11, 11)]).toBe(0);
+    expect(coverage.air[at(31, 31)]).toBe(1);
+    expect(coverage.ground[at(31, 31)]).toBe(0);
+    expect(coverage.ground[at(0, 43)]).toBe(0);
+  });
+
+  it("gives each building the defenses reaching the ground around it", () => {
+    expect(coverage.reach[0]).toEqual({ ground: 1, air: 0 });
+    expect(coverage.reach[2]).toEqual({ ground: 1, air: 0 });
+    expect(coverage.reach[3]).toBeNull();
+    expect(coverage.skipped).toEqual([{ index: 4, reason: "facesOneWay" }]);
+  });
+
+  it("uses a defense's other mode when it's switched", () => {
+    const xbow = home("x-bow");
+    const placements = [{ id: xbow.id, x: 20, y: 20, alt: true as const }];
+    const defense = defenseOf(xbow, 13);
+    expect(defense && modeOf(defense, placements[0] as (typeof placements)[0]).air).toBe(true);
+    const switched = layoutCoverage({ townHall: 13, placements }, items);
+    expect(switched.air[at(21, 21)]).toBe(1);
+  });
+});
+
+describe("switched modes in layout codes", () => {
+  it("survive a round trip and tidying", () => {
+    const xbow = home("x-bow");
+    const layout = {
+      townHall: 13,
+      placements: [
+        { id: xbow.id, x: 41, y: 0, alt: true as const },
+        { id: xbow.id, x: 10, y: 10 },
+      ],
+    };
+    const decoded = decodeLayout(encodeLayout(layout));
+    expect(decoded).toEqual(layout);
+    expect(decoded && tidyLayout(decoded, layoutPieces(bundle, 13))).toEqual(layout);
+  });
+});

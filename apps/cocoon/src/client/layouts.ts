@@ -15,6 +15,7 @@ const Placement = z.object({
     .int()
     .min(0)
     .max(LAYOUT_SIZE - 1),
+  alt: z.literal(true).optional(),
 });
 
 export const SavedLayout = z.object({

@@ -41,6 +41,29 @@ export const LevelArt = ArtRef.extend({
 });
 export type LevelArt = z.infer<typeof LevelArt>;
 
+/** How a defense attacks in one mode. Ranges are in tiles, measured from the building's centre. */
+export const AttackMode = z.object({
+  /** The game's name for the mode, such as "Ground & Air Targeting X-Bow" or "Giga Tesla". */
+  name: z.string().min(1).optional(),
+  range: z.number().positive(),
+  /** Closer than this it can't hit (Mortar, Eagle Artillery). */
+  minRange: z.number().positive().optional(),
+  air: z.boolean(),
+  ground: z.boolean(),
+});
+export type AttackMode = z.infer<typeof AttackMode>;
+
+/** A building's attack: its usual mode, and the one a player can switch it to. */
+export const Attack = AttackMode.extend({
+  /** Defenses that face one way (the Air Sweeper): the width of the arc they reach, in degrees. */
+  coneDegrees: z.number().positive().max(360).optional(),
+  alternate: AttackMode.extend({
+    /** The mode needs the building geared up, which only one of its kind can be. */
+    gearUp: z.boolean().optional(),
+  }).optional(),
+});
+export type Attack = z.infer<typeof Attack>;
+
 /**
  * One level of an item. Every kind uses the same convention: `cost` and `durationSeconds` are what
  * it takes to reach this level from the one below, and `hallLevel` is the Town Hall (or Builder
@@ -97,6 +120,8 @@ export const UpgradeLevel = z.object({
    * Fireball or Giant Arrow): the hitpoints that hit takes off the building it lands on.
    */
   strikeDamage: z.number().int().positive().optional(),
+  /** The Town Hall's own weapon at this level (Giga Tesla, Giga Inferno and so on). */
+  attack: AttackMode.optional(),
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
 
@@ -118,6 +143,8 @@ export const Upgradable = z.object({
   icon: ArtRef.optional(),
   /** Troops and spells: the army housing space one takes up. */
   housingSpace: z.number().int().positive().optional(),
+  /** Defenses: how they attack. */
+  attack: Attack.optional(),
   levels: UpgradeLevel.array().min(1),
 });
 export type Upgradable = z.infer<typeof Upgradable>;
