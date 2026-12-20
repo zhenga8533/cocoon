@@ -60,3 +60,19 @@ export function orientWar<
 >(war: W, tag: string): W {
   return war.opponent?.tag === tag ? { ...war, clan: war.opponent, opponent: war.clan } : war;
 }
+
+/** One member's part in a war: attacks made of those allowed, and stars won. Null if not in it. */
+export function memberWarStatus(
+  members: readonly WarMemberLike[],
+  tag: string,
+  attacksPerMember: number,
+): { attacks: number; allowed: number; stars: number } | null {
+  const member = members.find((m) => m.tag === tag);
+  if (!member) return null;
+  const attacks = member.attacks.slice(0, attacksPerMember);
+  return {
+    attacks: attacks.length,
+    allowed: attacksPerMember,
+    stars: attacks.reduce((sum, a) => sum + a.stars, 0),
+  };
+}
