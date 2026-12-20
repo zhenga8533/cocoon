@@ -1,5 +1,13 @@
 import { encodeTag, normalizeTag } from "@cocoon/core";
-import { Clan, ClanSearch, type ClanSummary, Player } from "./schemas";
+import {
+  Clan,
+  ClanSearch,
+  type ClanSummary,
+  ClanWar,
+  Player,
+  WarLog,
+  type WarLogEntry,
+} from "./schemas";
 
 export interface CocClientOptions {
   /** Official API (`https://api.clashofclans.com/v1`) or an IP-whitelisted proxy in front of it. */
@@ -25,6 +33,16 @@ export interface CocClient {
   getClan(tag: string): Promise<Clan>;
   /** Clans whose name contains `name` (at least three characters), best matches first. */
   searchClans(name: string, limit?: number): Promise<ClanSummary[]>;
+  /** The clan's current war; a private war log answers 403 with reason "accessDenied". */
+  getCurrentWar(tag: string): Promise<ClanWar>;
+  /** The clan's last wars, newest first. Also 403 when the war log is private. */
+  getWarLog(tag: string, limit?: number): Promise<WarLogEntry[]>;
+}
+
+function clanPath(tag: string) {
+  const normalized = normalizeTag(tag);
+  if (!normalized) throw new CocApiError(400, "badRequest", `Invalid clan tag: ${tag}`);
+  return encodeTag(normalized);
 }
 
 export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: CocClientOptions) {
@@ -58,6 +76,12 @@ export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: Co
       const normalized = normalizeTag(tag);
       if (!normalized) throw new CocApiError(400, "badRequest", `Invalid clan tag: ${tag}`);
       return Clan.parse(await get(`/clans/${encodeTag(normalized)}`));
+    },
+    async getCurrentWar(tag) {
+      return ClanWar.parse(await get(`/clans/${clanPath(tag)}/currentwar`));
+    },
+    async getWarLog(tag, limit = 20) {
+      return WarLog.parse(await get(`/clans/${clanPath(tag)}/warlog?limit=${limit}`)).items;
     },
     async searchClans(name, limit = 20) {
       const query = name.trim();

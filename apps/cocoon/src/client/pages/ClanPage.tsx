@@ -7,6 +7,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { fetchClan, searchClans } from "../api";
 import { ClanMembers } from "../clans/ClanMembers";
 import { CLAN_SIZE, ClanProfile } from "../clans/ClanProfile";
+import { CurrentWarSection, WarLogSection } from "../clans/ClanWars";
 import { useRecentClans } from "../clans/recentClans";
 import { TownHallMix } from "../clans/TownHallMix";
 import { Button } from "../ui/Button";
@@ -136,6 +137,7 @@ function ClanView({ clan }: { clan: Clan }) {
   return (
     <>
       <ClanProfile clan={clan} />
+      <CurrentWarSection clan={clan} />
       {clan.memberList.length > 0 ? (
         // On phones the Town Hall filter comes first, above the long member list.
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -147,6 +149,7 @@ function ClanView({ clan }: { clan: Clan }) {
       ) : (
         <p className="text-muted">This clan has no members.</p>
       )}
+      <WarLogSection clan={clan} />
     </>
   );
 }

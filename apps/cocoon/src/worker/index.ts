@@ -13,6 +13,10 @@ type Ctx = Context<{ Bindings: Bindings }>;
 const PLAYER_CACHE_SECONDS = 120;
 const CLAN_CACHE_SECONDS = 120;
 const CLAN_SEARCH_CACHE_SECONDS = 600;
+/** Wars change with every attack; the log only when a war ends. */
+const WAR_CACHE_SECONDS = 60;
+const WAR_LOG_CACHE_SECONDS = 600;
+const PRIVATE_WAR_LOG = "This clan's war log is private.";
 
 const app = new Hono<{ Bindings: Bindings }>().basePath("/api");
 
@@ -39,6 +43,26 @@ app.get("/clans/:tag", async (c) => {
   });
 });
 
+app.get("/clans/:tag/war", async (c) => {
+  const tag = normalizeTag(c.req.param("tag"));
+  if (!tag) return fail("bad_request", "That isn't a valid clan tag.", 400);
+  return cachedLookup(c, `/api/clans/${encodeURIComponent(tag)}/war`, WAR_CACHE_SECONDS, {
+    load: (client) => client.getCurrentWar(tag),
+    notFound: "No clan has that tag.",
+    accessDenied: PRIVATE_WAR_LOG,
+  });
+});
+
+app.get("/clans/:tag/warlog", async (c) => {
+  const tag = normalizeTag(c.req.param("tag"));
+  if (!tag) return fail("bad_request", "That isn't a valid clan tag.", 400);
+  return cachedLookup(c, `/api/clans/${encodeURIComponent(tag)}/warlog`, WAR_LOG_CACHE_SECONDS, {
+    load: (client) => client.getWarLog(tag),
+    notFound: "No clan has that tag.",
+    accessDenied: PRIVATE_WAR_LOG,
+  });
+});
+
 app.get("/clans", async (c) => {
   const name = (c.req.query("name") ?? "").trim();
   if (name.length < 3) {
@@ -61,7 +85,16 @@ async function cachedLookup(
   c: Ctx,
   path: string,
   seconds: number,
-  { load, notFound }: { load: (client: CocClient) => Promise<unknown>; notFound: string },
+  {
+    load,
+    notFound,
+    accessDenied,
+  }: {
+    load: (client: CocClient) => Promise<unknown>;
+    notFound: string;
+    /** What a 403 "accessDenied" means here, when the data can be private. */
+    accessDenied?: string;
+  },
 ): Promise<Response> {
   if (!c.env.COC_API_TOKEN) {
     return fail("not_configured", "Lookups aren't configured on this server.", 503);
@@ -76,7 +109,7 @@ async function cachedLookup(
   try {
     body = await load(client);
   } catch (err) {
-    return upstreamFailure(err, notFound, path);
+    return upstreamFailure(err, path, notFound, accessDenied);
   }
   const response = Response.json(body, {
     headers: { "Cache-Control": `public, max-age=${seconds}` },
@@ -85,8 +118,17 @@ async function cachedLookup(
   return response;
 }
 
-function upstreamFailure(err: unknown, notFound: string, path: string): Response {
+function upstreamFailure(
+  err: unknown,
+  path: string,
+  notFound: string,
+  accessDenied?: string,
+): Response {
   if (err instanceof CocApiError) {
+    // A bad key or IP answers "accessDenied.invalidIp"; only plain "accessDenied" means private.
+    if (err.status === 403 && accessDenied && err.reason === "accessDenied") {
+      return fail("private", accessDenied, 403);
+    }
     if (err.status === 404) return fail("not_found", notFound, 404);
     if (err.status === 429) return fail("rate_limited", "Too many lookups; try again soon.", 503);
     if (err.status === 503) return fail("maintenance", "Clash of Clans is in maintenance.", 503);
