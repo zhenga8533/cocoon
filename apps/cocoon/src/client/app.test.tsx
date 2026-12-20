@@ -4,6 +4,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useRecentPlayers } from "./players/recentPlayers";
 import { createAppRouter } from "./router";
 import { useVillages } from "./villages";
 
@@ -21,6 +22,7 @@ async function renderApp(path = "/") {
 beforeEach(() => {
   localStorage.clear();
   useVillages.setState({ villages: {}, currentId: null });
+  useRecentPlayers.setState({ players: [] });
 });
 
 // Tests run at a phone's width unless they widen the window.
@@ -164,6 +166,13 @@ describe("the app", () => {
       await expect
         .element(screen.getByRole("tab", { name: "Home village" }))
         .not.toBeInTheDocument();
+
+      // The lookup is remembered, and offered again on the empty form.
+      await router.navigate({ to: "/players" });
+      await expect.element(screen.getByText("Recent lookups")).toBeVisible();
+      await expect.element(screen.getByRole("link", { name: /Volcaronitee/ })).toBeVisible();
+      await screen.getByRole("button", { name: "Clear" }).click();
+      expect(useRecentPlayers.getState().players).toEqual([]);
     } finally {
       fetchSpy.mockRestore();
     }
@@ -176,6 +185,9 @@ describe("the app", () => {
 
   it("has a not found page", async () => {
     const { screen } = await renderApp("/nowhere");
-    await expect.element(screen.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Nothing built here yet" }))
+      .toBeVisible();
+    await expect.element(screen.getByRole("link", { name: "Look up a player" })).toBeVisible();
   });
 });

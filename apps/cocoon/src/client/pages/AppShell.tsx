@@ -48,7 +48,8 @@ export function AppShell() {
                 className={cn(navLink, inPlayers && activeNavLink)}
                 aria-current={inPlayers ? "page" : undefined}
               >
-                Player lookup
+                Player<span className="hidden sm:inline"> lookup</span>
+                <span className="sm:hidden">s</span>
               </Link>
             </nav>
             <ThemeToggle />

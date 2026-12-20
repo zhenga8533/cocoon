@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3f5ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e100c" media="(prefers-color-scheme: dark)" />
     <meta
       name="description"
       content="Cocoon, an unofficial Clash of Clans companion: upgrade planner, builder scheduler and base tools."
@@ -12,7 +14,11 @@
     <title>Cocoon</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading Cocoon">
+        <img src="/favicon.svg" alt="" />
+      </div>
+    </div>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>
 </html>

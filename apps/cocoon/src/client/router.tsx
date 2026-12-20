@@ -5,7 +5,9 @@ import {
   createRouter,
   lazyRouteComponent,
 } from "@tanstack/react-router";
+import { Loader } from "./components/Loader";
 import { AppShell } from "./pages/AppShell";
+import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { type PlanView, parsePlanView } from "./planner/views";
@@ -48,6 +50,10 @@ export function createAppRouter(options: { initialPath?: string } = {}) {
     routeTree,
     scrollRestoration: true,
     defaultPreload: "intent",
+    // A page whose code is still loading shows the loader after a moment, not at once.
+    defaultPendingComponent: () => <Loader />,
+    defaultPendingMs: 200,
+    defaultErrorComponent: ErrorPage,
     ...(options.initialPath
       ? { history: createMemoryHistory({ initialEntries: [options.initialPath] }) }
       : {}),
