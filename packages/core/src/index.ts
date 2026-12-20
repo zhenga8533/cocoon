@@ -44,7 +44,7 @@ export {
   type UnitProgress,
   type VillageProgress,
 } from "./profile";
-export { type Raider, raidParticipation } from "./raid";
+export { capitalsDestroyed, type Raider, raidParticipation } from "./raid";
 export { createSampleVillage } from "./sampleVillage";
 export {
   type Clock,

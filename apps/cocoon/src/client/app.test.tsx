@@ -582,6 +582,8 @@ describe("the app", () => {
         const weekend = screen.getByRole("region", { name: "Raid weekend" });
         await expect.element(weekend.getByText("26K")).toBeVisible();
         await expect.element(weekend.getByText("Haven't raided: Alpha")).toBeVisible();
+        // One capital raided, a district short of destroyed.
+        await expect.element(weekend.getByText("of 1 raided")).toBeVisible();
 
         const raiders = screen.getByRole("region", { name: "Raiders" });
         const first = raiders.getByRole("row").nth(1);

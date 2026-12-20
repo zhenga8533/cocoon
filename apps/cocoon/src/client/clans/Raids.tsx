@@ -1,5 +1,5 @@
 import type { Clan, ClanMember, RaidClan, RaidDistrict, RaidSeason } from "@cocoon/coc-api";
-import { formatDuration, parseApiTime, raidParticipation } from "@cocoon/core";
+import { capitalsDestroyed, formatDuration, parseApiTime, raidParticipation } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Castle, ShieldHalf, Swords, Users } from "lucide-react";
@@ -91,8 +91,8 @@ function RaidWeekend({
     },
     {
       label: "Capitals destroyed",
-      value: season.raidsCompleted.toLocaleString(),
-      note: `${season.attackLog.length} raided`,
+      value: capitalsDestroyed(season.attackLog).toLocaleString(),
+      note: `of ${season.attackLog.length} raided`,
     },
     { label: "Districts destroyed", value: season.enemyDistrictsDestroyed.toLocaleString() },
   ];
