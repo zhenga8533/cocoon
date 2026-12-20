@@ -125,5 +125,7 @@ export const GameDataBundle = z.object({
   boosts: Boosts.optional(),
   /** Each resource's icon in the game files, from `logic/resources.csv`. */
   resourceIcons: z.partialRecord(Resource, ArtRef).optional(),
+  /** English names of the home village's super troops, which are boosts rather than upgrades. */
+  superTroops: z.string().array().optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

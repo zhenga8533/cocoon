@@ -16,7 +16,7 @@ export const PlayerItem = z.object({
   level: z.number().int(),
   maxLevel: z.number().int(),
   village: z.enum(["home", "builderBase", "clanCapital"]).or(z.string()),
-  /** Super troops only: whether it is boosted now. */
+  /** True on boosted super troops; the API leaves it out on the rest. */
   superTroopIsActive: z.boolean().optional(),
 });
 export type PlayerItem = z.infer<typeof PlayerItem>;

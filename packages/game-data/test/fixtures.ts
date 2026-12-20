@@ -122,6 +122,7 @@ export const texts = new Map([
   ["TID_STAR_LAB", "Star Laboratory"],
   ["TID_WORKER", "Builder's Hut"],
   ["TID_BARBARIAN", "Barbarian"],
+  ["TID_SUPER_BARBARIAN", "Super Barbarian"],
   ["TID_BOMB", "Bomb"],
   ["TID_LIGHTNING", "Lightning Spell"],
   ["TID_KING", "Barbarian King"],

@@ -10,7 +10,7 @@ export interface ProfileUnit {
   village: string;
   /** Equipment a hero has on. */
   equipment?: readonly ProfileUnit[];
-  /** Set for super troops only: whether one is boosted now. */
+  /** Set on boosted super troops (the API leaves it out on the rest). */
   superTroopIsActive?: boolean;
 }
 
@@ -68,6 +68,7 @@ const OTHER = "Other";
  */
 export function profileProgress(bundle: GameDataBundle, profile: ProfileInput): VillageProgress[] {
   const byId = new Map(bundle.items.map((item) => [item.id, item]));
+  const superTroops = new Set(bundle.superTroops ?? []);
   const byName = new Map<string, Upgradable>();
   for (const item of bundle.items) {
     if (KINDS.has(item.kind)) byName.set(`${item.village}:${item.name}`, item);
@@ -116,8 +117,9 @@ export function profileProgress(bundle: GameDataBundle, profile: ProfileInput): 
     for (const unit of all) {
       if (unit.village !== village) continue;
       const progress = progressOf(unit);
-      if (!progress.item && unit.superTroopIsActive !== undefined) {
-        // Super troops are boosts of troops listed already; only say which are on.
+      if (!progress.item && (superTroops.has(unit.name) || unit.superTroopIsActive !== undefined)) {
+        // Super troops are boosts of troops listed already; only say which are on. The API marks
+        // only boosted ones, so the rest are known by name from the game data.
         if (unit.superTroopIsActive) activeSuperTroops.push(unit.name);
         continue;
       }
