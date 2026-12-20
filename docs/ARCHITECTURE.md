@@ -46,6 +46,16 @@ and the name. Sessions last 90 days and renew when used in the second half. Sign
 the site's own origin. `GET /api/auth/me` answers the account or `null`; `POST
 /api/auth/sign-out` ends the session.
 
+### Installing and offline
+
+The app installs to a phone's home screen or as a desktop app (`public/manifest.webmanifest`,
+with icons drawn from the logo by `apps/cocoon/scripts/app-icons.mjs`). A service worker,
+`src/sw/sw.js`, is emitted as `/sw.js` by a small Vite plugin in `vite.config.ts` that fills in
+the build's scripts, styles and fonts and a version hashed from them. It caches those at install,
+so the planner and tools work offline: pages are fetched fresh and fall back to the cached app
+shell, game icons are cached as they're shown, and `/api/*` is never cached. A new deploy's
+worker replaces the old cache. It's only registered in production builds.
+
 ### Village sync
 
 Signed in, the browser keeps its saved villages in step with the player's `Account` Durable
