@@ -12,6 +12,7 @@ import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { type PlanView, parsePlanView } from "./planner/views";
+import { parseToolsSearch, type ToolsSearch } from "./tools/views";
 
 const rootRoute = createRootRoute({ component: AppShell, notFoundComponent: NotFoundPage });
 
@@ -64,6 +65,14 @@ const clanRoute = createRoute({
   component: lazyRouteComponent(() => import("./pages/ClanPage"), "ClanPage"),
 });
 
+/** Calculators; `?view=` picks one and the rest of the search holds its inputs. */
+const toolsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tools",
+  validateSearch: (search: Record<string, unknown>): ToolsSearch => parseToolsSearch(search),
+  component: lazyRouteComponent(() => import("./pages/ToolsPage"), "ToolsPage"),
+});
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
   villageRoute,
@@ -71,6 +80,7 @@ const routeTree = rootRoute.addChildren([
   playerRoute,
   clansRoute,
   clanRoute,
+  toolsRoute,
 ]);
 
 /** The app's router. Tests pass `initialPath` to start there without touching the real URL. */

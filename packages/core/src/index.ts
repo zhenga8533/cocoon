@@ -1,3 +1,15 @@
+export {
+  ARMY_GROUPS,
+  type ArmyGroup,
+  type ArmyRoom,
+  type ArmySlot,
+  armyCapacity,
+  armyHousing,
+  armyLink,
+  armyUnits,
+  formatArmyCode,
+  parseArmyCode,
+} from "./army";
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
 export { formatDuration } from "./duration";
 export {
@@ -81,6 +93,7 @@ export {
   type VillageExportItem,
   type VillageExportSummary,
 } from "./villageExport";
+export { type WallCost, type WallCounts, wallCountsOf, wallUpgradeCost } from "./walls";
 export {
   orientWar,
   parseApiTime,
