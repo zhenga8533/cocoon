@@ -344,7 +344,9 @@ describe("the app", () => {
       try {
         const { screen, router } = await renderApp("/clans");
         await screen.getByRole("button", { name: "#YCRRYR8V" }).click();
-        await expect.element(screen.getByRole("heading", { name: /Rocks/ })).toBeVisible();
+        await expect
+          .element(screen.getByRole("heading", { name: /Rocks/, level: 2 }))
+          .toBeVisible();
         expect(router.state.location.pathname).toBe("/clans/YCRRYR8V");
         await expect.element(screen.getByText("3 drawn · 40 lost")).toBeVisible();
 
