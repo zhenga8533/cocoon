@@ -170,7 +170,8 @@ const EXPORT_LISTS = [
   "equipment",
 ] as const satisfies readonly (keyof VillageExport)[];
 
-function categoryOf(item: Upgradable): Category {
+/** The planner group an item belongs to. */
+export function categoryOf(item: Upgradable): Category {
   switch (item.kind) {
     case "building":
       return item.key === WALL ? "walls" : "buildings";
@@ -188,7 +189,8 @@ function categoryOf(item: Upgradable): Category {
   }
 }
 
-const poolOf = (category: Category): Pool =>
+/** The worker a category's upgrades occupy. */
+export const poolOf = (category: Category): Pool =>
   category === "research" ? "lab" : category === "pets" ? "petHouse" : "builder";
 
 /** Walls and equipment upgrade instantly, so they never occupy a worker. */

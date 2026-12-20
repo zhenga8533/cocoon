@@ -2,14 +2,17 @@ import { PlanError, planVillage } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
 import {
   ChartGantt,
+  ClipboardCheck,
   Construction,
   LayoutDashboard,
   ListChecks,
   LoaderCircle,
+  PartyPopper,
   SlidersHorizontal,
   Zap,
 } from "lucide-react";
 import { type ReactNode, useDeferredValue, useMemo } from "react";
+import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { Disclosure } from "../ui/Disclosure";
@@ -17,6 +20,7 @@ import { Tabs } from "../ui/Tabs";
 import { useMediaQuery, WIDE } from "../useMediaQuery";
 import { type SavedVillage, useVillages } from "../villages";
 import { BuilderTimeline } from "./BuilderTimeline";
+import { type LiveVillage, useLiveVillage } from "./live";
 import { PlanSettingsForm, settingsSummary } from "./PlanSettingsForm";
 import { ProgressMeters } from "./ProgressMeters";
 import { ResourceTiles } from "./ResourceTiles";
@@ -24,6 +28,7 @@ import { RushCard } from "./RushCard";
 import { BUDGETED, type PlanSettings, toPlanOptions } from "./settings";
 import { TimeTiles } from "./TimeTiles";
 import { UpgradeTable } from "./UpgradeTable";
+import { UpgradeTracker } from "./UpgradeTracker";
 import type { PlanView } from "./views";
 
 /** One shared empty value, so a village without settings doesn't look changed on every render. */
@@ -38,18 +43,21 @@ interface Props {
 
 export function Planner({ bundle, saved, view, onViewChange }: Props) {
   const updateSettings = useVillages((state) => state.updateSettings);
+  const updateVillage = useVillages((state) => state.updateVillage);
+  // Plans start from now: timers run down since the export, finished upgrades level up.
+  const live = useLiveVillage(bundle, saved);
   const wide = useMediaQuery(WIDE);
   const settings = saved.settings ?? NO_SETTINGS;
   // Planning several Town Halls ahead takes a moment: keep typing in the settings responsive.
   const deferred = useDeferredValue(settings);
   const result = useMemo(() => {
     try {
-      return { plan: planVillage(bundle, saved.village, toPlanOptions(deferred)) };
+      return { plan: planVillage(bundle, live.village, toPlanOptions(deferred)) };
     } catch (err) {
       if (err instanceof PlanError) return { error: err.message };
       throw err;
     }
-  }, [bundle, saved.village, deferred]);
+  }, [bundle, live.village, deferred]);
 
   if ("error" in result) {
     return (
@@ -74,6 +82,7 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
   );
   const tabs = [
     { value: "overview", label: <TabLabel icon={<LayoutDashboard />}>Overview</TabLabel> },
+    { value: "track", label: <TabLabel icon={<ClipboardCheck />}>Tracker</TabLabel> },
     { value: "timeline", label: <TabLabel icon={<ChartGantt />}>Timeline</TabLabel> },
     { value: "upgrades", label: <TabLabel icon={<ListChecks />}>Upgrades</TabLabel> },
     ...(plan.rush
@@ -123,6 +132,9 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
             Updating plan…
           </span>
         )}
+        {live.finished.length > 0 && (
+          <FinishedNotice live={live} onUpdate={() => updateVillage(saved.id, live.village)} />
+        )}
         <TimeTiles plan={plan} />
         {unaffordable > 0 && (
           <p className="overflow-hidden rounded-2xl border border-line bg-surface/85 text-sm shadow-card">
@@ -150,6 +162,15 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
             </div>
           )}
           <div key={shown} className="flex flex-col gap-6 motion-safe:animate-rise">
+            {shown === "track" && (
+              <UpgradeTracker
+                bundle={bundle}
+                plan={plan}
+                saved={saved}
+                live={live}
+                timeReduction={toPlanOptions(settings).timeReduction ?? {}}
+              />
+            )}
             {shown === "timeline" && <BuilderTimeline plan={plan} budgeted={budgeted} />}
             {shown === "upgrades" && <UpgradeTable plan={plan} />}
             {shown === "rush" && plan.rush && <RushCard rush={plan.rush} />}
@@ -163,6 +184,33 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+/** Upgrades that finished since the village was saved: the plan already counts them done. */
+function FinishedNotice({ live, onUpdate }: { live: LiveVillage; onUpdate: () => void }) {
+  const shown = live.finished.slice(-4).reverse();
+  const more = live.finished.length - shown.length;
+  return (
+    <section
+      aria-label="Finished since you saved"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface/85 bg-linear-to-r from-accent/12 to-transparent px-4 py-3 text-sm shadow-card"
+    >
+      <PartyPopper aria-hidden className="size-5 shrink-0 text-accent" />
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">
+          {live.finished.length === 1
+            ? "1 upgrade finished"
+            : `${live.finished.length} upgrades finished`}{" "}
+          since you saved this village:
+        </span>{" "}
+        {shown.map((f) => `${f.name} ${f.level}`).join(", ")}
+        {more > 0 && `, and ${more} more`}. The plan counts them done.
+      </p>
+      <Button variant="secondary" size="sm" onClick={onUpdate}>
+        Got it
+      </Button>
+    </section>
   );
 }
 

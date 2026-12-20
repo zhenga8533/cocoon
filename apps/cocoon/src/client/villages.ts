@@ -21,7 +21,16 @@ interface VillageState {
   remove(id: string): void;
   /** Merges changes into a village's settings; an `undefined` value clears that setting. */
   updateSettings(id: string, changes: Partial<PlanSettings>): void;
+  /** Replaces a village's export with a tracked change, keeping the old one to undo. */
+  updateVillage(id: string, village: VillageExport): void;
+  /** Puts back the export from before the last tracked change. */
+  undo(id: string): void;
+  /** Exports before each tracked change, newest last; kept for this visit only. */
+  history: Record<string, VillageExport[]>;
 }
+
+/** How many tracked changes can be undone. */
+const UNDO_LIMIT = 20;
 
 const STORAGE_KEY = "cocoon:villages";
 
@@ -31,6 +40,7 @@ export const useVillages = create<VillageState>()(
     (set) => ({
       villages: {},
       currentId: null,
+      history: {},
       save(village, label) {
         const id = village.tag ?? "#VILLAGE";
         set((state) => ({
@@ -46,6 +56,8 @@ export const useVillages = create<VillageState>()(
             },
           },
           currentId: id,
+          // A fresh import starts a fresh history.
+          history: { ...state.history, [id]: [] },
         }));
         return id;
       },
@@ -57,6 +69,29 @@ export const useVillages = create<VillageState>()(
           return {
             villages,
             currentId: state.currentId === id ? (remaining[0] ?? null) : state.currentId,
+          };
+        }),
+      updateVillage: (id, village) =>
+        set((state) => {
+          const saved = state.villages[id];
+          if (!saved) return state;
+          return {
+            villages: { ...state.villages, [id]: { ...saved, village } },
+            history: {
+              ...state.history,
+              [id]: [...(state.history[id] ?? []), saved.village].slice(-UNDO_LIMIT),
+            },
+          };
+        }),
+      undo: (id) =>
+        set((state) => {
+          const saved = state.villages[id];
+          const past = state.history[id] ?? [];
+          const previous = past.at(-1);
+          if (!saved || !previous) return state;
+          return {
+            villages: { ...state.villages, [id]: { ...saved, village: previous } },
+            history: { ...state.history, [id]: past.slice(0, -1) },
           };
         }),
       updateSettings: (id, changes) =>
