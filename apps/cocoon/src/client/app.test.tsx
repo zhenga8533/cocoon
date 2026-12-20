@@ -506,6 +506,39 @@ describe("the app", () => {
           defensiveReward: 100,
         },
       ],
+      leagues: [
+        {
+          season: "2026-12",
+          league: "Crystal League I",
+          state: "ended",
+          rank: 1,
+          clans: 2,
+          rounds: 1,
+          stars: 33,
+          wins: 1,
+          losses: 0,
+          ties: 0,
+          played: 1,
+          destruction: 90,
+        },
+      ],
+    };
+
+    const recordedLeague = {
+      league: "Crystal League I",
+      season: { ...league, state: "ended" },
+      members: [
+        {
+          tag: "#2PP",
+          name: "Alpha",
+          wars: 1,
+          available: 1,
+          attacks: 1,
+          stars: 3,
+          threeStars: 1,
+          destruction: 100,
+        },
+      ],
     };
 
     function mockApi(
@@ -515,7 +548,14 @@ describe("the app", () => {
     ) {
       let history: object = tracked
         ? recorded
-        : { trackedSince: null, warLogPrivate: false, wars: [], members: [], raids: [] };
+        : {
+            trackedSince: null,
+            warLogPrivate: false,
+            wars: [],
+            members: [],
+            raids: [],
+            leagues: [],
+          };
       return vi.spyOn(window, "fetch").mockImplementation(async (input) => {
         const url = String(input);
         if (url === "/api/auth/me") {
@@ -526,6 +566,7 @@ describe("the app", () => {
           return Response.json(history);
         }
         if (url.endsWith("/history")) return Response.json(history);
+        if (url.includes("/history/league/2026-12")) return Response.json(recordedLeague);
         if (url.endsWith("/war")) return Response.json(war);
         if (url.endsWith("/cwl")) return Response.json(leagueData);
         if (url.endsWith("/raids")) return Response.json(raids);
@@ -750,6 +791,22 @@ describe("the app", () => {
         await expect
           .element(screen.getByRole("region", { name: "Recorded raid weekends" }).getByText("45K"))
           .toBeVisible();
+
+        const seasons = screen.getByRole("region", { name: "League seasons" });
+        const season = seasons.getByRole("button", { name: /December 2026/ });
+        await expect.element(season).toHaveAttribute("aria-pressed", "true");
+        await expect.element(season.getByText("1st of 2")).toBeVisible();
+        await expect
+          .element(
+            screen
+              .getByRole("region", { name: "Clan War League" })
+              .getByText("December 2026 · Crystal League I · Final standings"),
+          )
+          .toBeVisible();
+        const leagueRecords = screen.getByRole("region", { name: "League records" });
+        await expect
+          .poll(() => leagueRecords.getByRole("row").nth(1).element().textContent)
+          .toContain("Alpha11/13");
       } finally {
         fetchSpy.mockRestore();
       }

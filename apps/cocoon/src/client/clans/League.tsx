@@ -48,10 +48,13 @@ const DAY_MARK = { win: "W", lose: "L", tie: "D" } as const;
 export function League({
   season,
   clanTag,
+  league,
   now = Date.now(),
 }: {
   season: LeagueSeason;
   clanTag: string;
+  /** The league the season was fought in, when known. */
+  league?: string | undefined;
   now?: number;
 }) {
   const table = leagueStandings(
@@ -76,6 +79,7 @@ export function League({
         tone="gold"
         description={[
           seasonName(season.season),
+          league,
           season.state === "ended"
             ? "Final standings"
             : played > 0
@@ -171,7 +175,7 @@ export function League({
 }
 
 /** "2026-12" as "December 2026". */
-function seasonName(season: string | null | undefined) {
+export function seasonName(season: string | null | undefined) {
   const match = season?.match(/^(\d{4})-(\d{2})/);
   if (!match) return undefined;
   return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)).toLocaleDateString(

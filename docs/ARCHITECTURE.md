@@ -71,6 +71,14 @@ progress whose end has passed counts as finished. `GET /api/clans/:tag/history` 
 recorded wars and weekends in brief and each member's attacks over the finished wars. A private
 war log is noted, and only raids are recorded then.
 
+League wars aren't in `currentwar`, so in the first 14 days of each month a visit also saves the
+clan's league group (noting the clan's war league the first time a season is seen) and fetches
+the season's wars that have news: those never seen, and those not seen finished whose end has
+passed. That's about two looks per war a season, at most 20 league wars per run. The `/history`
+answer lists each season in a line (place, league stars, wins), and `GET
+/api/clans/:tag/history/league/:season` answers one in full, in the `/cwl` shape, with each
+member's league attacks.
+
 ## Packages
 
 | Package             | Depends on       | Notes                                                     |
@@ -127,5 +135,5 @@ bundle them, so there is no per-package build step.
 
 - **Persistence:** villages are in localStorage (Zustand `persist`, validated on load); move to
   IndexedDB if saved data outgrows it.
-- **Clan history:** Clan War League rounds (their wars aren't in `currentwar`), and alerts.
+- **Clan history:** alerts (a war starting, attacks left to make).
 - **Layout engine:** a separate package run in a Web Worker; Rust → WASM if it needs the speed.

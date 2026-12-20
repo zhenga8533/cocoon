@@ -1,16 +1,24 @@
 import type { Clan, WarLogEntry } from "@cocoon/coc-api";
+import type { MemberWarStats } from "@cocoon/core";
 import { parseApiTime, warOutcome } from "@cocoon/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Castle, History, Lock, Users } from "lucide-react";
+import { Castle, History, Lock, Medal, Star, Users } from "lucide-react";
 import { useState } from "react";
-import type { ClanHistoryResponse, HistoryRaid, HistoryWar } from "../../shared/history";
+import type {
+  ClanHistoryResponse,
+  HistoryLeague,
+  HistoryRaid,
+  HistoryWar,
+} from "../../shared/history";
 import { useAccount } from "../account";
-import { fetchHistory, trackClan } from "../api";
+import { fetchHistory, fetchRecordedLeague, trackClan } from "../api";
 import { PlayerLink } from "../components/TagLink";
 import { formatAmount } from "../format";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
+import { Card, type Tone } from "../ui/Card";
+import { cn } from "../ui/cn";
 import { Skeleton } from "../ui/Skeleton";
+import { League, seasonName } from "./League";
 import { type Stat, StatGrid } from "./StatGrid";
 import { WarLog } from "./WarLog";
 
@@ -33,7 +41,7 @@ export function HistorySection({ clan }: { clan: Clan }) {
     );
   }
   if (history.data.trackedSince === null) return <NotRecorded clan={clan} />;
-  return <ClanHistory history={history.data} />;
+  return <ClanHistory history={history.data} clanTag={clan.tag} />;
 }
 
 function NotRecorded({ clan }: { clan: Clan }) {
@@ -51,8 +59,8 @@ function NotRecorded({ clan }: { clan: Clan }) {
     >
       <p className="text-sm">
         The game only shows a clan's current war and the scores of past ones. Once a member signs
-        in, Cocoon records every war as it's fought and every raid weekend, so you can see who
-        attacks across months of wars.
+        in, Cocoon records every war as it's fought, every Clan War League season and every raid
+        weekend, so you can see who attacks across months of wars.
       </p>
       {account.data ? (
         <div className="flex flex-col items-start gap-2">
@@ -73,9 +81,11 @@ function NotRecorded({ clan }: { clan: Clan }) {
 
 export function ClanHistory({
   history,
+  clanTag,
   now = Date.now(),
 }: {
   history: ClanHistoryResponse;
+  clanTag: string;
   now?: number;
 }) {
   const since = history.trackedSince ? Date.parse(history.trackedSince) : now;
@@ -98,7 +108,11 @@ export function ClanHistory({
       value: formatAmount(loot),
       note: history.raids.length ? "over those weekends" : undefined,
     },
-    { label: "Members seen in war", value: history.members.length.toLocaleString() },
+    {
+      label: "League seasons",
+      value: history.leagues.length.toLocaleString(),
+      note: bestFinish(history.leagues),
+    },
   ];
 
   return (
@@ -106,7 +120,7 @@ export function ClanHistory({
       <Card
         title="Clan history"
         icon={<History />}
-        description={`Recording since ${date(since)}. Wars are checked about every half hour, raid weekends once a day.`}
+        description={`Recording since ${date(since)}. Wars are checked about every half hour, league wars as each day ends, raid weekends once a day.`}
       >
         <StatGrid stats={stats} />
         {history.warLogPrivate && (
@@ -118,7 +132,18 @@ export function ClanHistory({
         )}
       </Card>
 
-      {history.members.length > 0 && <MemberRecords history={history} />}
+      {history.members.length > 0 && (
+        <MemberRecords
+          members={history.members}
+          title="War records"
+          tone="danger"
+          description={`Each member over the ${finished.length} finished ${finished.length === 1 ? "war" : "wars"} recorded, most stars first.`}
+        />
+      )}
+
+      {history.leagues.length > 0 && (
+        <LeagueSeasons leagues={history.leagues} clanTag={clanTag} now={now} />
+      )}
 
       {history.wars.length > 0 && (
         <WarLog
@@ -130,7 +155,7 @@ export function ClanHistory({
 
       {history.raids.length > 0 && <RaidWeekends raids={history.raids} />}
 
-      {history.wars.length === 0 && history.raids.length === 0 && (
+      {history.wars.length === 0 && history.raids.length === 0 && history.leagues.length === 0 && (
         <p className="text-muted text-sm">
           Nothing recorded yet. Wars show up here once the next one starts.
         </p>
@@ -139,27 +164,34 @@ export function ClanHistory({
   );
 }
 
-function MemberRecords({ history }: { history: ClanHistoryResponse }) {
+function MemberRecords({
+  members,
+  title,
+  description,
+  tone,
+  wars = "Wars",
+}: {
+  members: MemberWarStats[];
+  title: string;
+  /** What the column of wars each member was in is headed. */
+  wars?: string;
+  description: string;
+  tone: Tone;
+}) {
   const [all, setAll] = useState(false);
-  const shown = all ? history.members : history.members.slice(0, FIRST);
-  const wars = history.wars.filter((war) => war.state === "warEnded").length;
+  const shown = all ? members : members.slice(0, FIRST);
   return (
-    <Card
-      title="War records"
-      icon={<Users />}
-      tone="danger"
-      description={`Each member over the ${wars} finished ${wars === 1 ? "war" : "wars"} recorded, most stars first.`}
-    >
+    <Card title={title} icon={<Users />} tone={tone} description={description}>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="sr-only">Members' war records</caption>
+          <caption className="sr-only">{title}</caption>
           <thead className="text-left text-muted text-xs">
             <tr>
               <th scope="col" className="py-2 font-normal">
                 Member
               </th>
               <th scope="col" className="py-2 text-right font-normal">
-                Wars
+                {wars}
               </th>
               <th scope="col" className="py-2 text-right font-normal">
                 Attacks
@@ -200,12 +232,110 @@ function MemberRecords({ history }: { history: ClanHistoryResponse }) {
           </tbody>
         </table>
       </div>
-      {history.members.length > FIRST && (
+      {members.length > FIRST && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${history.members.length}`}
+          {all ? "Show fewer" : `Show all ${members.length}`}
         </Button>
       )}
     </Card>
+  );
+}
+
+/** The recorded league seasons, one picked and shown in full below. */
+function LeagueSeasons({
+  leagues,
+  clanTag,
+  now,
+}: {
+  leagues: HistoryLeague[];
+  clanTag: string;
+  now: number;
+}) {
+  const [picked, setPicked] = useState(leagues[0]?.season);
+  return (
+    <>
+      <Card
+        title="League seasons"
+        icon={<Medal />}
+        tone="gold"
+        description={`${leagues.length} Clan War League ${leagues.length === 1 ? "season" : "seasons"} recorded, newest first. Pick one to see its standings and who attacked.`}
+      >
+        <ul className="flex flex-col gap-2">
+          {leagues.map((league) => (
+            <li key={league.season}>
+              <button
+                type="button"
+                aria-pressed={league.season === picked}
+                onClick={() => setPicked(league.season)}
+                className={cn(
+                  "flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2/60 px-3 py-2 text-left text-sm transition-colors hover:border-gold/60 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-gold",
+                  league.season === picked && "border-gold/60 bg-gold/10",
+                )}
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-medium">{seasonName(league.season) ?? league.season}</span>
+                  <span className="text-muted text-xs">
+                    {[league.league, league.state === "ended" ? undefined : "In progress"]
+                      .filter(Boolean)
+                      .join(" · ") || "Clan War League"}
+                  </span>
+                </span>
+                <span className="flex flex-col items-end tabular-nums">
+                  <span className="font-display text-base">
+                    {league.rank ? `${ordinal(league.rank)} of ${league.clans}` : "–"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-muted text-xs">
+                    {league.stars}
+                    <Star aria-hidden className="size-3 fill-gold text-gold" />
+                    <span className="sr-only">stars</span>· {league.wins}W {league.losses}L
+                    {league.ties > 0 && ` ${league.ties}D`}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {picked && <RecordedSeason clanTag={clanTag} season={picked} now={now} />}
+    </>
+  );
+}
+
+function RecordedSeason({
+  clanTag,
+  season,
+  now,
+}: {
+  clanTag: string;
+  season: string;
+  now: number;
+}) {
+  const league = useQuery({
+    queryKey: ["clan-history-league", clanTag, season],
+    queryFn: () => fetchRecordedLeague(clanTag, season),
+  });
+  if (league.isPending) return <Skeleton className="h-96 rounded-2xl" />;
+  if (league.isError) {
+    return (
+      <Card title={seasonName(season) ?? season} icon={<Medal />} tone="gold">
+        <p className="text-danger text-sm">{league.error.message}</p>
+      </Card>
+    );
+  }
+  const days = league.data.season.rounds.filter((round) => round.ours?.state === "warEnded").length;
+  return (
+    <>
+      <League season={league.data.season} clanTag={clanTag} league={league.data.league} now={now} />
+      {league.data.members.length > 0 && (
+        <MemberRecords
+          members={league.data.members}
+          title="League records"
+          tone="gold"
+          wars="Days"
+          description={`Each member over the season's ${days} finished ${days === 1 ? "day" : "days"}, one attack a day, most stars first.`}
+        />
+      )}
+    </>
   );
 }
 
@@ -278,5 +408,19 @@ function toLogEntry(war: HistoryWar): WarLogEntry {
     },
   };
 }
+
+/** The clan's best place over its recorded seasons, as a stat note. */
+function bestFinish(leagues: HistoryLeague[]) {
+  const ranks = leagues.flatMap((league) =>
+    league.state === "ended" && league.rank ? [league.rank] : [],
+  );
+  return ranks.length ? `best finish ${ordinal(Math.min(...ranks))}` : undefined;
+}
+
+const ordinal = (n: number) => {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
+};
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" });

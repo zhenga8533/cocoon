@@ -1,7 +1,7 @@
 import type { Clan, ClanSummary, ClanWar, Player, RaidSeason, WarLogEntry } from "@cocoon/coc-api";
 import type { AccountResponse } from "../shared/account";
 import type { ApiError } from "../shared/api";
-import type { ClanHistoryResponse } from "../shared/history";
+import type { ClanHistoryResponse, RecordedLeague } from "../shared/history";
 import type { LeagueSeason } from "../shared/league";
 import type { VillageSync } from "../shared/villages";
 
@@ -78,3 +78,8 @@ export const signIn = (tag: string, token: string) =>
   getJson<AccountResponse>("/api/auth/sign-in", { method: "POST", body: { tag, token } });
 
 export const signOut = () => getJson<AccountResponse>("/api/auth/sign-out", { method: "POST" });
+
+export const fetchRecordedLeague = (tag: string, season: string) =>
+  getJson<RecordedLeague>(
+    `/api/clans/${encodeURIComponent(tag)}/history/league/${encodeURIComponent(season)}`,
+  );
