@@ -324,8 +324,13 @@ export function buildBundle(input: BundleInput): BundleResult {
       cost(int(row, "UpgradeCost"), row.UpgradeResource ?? resourceName, context);
   };
 
+  // Super troops are timed boosts of a troop, not upgrades: list their names only.
+  const superTroops: string[] = [];
   for (const entry of tables.characters.entries) {
     const village = villageOf(entry);
+    if (village === "home" && entryValue(entry, "EnabledBySuperLicence")) {
+      superTroops.push(nameOf(entry).name);
+    }
     if (
       !village ||
       entryValue(entry, "DisableProduction") ||
@@ -455,6 +460,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     items,
     boosts: readBoosts(tables.globals),
     resourceIcons: readResourceIcons(tables.resources, warnings),
+    superTroops,
   });
   return { bundle, warnings };
 }

@@ -26,6 +26,8 @@ const profile: ProfileInput = {
     unit("L.A.S.S.I", 3),
     { ...unit("Super Barbarian", 6), superTroopIsActive: true },
     { ...unit("Super Archer", 6), superTroopIsActive: false },
+    // Not boosted: the API leaves the flag out, so only the game data says it's a super troop.
+    unit("Super Wizard", 1),
     unit("Mystery Troop", 3, "home", 5),
     unit("Raged Barbarian", 8, "builderBase"),
   ],

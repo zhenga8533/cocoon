@@ -35,6 +35,8 @@ describe("buildBundle", () => {
     expect(keys).not.toContain("goblin-hut");
     expect(keys).not.toContain("old-trap");
     expect(keys.some((k) => k.includes("super"))).toBe(false);
+    // Super troops are listed by name instead, so profiles can tell them from new troops.
+    expect(bundle.superTroops).toEqual(["Super Barbarian"]);
     expect(keys.some((k) => k.includes("ghost"))).toBe(false);
   });
 
