@@ -26,6 +26,14 @@ export {
   type TownHallStep,
   townHallLevelOf,
 } from "./planner";
+export {
+  type ProfileInput,
+  type ProfileUnit,
+  profileProgress,
+  type UnitGroup,
+  type UnitProgress,
+  type VillageProgress,
+} from "./profile";
 export { createSampleVillage } from "./sampleVillage";
 export {
   type Clock,

@@ -1,7 +1,7 @@
 import bundleJson from "@cocoon/game-data/data/game-data.json";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createAppRouter } from "./router";
@@ -128,6 +128,43 @@ describe("the app", () => {
   it("says when a village isn't saved in this browser", async () => {
     const { screen } = await renderApp("/villages/NOPE");
     await expect.element(screen.getByRole("heading", { name: "Village not found" })).toBeVisible();
+  });
+
+  it("looks up the example player and shows their army against their Town Hall", async () => {
+    const player = {
+      tag: "#899QVV9",
+      name: "Volcaronitee",
+      expLevel: 187,
+      townHallLevel: 14,
+      trophies: 404,
+      bestTrophies: 4321,
+      warStars: 812,
+      heroes: [{ name: "Barbarian King", level: 70, maxLevel: 115, village: "home" }],
+      troops: [{ name: "Barbarian", level: 1, maxLevel: 12, village: "home" }],
+      spells: [],
+      heroEquipment: [],
+      labels: [],
+      achievements: [],
+    };
+    const fetchSpy = vi
+      .spyOn(window, "fetch")
+      .mockImplementation(async () => Response.json(player));
+    try {
+      const { screen, router } = await renderApp("/players");
+      await screen.getByRole("button", { name: "#899QVV9" }).click();
+      await expect.element(screen.getByRole("heading", { name: /Volcaronitee/ })).toBeVisible();
+      expect(router.state.location.pathname).toBe("/players/899QVV9");
+      const heroes = screen.getByRole("region", { name: "Heroes" });
+      await expect.element(heroes.getByText("Barbarian King")).toBeVisible();
+      const barracks = screen.getByRole("region", { name: "Barracks" });
+      await expect.element(barracks.getByTitle("Barbarian: level 1 of 10")).toBeVisible();
+      // No Builder Base in this profile, so no village tabs.
+      await expect
+        .element(screen.getByRole("tab", { name: "Home village" }))
+        .not.toBeInTheDocument();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
   it("rejects an invalid player tag in the URL", async () => {

@@ -1,13 +1,19 @@
-import { normalizeTag } from "@cocoon/core";
+import { normalizeTag, profileProgress } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Search, Shield } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { Search } from "lucide-react";
+import { type FormEvent, useMemo, useState } from "react";
 import { fetchPlayer } from "../api";
+import { useGameData } from "../gameData";
+import { ArmyProgress } from "../players/ArmyProgress";
+import { PlayerProfile } from "../players/PlayerProfile";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { useTitle } from "../useTitle";
+
+/** The tag the form suggests. */
+const EXAMPLE_TAG = "#899QVV9";
 
 /** Player lookup: the form, and the profile of the tag in the URL, if any. */
 export function PlayerPage() {
@@ -22,13 +28,22 @@ export function PlayerPage() {
     queryFn: () => fetchPlayer(tag as string),
     enabled: tag !== null,
   });
+  const gameData = useGameData();
+  const villages = useMemo(
+    () => (player.data && gameData.data ? profileProgress(gameData.data, player.data) : []),
+    [player.data, gameData.data],
+  );
   useTitle(player.data?.name ?? (tag ? tag : "Player lookup"));
+
+  function lookUp(value: string) {
+    const normalized = normalizeTag(value);
+    setInvalid(normalized === null);
+    if (normalized) navigate({ to: "/players/$tag", params: { tag: normalized.slice(1) } });
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const normalized = normalizeTag(input);
-    setInvalid(normalized === null);
-    if (normalized) navigate({ to: "/players/$tag", params: { tag: normalized.slice(1) } });
+    lookUp(input);
   }
 
   return (
@@ -43,7 +58,7 @@ export function PlayerPage() {
         <form className="flex gap-2" onSubmit={submit}>
           <Input
             aria-label="Player tag"
-            placeholder="#2PP"
+            placeholder={EXAMPLE_TAG}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             aria-invalid={invalid || (params.tag !== undefined && tag === null)}
@@ -54,6 +69,22 @@ export function PlayerPage() {
             {player.isFetching ? "Loading…" : "Look up"}
           </Button>
         </form>
+        {tag === null && (
+          <p className="text-muted text-sm">
+            Find a tag under the name on a player's profile in the game. Or try{" "}
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => {
+                setInput(EXAMPLE_TAG);
+                lookUp(EXAMPLE_TAG);
+              }}
+            >
+              {EXAMPLE_TAG}
+            </Button>
+            .
+          </p>
+        )}
         {(invalid || (params.tag !== undefined && tag === null)) && (
           <p className="text-danger text-sm">That isn't a valid player tag.</p>
         )}
@@ -61,33 +92,10 @@ export function PlayerPage() {
       </Card>
 
       {player.data && (
-        <Card
-          title={player.data.name}
-          icon={<Shield />}
-          tone="gold"
-          description={
-            <>
-              {player.data.tag} · Town Hall {player.data.townHallLevel} ·{" "}
-              {player.data.trophies.toLocaleString()} trophies
-              {player.data.clan && <> · {player.data.clan.name}</>}
-            </>
-          }
-        >
-          {player.data.heroes.some((hero) => hero.village === "home") && (
-            <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-              {player.data.heroes
-                .filter((hero) => hero.village === "home")
-                .map((hero) => (
-                  <li key={hero.name} className="rounded-lg bg-surface-2 px-3 py-2">
-                    {hero.name}{" "}
-                    <span className="text-muted tabular-nums">
-                      {hero.level}/{hero.maxLevel}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </Card>
+        <>
+          <PlayerProfile player={player.data} />
+          {villages.length > 0 && <ArmyProgress villages={villages} />}
+        </>
       )}
     </>
   );
