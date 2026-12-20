@@ -4,6 +4,7 @@ import { type Context, Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { ZodError } from "zod";
 import type { ApiError, ApiErrorCode } from "../shared/api";
+import { leagueSeason, leagueWarTags, NOT_IN_LEAGUE } from "./league";
 
 /** COC_API_TOKEN is a secret, so it may not be set (locally, or before the first deploy). */
 type Bindings = Env & { COC_API_TOKEN?: string };
@@ -17,6 +18,12 @@ const CLAN_SEARCH_CACHE_SECONDS = 600;
 const WAR_CACHE_SECONDS = 60;
 const WAR_LOG_CACHE_SECONDS = 600;
 const PRIVATE_WAR_LOG = "This clan's war log is private.";
+/** A league group fans out to every war in it, so it's held a little longer. */
+const LEAGUE_CACHE_SECONDS = 120;
+/** Raid totals move with every attack over the weekend, slowly. */
+const RAID_CACHE_SECONDS = 300;
+/** Raid weekends to show: about two months. */
+const RAID_SEASONS = 8;
 
 const app = new Hono<{ Bindings: Bindings }>().basePath("/api");
 
@@ -60,6 +67,40 @@ app.get("/clans/:tag/warlog", async (c) => {
     load: (client) => client.getWarLog(tag),
     notFound: "No clan has that tag.",
     accessDenied: PRIVATE_WAR_LOG,
+  });
+});
+
+app.get("/clans/:tag/cwl", async (c) => {
+  const tag = normalizeTag(c.req.param("tag"));
+  if (!tag) return fail("bad_request", "That isn't a valid clan tag.", 400);
+  return cachedLookup(c, `/api/clans/${encodeURIComponent(tag)}/cwl`, LEAGUE_CACHE_SECONDS, {
+    load: async (client) => {
+      let group: Awaited<ReturnType<CocClient["getLeagueGroup"]>>;
+      try {
+        group = await client.getLeagueGroup(tag);
+      } catch (err) {
+        // Outside the league the group answers 404: an answer, not a failure.
+        if (err instanceof CocApiError && err.status === 404) return NOT_IN_LEAGUE;
+        throw err;
+      }
+      const wars = await Promise.all(
+        leagueWarTags(group).map(
+          async (warTag) => [warTag, await client.getLeagueWar(warTag)] as const,
+        ),
+      );
+      return leagueSeason(group, new Map(wars), tag);
+    },
+    notFound: "No clan has that tag.",
+    accessDenied: PRIVATE_WAR_LOG,
+  });
+});
+
+app.get("/clans/:tag/raids", async (c) => {
+  const tag = normalizeTag(c.req.param("tag"));
+  if (!tag) return fail("bad_request", "That isn't a valid clan tag.", 400);
+  return cachedLookup(c, `/api/clans/${encodeURIComponent(tag)}/raids`, RAID_CACHE_SECONDS, {
+    load: (client) => client.getRaidSeasons(tag, RAID_SEASONS),
+    notFound: "No clan has that tag.",
   });
 });
 

@@ -1,0 +1,34 @@
+/** What a raid weekend says about one member who raided. */
+export interface Raider {
+  tag: string;
+  name: string;
+  attacks: number;
+  attackLimit: number;
+  bonusAttackLimit: number;
+  capitalResourcesLooted: number;
+}
+
+/**
+ * Who raided and how much, best first, and which of the clan's members haven't. Raiders who
+ * have since left the clan stay in the list: their loot still counted.
+ */
+export function raidParticipation<R extends Raider>(
+  roster: readonly { tag: string; name: string }[],
+  raiders: readonly R[],
+) {
+  const raided = new Set(raiders.map((r) => r.tag));
+  const sorted = raiders.toSorted(
+    (a, b) => b.capitalResourcesLooted - a.capitalResourcesLooted || b.attacks - a.attacks,
+  );
+  const attacks = raiders.reduce((sum, r) => sum + r.attacks, 0);
+  const looted = raiders.reduce((sum, r) => sum + r.capitalResourcesLooted, 0);
+  return {
+    raiders: sorted,
+    /** Members who haven't made an attack, in roster order. */
+    idle: roster.filter((m) => !raided.has(m.tag)),
+    /** Raiders who could still attack: under their limit, with any bonus attack earned. */
+    unfinished: sorted.filter((r) => r.attacks < r.attackLimit + r.bonusAttackLimit),
+    attacks,
+    looted,
+  };
+}

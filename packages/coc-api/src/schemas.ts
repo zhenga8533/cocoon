@@ -208,3 +208,100 @@ export const WarLogEntry = z.object({
 export type WarLogEntry = z.infer<typeof WarLogEntry>;
 
 export const WarLog = z.object({ items: WarLogEntry.array() });
+
+/** A clan in a Clan War League group, with the members it signed up. */
+export const LeagueClan = z.object({
+  tag: z.string(),
+  name: z.string(),
+  clanLevel: z.number().int(),
+  badgeUrls: IconUrls.nullish(),
+  /** The league API spells it with a capital H, unlike wars. */
+  members: z
+    .object({ tag: z.string(), name: z.string(), townHallLevel: z.number().int() })
+    .array()
+    .default([]),
+});
+export type LeagueClan = z.infer<typeof LeagueClan>;
+
+/**
+ * A clan's Clan War League group: the eight clans and, for each round, the tags of its four
+ * wars. Rounds not drawn yet have the tag "#0".
+ */
+export const LeagueGroup = z.object({
+  /** preparation, inWar or ended. */
+  state: z.string(),
+  /** The month, e.g. "2026-12". */
+  season: z.string().nullish(),
+  clans: LeagueClan.array().default([]),
+  rounds: z
+    .object({ warTags: z.string().array().default([]) })
+    .array()
+    .default([]),
+});
+export type LeagueGroup = z.infer<typeof LeagueGroup>;
+
+export const RaidMember = z.object({
+  tag: z.string(),
+  name: z.string(),
+  attacks: z.number().int(),
+  attackLimit: z.number().int(),
+  bonusAttackLimit: z.number().int().default(0),
+  capitalResourcesLooted: z.number().int(),
+});
+export type RaidMember = z.infer<typeof RaidMember>;
+
+/** One district of a raided capital. Each attack's detail is left out. */
+export const RaidDistrict = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  districtHallLevel: z.number().int(),
+  destructionPercent: z.number(),
+  stars: z.number().int(),
+  attackCount: z.number().int(),
+  totalLooted: z.number().int(),
+});
+export type RaidDistrict = z.infer<typeof RaidDistrict>;
+
+export const RaidClan = z.object({
+  tag: z.string(),
+  name: z.string(),
+  level: z.number().int(),
+  badgeUrls: IconUrls.nullish(),
+});
+export type RaidClan = z.infer<typeof RaidClan>;
+
+const raidLogFields = {
+  attackCount: z.number().int(),
+  districtCount: z.number().int(),
+  districtsDestroyed: z.number().int(),
+  districts: RaidDistrict.array().default([]),
+};
+
+/** A capital the clan raided. */
+export const RaidAttack = z.object({ defender: RaidClan, ...raidLogFields });
+export type RaidAttack = z.infer<typeof RaidAttack>;
+
+/** A clan that raided this clan's capital. */
+export const RaidDefense = z.object({ attacker: RaidClan, ...raidLogFields });
+export type RaidDefense = z.infer<typeof RaidDefense>;
+
+/** One raid weekend. Times are in the API's compact form. */
+export const RaidSeason = z.object({
+  /** ongoing or ended. */
+  state: z.string(),
+  startTime: z.string(),
+  endTime: z.string(),
+  capitalTotalLoot: z.number().int(),
+  raidsCompleted: z.number().int(),
+  totalAttacks: z.number().int(),
+  enemyDistrictsDestroyed: z.number().int(),
+  offensiveReward: z.number().int(),
+  defensiveReward: z.number().int(),
+  /** Only the members who raided. */
+  members: RaidMember.array().default([]),
+  attackLog: RaidAttack.array().default([]),
+  defenseLog: RaidDefense.array().default([]),
+});
+export type RaidSeason = z.infer<typeof RaidSeason>;
+
+export const RaidSeasons = z.object({ items: RaidSeason.array() });

@@ -20,6 +20,7 @@ Browser (React SPA)
   └─ /api/players/:tag ──────────► Worker (Hono)
      /api/clans/:tag, ?name=           │
      /api/clans/:tag/war, /warlog      │
+     /api/clans/:tag/cwl, /raids       │
                                      ├─ Cache API hit → response
                                      └─ miss → RoyaleAPI proxy (fixed IP) → api.clashofclans.com
 ```
@@ -27,8 +28,11 @@ Browser (React SPA)
 The official API locks keys to whitelisted IP addresses and doesn't allow browser (CORS) calls, so
 the Worker holds the token and calls through a proxy with a fixed IP. Responses are cached at the
 edge by normalised tag (or lowercased search name) to stay well inside the API's rate limits: two
-minutes for players and clans, one for a current war, ten for war logs and searches. A clan with a
-private war log answers its war routes with a `private` error, and the page doesn't ask for them.
+minutes for players and clans, one for a current war, ten for war logs and searches, five for raid
+weekends. A clan with a private war log answers its war routes with a `private` error, and the page
+doesn't ask for them. `/cwl` is the one composed answer: the league group plus every drawn war in
+it (up to 28 upstream calls, cached together for two minutes), cut down to each war's score and the
+clan's own wars in full, so the page can rank the group itself.
 
 ## Packages
 

@@ -4,7 +4,10 @@ import {
   ClanSearch,
   type ClanSummary,
   ClanWar,
+  LeagueGroup,
   Player,
+  type RaidSeason,
+  RaidSeasons,
   WarLog,
   type WarLogEntry,
 } from "./schemas";
@@ -37,11 +40,21 @@ export interface CocClient {
   getCurrentWar(tag: string): Promise<ClanWar>;
   /** The clan's last wars, newest first. Also 403 when the war log is private. */
   getWarLog(tag: string, limit?: number): Promise<WarLogEntry[]>;
+  /** The clan's Clan War League group; 404 with reason "notFound" outside the league. */
+  getLeagueGroup(tag: string): Promise<LeagueGroup>;
+  /** One league war, by its war tag from the group's rounds. */
+  getLeagueWar(warTag: string): Promise<ClanWar>;
+  /** The clan's raid weekends, newest first. */
+  getRaidSeasons(tag: string, limit?: number): Promise<RaidSeason[]>;
 }
 
 function clanPath(tag: string) {
+  return tagPath(tag, "clan");
+}
+
+function tagPath(tag: string, kind: string) {
   const normalized = normalizeTag(tag);
-  if (!normalized) throw new CocApiError(400, "badRequest", `Invalid clan tag: ${tag}`);
+  if (!normalized) throw new CocApiError(400, "badRequest", `Invalid ${kind} tag: ${tag}`);
   return encodeTag(normalized);
 }
 
@@ -82,6 +95,16 @@ export function createCocClient({ baseUrl, token, fetch = globalThis.fetch }: Co
     },
     async getWarLog(tag, limit = 20) {
       return WarLog.parse(await get(`/clans/${clanPath(tag)}/warlog?limit=${limit}`)).items;
+    },
+    async getLeagueGroup(tag) {
+      return LeagueGroup.parse(await get(`/clans/${clanPath(tag)}/currentwar/leaguegroup`));
+    },
+    async getLeagueWar(warTag) {
+      return ClanWar.parse(await get(`/clanwarleagues/wars/${tagPath(warTag, "war")}`));
+    },
+    async getRaidSeasons(tag, limit = 10) {
+      const path = `/clans/${clanPath(tag)}/capitalraidseasons?limit=${limit}`;
+      return RaidSeasons.parse(await get(path)).items;
     },
     async searchClans(name, limit = 20) {
       const query = name.trim();

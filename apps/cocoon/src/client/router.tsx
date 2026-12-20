@@ -5,6 +5,7 @@ import {
   createRouter,
   lazyRouteComponent,
 } from "@tanstack/react-router";
+import { type ClanView, parseClanView } from "./clans/views";
 import { Loader } from "./components/Loader";
 import { AppShell } from "./pages/AppShell";
 import { ErrorPage } from "./pages/ErrorPage";
@@ -55,6 +56,11 @@ const clansRoute = createRoute({
 const clanRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/clans/$tag",
+  // `?view=` picks the page's section; the members need none.
+  validateSearch: (search: { view?: unknown }): { view?: ClanView } => {
+    const view = parseClanView(search.view);
+    return view && view !== "members" ? { view } : {};
+  },
   component: lazyRouteComponent(() => import("./pages/ClanPage"), "ClanPage"),
 });
 

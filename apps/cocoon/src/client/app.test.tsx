@@ -324,10 +324,134 @@ describe("the app", () => {
       },
     ];
 
-    function mockApi(clanData: object = clan) {
+    const score = (tag: string, name: string, stars: number, destructionPercentage: number) => ({
+      tag,
+      name,
+      stars,
+      destructionPercentage,
+      attacks: 2,
+    });
+    const league = {
+      state: "inWar",
+      season: "2026-12",
+      clans: [
+        { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23, members: 15 },
+        { tag: "#9QQ", name: "Pebbles", clanLevel: 10, members: 15 },
+      ],
+      rounds: [
+        {
+          // The API listed the clan second; its own copy below puts it first.
+          wars: [
+            {
+              warTag: "#W1",
+              state: "warEnded",
+              clan: score("#9QQ", "Pebbles", 20, 60),
+              opponent: score("#YCRRYR8V", "Rocks", 25, 70),
+            },
+          ],
+          ours: {
+            ...war,
+            state: "warEnded",
+            warTag: "#W1",
+            attacksPerMember: 1,
+            clan: { ...war.clan, stars: 25, destructionPercentage: 70 },
+            opponent: { ...war.opponent, stars: 20, destructionPercentage: 60 },
+          },
+        },
+        {
+          wars: [
+            {
+              warTag: "#W2",
+              state: "inWar",
+              clan: score("#YCRRYR8V", "Rocks", 5, 90),
+              opponent: score("#9QQ", "Pebbles", 3, 50.5),
+            },
+          ],
+          ours: { ...war, warTag: "#W2", attacksPerMember: 1 },
+        },
+        { wars: [], ours: null },
+      ],
+    };
+    const raider = (tag: string, name: string, attacks: number, looted: number) => ({
+      tag,
+      name,
+      attacks,
+      attackLimit: 5,
+      bonusAttackLimit: attacks > 5 ? 1 : 0,
+      capitalResourcesLooted: looted,
+    });
+    const raids = [
+      {
+        state: "ongoing",
+        startTime: "20261218T070000.000Z",
+        endTime: "20991221T070000.000Z",
+        capitalTotalLoot: 26_000,
+        raidsCompleted: 1,
+        totalAttacks: 9,
+        enemyDistrictsDestroyed: 8,
+        offensiveReward: 0,
+        defensiveReward: 0,
+        members: [raider("#2PQ", "Bravo", 3, 6_000), raider("#2PR", "Charlie", 6, 20_000)],
+        attackLog: [
+          {
+            defender: { tag: "#8LL", name: "Boulders", level: 8 },
+            attackCount: 9,
+            districtCount: 8,
+            districtsDestroyed: 7,
+            districts: [
+              {
+                id: 70000000,
+                name: "Capital Peak",
+                districtHallLevel: 9,
+                destructionPercent: 100,
+                stars: 3,
+                attackCount: 3,
+                totalLooted: 5_000,
+              },
+              {
+                id: 70000006,
+                name: "Golem Quarry",
+                districtHallLevel: 4,
+                destructionPercent: 40,
+                stars: 1,
+                attackCount: 1,
+                totalLooted: 800,
+              },
+            ],
+          },
+        ],
+        defenseLog: [],
+      },
+      {
+        state: "ended",
+        startTime: "20261211T070000.000Z",
+        endTime: "20261214T070000.000Z",
+        capitalTotalLoot: 50_000,
+        raidsCompleted: 3,
+        totalAttacks: 30,
+        enemyDistrictsDestroyed: 20,
+        offensiveReward: 700,
+        defensiveReward: 300,
+        members: [],
+        attackLog: [],
+        defenseLog: [
+          {
+            attacker: { tag: "#7UU", name: "Sappers", level: 9 },
+            attackCount: 21,
+            districtCount: 8,
+            districtsDestroyed: 8,
+            districts: [],
+          },
+        ],
+      },
+    ];
+
+    function mockApi(clanData: object = clan, leagueData: object = league) {
       return vi.spyOn(window, "fetch").mockImplementation(async (input) => {
         const url = String(input);
         if (url.endsWith("/war")) return Response.json(war);
+        if (url.endsWith("/cwl")) return Response.json(leagueData);
+        if (url.endsWith("/raids")) return Response.json(raids);
         if (url.endsWith("/warlog")) return Response.json(warLog);
         if (url.startsWith("/api/clans?")) {
           return Response.json([
@@ -374,7 +498,7 @@ describe("the app", () => {
     it("shows the current war and the war log", async () => {
       const fetchSpy = mockApi();
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V");
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=wars");
         const current = screen.getByRole("region", { name: "Battle day" });
         await expect.element(current.getByText(/2 v 2 · 2 attacks each · Ends in/)).toBeVisible();
         await expect.element(current.getByText("2/4 · 1/4 attacks")).toBeVisible();
@@ -404,12 +528,75 @@ describe("the app", () => {
         warLosses: undefined,
       });
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V");
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=wars");
         await expect.element(screen.getByText(/keeps its war log private/)).toBeVisible();
         const api = fetchSpy.mock.calls
           .map(([url]) => String(url))
           .filter((u) => u.startsWith("/api"));
         expect(api).toEqual(["/api/clans/%23YCRRYR8V"]);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("opens the league tab with the standings and each day's war", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { screen, router } = await renderApp("/clans/YCRRYR8V");
+        await screen.getByRole("tab", { name: "League" }).click();
+        expect(router.state.location.search).toEqual({ view: "league" });
+
+        const table = screen.getByRole("region", { name: "Clan War League" });
+        await expect.element(table.getByText("December 2026 · Day 2 of 3")).toBeVisible();
+        // Rocks: 25 + 10 for the win + 5 so far today.
+        const first = table.getByRole("row").nth(1);
+        await expect.poll(() => first.element().textContent).toContain("Rocks40");
+        await expect
+          .element(table.getByRole("link", { name: "Pebbles" }))
+          .toHaveAttribute("href", "/clans/9QQ");
+
+        // Today's war first; the days before are a tab away.
+        const today = screen.getByRole("region", { name: "Day 2 · Battle day" });
+        await expect.element(today.getByText(/2 v 2 · 1 attack each/)).toBeVisible();
+        await screen.getByRole("tab", { name: "Day 1 · W" }).click();
+        await expect.element(screen.getByRole("region", { name: "Day 1 · War won" })).toBeVisible();
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("says when the clan isn't in a league group", async () => {
+      const fetchSpy = mockApi(clan, { state: "notInWar", clans: [], rounds: [] });
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=league");
+        await expect.element(screen.getByText(/isn't in a league group right now/)).toBeVisible();
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("shows this raid weekend and the ones before it", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { screen } = await renderApp("/clans/YCRRYR8V?view=raids");
+        const weekend = screen.getByRole("region", { name: "Raid weekend" });
+        await expect.element(weekend.getByText("26K")).toBeVisible();
+        await expect.element(weekend.getByText("Haven't raided: Alpha")).toBeVisible();
+
+        const raiders = screen.getByRole("region", { name: "Raiders" });
+        const first = raiders.getByRole("row").nth(1);
+        await expect.poll(() => first.element().textContent).toContain("Charlie6/620,000");
+
+        const raided = screen.getByRole("region", { name: "Capitals raided" });
+        await expect.element(raided.getByText("7/8 districts")).toBeVisible();
+        await expect.element(raided.getByText("Still standing: Golem Quarry (40%)")).toBeVisible();
+
+        await screen.getByRole("tab", { name: "Dec 11" }).click();
+        const before = screen.getByRole("region", { name: "Raid weekend over" });
+        await expect.element(before.getByText("700")).toBeVisible();
+        await expect
+          .element(screen.getByRole("region", { name: "Defenses" }).getByText("Sappers"))
+          .toBeVisible();
       } finally {
         fetchSpy.mockRestore();
       }

@@ -22,8 +22,8 @@ Early scaffold. Working today:
   starts from now. Mark upgrades started or finished early as you go, and the plan follows without
   a new export.
 - **Lookups** through the official API (via the Worker proxy): a player's profile and army
-  progress by tag, and a clan's profile, members, Town Hall mix, current war and war log by tag
-  or name
+  progress by tag, and a clan's profile, members, Town Hall mix, current war, war log, Clan War
+  League standings and raid weekends by tag or name
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle of 208 items
   extracted from game 18.0.2 (December 2025; to be refreshed with the current version)
 

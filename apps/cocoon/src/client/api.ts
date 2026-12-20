@@ -1,5 +1,6 @@
-import type { Clan, ClanSummary, ClanWar, Player, WarLogEntry } from "@cocoon/coc-api";
+import type { Clan, ClanSummary, ClanWar, Player, RaidSeason, WarLogEntry } from "@cocoon/coc-api";
 import type { ApiError } from "../shared/api";
+import type { LeagueSeason } from "../shared/league";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -42,3 +43,9 @@ export const fetchClanWar = (tag: string) =>
 
 export const fetchWarLog = (tag: string) =>
   getJson<WarLogEntry[]>(`/api/clans/${encodeURIComponent(tag)}/warlog`);
+
+export const fetchLeague = (tag: string) =>
+  getJson<LeagueSeason>(`/api/clans/${encodeURIComponent(tag)}/cwl`);
+
+export const fetchRaids = (tag: string) =>
+  getJson<RaidSeason[]>(`/api/clans/${encodeURIComponent(tag)}/raids`);

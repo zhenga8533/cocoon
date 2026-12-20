@@ -30,9 +30,11 @@ describe("API", () => {
     expect(await short.json()).toMatchObject({ error: "bad_request" });
   });
 
-  it("rejects invalid tags for wars", async () => {
+  it("rejects invalid tags for wars, the league and raids", async () => {
     expect((await get("/api/clans/NOT-A-TAG/war")).status).toBe(400);
     expect((await get("/api/clans/NOT-A-TAG/warlog")).status).toBe(400);
+    expect((await get("/api/clans/NOT-A-TAG/cwl")).status).toBe(400);
+    expect((await get("/api/clans/NOT-A-TAG/raids")).status).toBe(400);
   });
 
   it("says clan lookups need an API token too", async () => {
