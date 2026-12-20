@@ -2,10 +2,10 @@ import type { ClanWar, WarAttack, WarClan } from "@cocoon/coc-api";
 import { formatDuration, parseApiTime, warAttacks, warOutcome } from "@cocoon/core";
 import { Link } from "@tanstack/react-router";
 import { Shield, Star, Swords } from "lucide-react";
-import { useState } from "react";
 import { GameIcon } from "../components/GameIcon";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
+import { NameList } from "./NameList";
 
 const STATES: Record<string, string> = {
   preparation: "Preparation day",
@@ -16,7 +16,16 @@ const STATES: Record<string, string> = {
 const ENDED = { win: "War won", lose: "War lost", tie: "War drawn" } as const;
 
 /** The clan's war right now: the score, the clock, and both lineups with every attack. */
-export function CurrentWar({ war, now = Date.now() }: { war: ClanWar; now?: number }) {
+export function CurrentWar({
+  war,
+  label,
+  now = Date.now(),
+}: {
+  war: ClanWar;
+  /** Goes before the title, like "Day 3" for a league war. */
+  label?: string;
+  now?: number;
+}) {
   const { clan, opponent } = war;
   if (!clan || !opponent || !STATES[war.state]) return null;
   const perMember = war.attacksPerMember ?? 2;
@@ -38,10 +47,19 @@ export function CurrentWar({ war, now = Date.now() }: { war: ClanWar; now?: numb
 
   return (
     <Card
-      title={war.state === "warEnded" ? ENDED[warOutcome(clan, opponent)] : STATES[war.state]}
+      title={[
+        label,
+        war.state === "warEnded" ? ENDED[warOutcome(clan, opponent)] : STATES[war.state],
+      ]
+        .filter(Boolean)
+        .join(" · ")}
       icon={<Swords />}
       tone="danger"
-      description={[`${size} v ${size}`, `${perMember} attacks each`, clock]
+      description={[
+        `${size} v ${size}`,
+        perMember === 1 ? "1 attack each" : `${perMember} attacks each`,
+        clock,
+      ]
         .filter(Boolean)
         .join(" · ")}
     >
@@ -66,7 +84,11 @@ export function CurrentWar({ war, now = Date.now() }: { war: ClanWar; now?: numb
       </div>
 
       {war.state === "inWar" && ours.remaining.length > 0 && (
-        <AttacksLeft remaining={ours.remaining} left={ours.total - ours.used} />
+        <NameList
+          label="Attacks left"
+          names={ours.remaining.map((m) => `${m.name}${m.left > 1 ? ` ×${m.left}` : ""}`)}
+          count={ours.total - ours.used}
+        />
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -116,41 +138,6 @@ function Side({ clan, end = false }: { clan: WarClan; end?: boolean }) {
         )}
       </span>
     </div>
-  );
-}
-
-const NAMES = 12;
-
-/** Who still has attacks to make; a big war's list stays short until asked for in full. */
-function AttacksLeft({
-  remaining,
-  left,
-}: {
-  remaining: readonly { tag: string; name: string; left: number }[];
-  left: number;
-}) {
-  const [all, setAll] = useState(false);
-  const shown = all ? remaining : remaining.slice(0, NAMES);
-  const hidden = remaining.length - shown.length;
-  return (
-    <p className="text-sm">
-      <span className="text-muted">
-        {remaining.length > NAMES ? `Attacks left (${left}): ` : "Attacks left: "}
-      </span>
-      {shown.map((m) => `${m.name}${m.left > 1 ? ` ×${m.left}` : ""}`).join(", ")}
-      {remaining.length > NAMES && (
-        <>
-          {hidden > 0 ? " " : " · "}
-          <button
-            type="button"
-            className="text-accent hover:underline"
-            onClick={() => setAll(!all)}
-          >
-            {hidden > 0 ? `and ${hidden} more` : "show fewer"}
-          </button>
-        </>
-      )}
-    </p>
   );
 }
 

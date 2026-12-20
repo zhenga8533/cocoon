@@ -1,6 +1,13 @@
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
 export { formatDuration } from "./duration";
 export {
+  LEAGUE_WIN_BONUS,
+  type LeagueSide,
+  type LeagueStanding,
+  type LeagueWarScore,
+  leagueStandings,
+} from "./league";
+export {
   applyMagicItems,
   MAGIC_ITEM_ORDER,
   MAGIC_ITEMS,
@@ -37,6 +44,7 @@ export {
   type UnitProgress,
   type VillageProgress,
 } from "./profile";
+export { type Raider, raidParticipation } from "./raid";
 export { createSampleVillage } from "./sampleVillage";
 export {
   type Clock,
@@ -73,4 +81,11 @@ export {
   type VillageExportItem,
   type VillageExportSummary,
 } from "./villageExport";
-export { parseApiTime, type WarMemberLike, warAttacks, warOutcome, warRecord } from "./war";
+export {
+  orientWar,
+  parseApiTime,
+  type WarMemberLike,
+  warAttacks,
+  warOutcome,
+  warRecord,
+} from "./war";

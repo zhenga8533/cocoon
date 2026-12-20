@@ -159,4 +159,82 @@ describe("createCocClient", () => {
     });
     expect(await client.getCurrentWar("#2PP")).toEqual({ state: "notInWar" });
   });
+
+  it("fetches a league group and its wars", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input) =>
+      String(input).includes("leaguegroup")
+        ? Response.json({
+            state: "inWar",
+            season: "2026-12",
+            clans: [
+              {
+                tag: "#2PP",
+                name: "Us",
+                clanLevel: 20,
+                badgeUrls: null,
+                members: [{ tag: "#P", name: "A", townHallLevel: 16 }],
+              },
+            ],
+            rounds: [{ warTags: ["#2Q8", "#0"] }],
+          })
+        : Response.json({ state: "warEnded", teamSize: 15, clan: { tag: "#2PP" } }),
+    );
+    const client = createCocClient({ baseUrl: "https://example.test/v1", token: "t", fetch });
+
+    const group = await client.getLeagueGroup("#2PP");
+    expect(fetch.mock.calls[0]?.[0]).toBe(
+      "https://example.test/v1/clans/%232PP/currentwar/leaguegroup",
+    );
+    expect(group.clans[0]?.members[0]?.townHallLevel).toBe(16);
+    expect(group.rounds[0]?.warTags).toEqual(["#2Q8", "#0"]);
+
+    const war = await client.getLeagueWar("#2q8");
+    expect(fetch.mock.calls[1]?.[0]).toBe("https://example.test/v1/clanwarleagues/wars/%232Q8");
+    expect(war.state).toBe("warEnded");
+  });
+
+  it("fetches raid weekends without each attack's detail", async () => {
+    const district = {
+      id: 70000000,
+      name: "Capital Peak",
+      districtHallLevel: 10,
+      destructionPercent: 100,
+      stars: 3,
+      attackCount: 4,
+      totalLooted: 3000,
+      attacks: [{ attacker: { tag: "#P", name: "A" }, destructionPercent: 100, stars: 3 }],
+    };
+    const fetch = respond(200, {
+      items: [
+        {
+          state: "ongoing",
+          startTime: "20261218T070000.000Z",
+          endTime: "20261221T070000.000Z",
+          capitalTotalLoot: 3000,
+          raidsCompleted: 0,
+          totalAttacks: 4,
+          enemyDistrictsDestroyed: 1,
+          offensiveReward: 0,
+          defensiveReward: 0,
+          attackLog: [
+            {
+              defender: { tag: "#2PQ", name: "Them", level: 8 },
+              attackCount: 4,
+              districtCount: 7,
+              districtsDestroyed: 1,
+              districts: [district],
+            },
+          ],
+        },
+      ],
+    });
+    const client = createCocClient({ baseUrl: "https://example.test/v1", token: "t", fetch });
+    const [season] = await client.getRaidSeasons("#2PP", 5);
+    expect(fetch.mock.calls[0]?.[0]).toBe(
+      "https://example.test/v1/clans/%232PP/capitalraidseasons?limit=5",
+    );
+    expect(season?.members).toEqual([]);
+    expect(season?.defenseLog).toEqual([]);
+    expect(season?.attackLog[0]?.districts[0]).not.toHaveProperty("attacks");
+  });
 });

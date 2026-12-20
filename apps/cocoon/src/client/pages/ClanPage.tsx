@@ -2,18 +2,22 @@ import type { Clan, ClanSummary } from "@cocoon/coc-api";
 import { normalizeTag, townHallMix } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ArrowRight, History, Search, Shield } from "lucide-react";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { ArrowRight, Castle, History, Search, Shield, Swords, Trophy, Users } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { fetchClan, searchClans } from "../api";
 import { ClanMembers } from "../clans/ClanMembers";
 import { CLAN_SIZE, ClanProfile } from "../clans/ClanProfile";
 import { CurrentWarSection, WarLogSection } from "../clans/ClanWars";
+import { LeagueSection } from "../clans/League";
+import { RaidsSection } from "../clans/Raids";
 import { useRecentClans } from "../clans/recentClans";
 import { TownHallMix } from "../clans/TownHallMix";
+import type { ClanView as View } from "../clans/views";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { Skeleton } from "../ui/Skeleton";
+import { Tabs } from "../ui/Tabs";
 import { useTitle } from "../useTitle";
 
 /** The clan the form suggests. */
@@ -25,7 +29,7 @@ const EXAMPLE_TAG = "#YCRRYR8V";
  */
 export function ClanPage() {
   const params = useParams({ strict: false });
-  const search: { name?: string } = useSearch({ strict: false });
+  const search: { name?: string; view?: View } = useSearch({ strict: false });
   const tag = params.tag ? normalizeTag(params.tag) : null;
   const name = tag ? undefined : search.name;
   const navigate = useNavigate();
@@ -126,30 +130,85 @@ export function ClanPage() {
 
       {tag !== null && clan.isPending && <ClanSkeleton />}
       {/* Keyed, so another clan starts with every member shown. */}
-      {clan.data && <ClanView key={clan.data.tag} clan={clan.data} />}
+      {clan.data && (
+        <ClanView
+          key={clan.data.tag}
+          clan={clan.data}
+          view={search.view ?? "members"}
+          onViewChange={(next) =>
+            navigate({
+              to: "/clans/$tag",
+              params: { tag: clan.data.tag.slice(1) },
+              search: next === "members" ? {} : { view: next },
+              replace: true,
+            })
+          }
+        />
+      )}
     </>
   );
 }
 
-function ClanView({ clan }: { clan: Clan }) {
+const VIEW_TABS = [
+  { value: "members", label: <TabLabel icon={<Users />}>Members</TabLabel> },
+  { value: "wars", label: <TabLabel icon={<Swords />}>Wars</TabLabel> },
+  { value: "league", label: <TabLabel icon={<Trophy />}>League</TabLabel> },
+  { value: "raids", label: <TabLabel icon={<Castle />}>Raids</TabLabel> },
+] as const;
+
+function ClanView({
+  clan,
+  view,
+  onViewChange,
+}: {
+  clan: Clan;
+  view: View;
+  onViewChange: (view: View) => void;
+}) {
   const [townHall, setTownHall] = useState<number | null>(null);
   const mix = useMemo(() => townHallMix(clan.memberList), [clan]);
   return (
     <>
       <ClanProfile clan={clan} />
-      <CurrentWarSection clan={clan} />
-      {clan.memberList.length > 0 ? (
-        // On phones the Town Hall filter comes first, above the long member list.
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <ClanMembers members={clan.memberList} townHall={townHall} />
-          <div className="max-lg:order-first">
-            <TownHallMix mix={mix} selected={townHall} onSelect={setTownHall} />
-          </div>
-        </div>
-      ) : (
-        <p className="text-muted">This clan has no members.</p>
-      )}
-      <WarLogSection clan={clan} />
+      <Tabs
+        label="Clan sections"
+        variant="underline"
+        value={view}
+        onValueChange={onViewChange}
+        tabs={VIEW_TABS}
+      >
+        {view === "members" &&
+          (clan.memberList.length > 0 ? (
+            // On phones the Town Hall filter comes first, above the long member list.
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <ClanMembers members={clan.memberList} townHall={townHall} />
+              <div className="max-lg:order-first">
+                <TownHallMix mix={mix} selected={townHall} onSelect={setTownHall} />
+              </div>
+            </div>
+          ) : (
+            <p className="text-muted">This clan has no members.</p>
+          ))}
+        {view === "wars" && (
+          <>
+            <CurrentWarSection clan={clan} />
+            <WarLogSection clan={clan} />
+          </>
+        )}
+        {view === "league" && <LeagueSection clan={clan} />}
+        {view === "raids" && <RaidsSection clan={clan} />}
+      </Tabs>
+    </>
+  );
+}
+
+function TabLabel({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <span aria-hidden className="contents">
+        {icon}
+      </span>
+      {children}
     </>
   );
 }

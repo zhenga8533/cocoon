@@ -3,6 +3,7 @@ import { clanTotals } from "@cocoon/core";
 import { Shield } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatAmount } from "../format";
+import { type Stat, StatGrid } from "./StatGrid";
 
 /** The most members a clan can have. */
 export const CLAN_SIZE = 50;
@@ -20,12 +21,6 @@ const WAR_FREQUENCY: Record<string, string> = {
   lessThanOncePerWeek: "Wars now and then",
   never: "Never at war",
 };
-
-interface Stat {
-  label: string;
-  value: ReactNode;
-  note?: string | undefined;
-}
 
 /** Who the clan is: badge, name, level and leagues, then its numbers. */
 export function ClanProfile({ clan }: { clan: Clan }) {
@@ -125,15 +120,7 @@ export function ClanProfile({ clan }: { clan: Clan }) {
         <p className="whitespace-pre-line break-words text-sm">{clan.description}</p>
       )}
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {stats.map(({ label, value, note }) => (
-          <div key={label} className="flex flex-col rounded-xl bg-surface-2/80 px-3 py-2">
-            <dt className="text-muted text-xs">{label}</dt>
-            <dd className="font-display text-2xl tabular-nums">{value}</dd>
-            {note && <dd className="text-muted text-xs">{note}</dd>}
-          </div>
-        ))}
-      </dl>
+      <StatGrid stats={stats} />
     </section>
   );
 }

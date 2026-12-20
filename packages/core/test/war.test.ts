@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseApiTime, warAttacks, warOutcome, warRecord } from "../src/war";
+import { orientWar, parseApiTime, warAttacks, warOutcome, warRecord } from "../src/war";
 
 describe("parseApiTime", () => {
   it("reads the API's compact UTC times", () => {
@@ -47,5 +47,17 @@ describe("warOutcome", () => {
     expect(warOutcome(side(40, 80), side(38, 99))).toBe("win");
     expect(warOutcome(side(40, 80.5), side(40, 90))).toBe("lose");
     expect(warOutcome(side(40, 90), side(40, 90))).toBe("tie");
+  });
+});
+
+describe("orientWar", () => {
+  it("puts the asking clan first", () => {
+    const war = { state: "inWar", clan: { tag: "#A" }, opponent: { tag: "#B" } };
+    expect(orientWar(war, "#A")).toBe(war);
+    expect(orientWar(war, "#B")).toEqual({
+      state: "inWar",
+      clan: { tag: "#B" },
+      opponent: { tag: "#A" },
+    });
   });
 });

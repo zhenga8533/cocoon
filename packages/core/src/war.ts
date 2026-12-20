@@ -52,3 +52,11 @@ export function warOutcome(
     clan.stars - opponent.stars || clan.destructionPercentage - opponent.destructionPercentage;
   return diff > 0 ? "win" : diff < 0 ? "lose" : "tie";
 }
+
+/** The war seen from `tag`'s side: its clan as `clan`, whichever side the API put it on. */
+export function orientWar<
+  W extends { clan?: C | undefined; opponent?: C | undefined },
+  C extends { tag?: string | undefined },
+>(war: W, tag: string): W {
+  return war.opponent?.tag === tag ? { ...war, clan: war.opponent, opponent: war.clan } : war;
+}
