@@ -1,6 +1,18 @@
 import { DurableObject } from "cloudflare:workers";
 import type { ClanWar, LeagueGroup, RaidSeason } from "@cocoon/coc-api";
-import { parseApiTime } from "@cocoon/core";
+import {
+  type ActivityCounters,
+  type ActivityDay,
+  clanGamesPoints,
+  counterGain,
+  dayKey,
+  donationSeasons,
+  latestClanGames,
+  mergeCounters,
+  parseApiTime,
+  playedBetween,
+} from "@cocoon/core";
+import type { MemberActivity } from "../shared/activity";
 import type { HistoryLeague } from "../shared/history";
 import type { LeagueWarScore } from "../shared/league";
 import { leagueSummary, leagueWarScore, leagueWarTags, settledState } from "./league";
@@ -10,6 +22,21 @@ const WAR_LIMIT = 150;
 const RAID_LIMIT = 52;
 /** Two years of league seasons. */
 const LEAGUE_LIMIT = 24;
+
+/** Days of member looks kept: a little over a year. */
+const DAYS_KEPT = 400;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How far back the Capital Gold column and the list of leavers reach. */
+const RECENT_DAYS = 30;
+
+/** A member as the clan's member list shows them, with their counters. */
+export interface MemberLook {
+  tag: string;
+  name: string;
+  role?: string | undefined;
+  townHallLevel?: number | undefined;
+  counters: ActivityCounters;
+}
 
 /** One recorded league season in full: its group, league and every recorded war by tag. */
 export interface StoredLeague {
@@ -67,6 +94,23 @@ export class ClanHistory extends DurableObject<Env> {
         updated_at INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS league_wars_season ON league_wars (season);
+      CREATE TABLE IF NOT EXISTS members (
+        tag TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        role TEXT,
+        town_hall INTEGER,
+        first_seen INTEGER NOT NULL,
+        left_at INTEGER,
+        active_at INTEGER,
+        counters TEXT NOT NULL,
+        profile_at INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS member_days (
+        tag TEXT NOT NULL,
+        day TEXT NOT NULL,
+        counters TEXT NOT NULL,
+        PRIMARY KEY (tag, day)
+      );
     `);
   }
 
@@ -243,6 +287,157 @@ export class ClanHistory extends DurableObject<Env> {
       ...(row.league ? { league: row.league } : {}),
       wars,
     };
+  }
+
+  /**
+   * Saves a look at the clan's member list: who's in it, who left, and each member's counters.
+   * A member whose counters rose since the last look played in between.
+   */
+  recordMembers(members: readonly MemberLook[], now = Date.now()): void {
+    const present = new Set(members.map((m) => m.tag));
+    for (const row of this.sql
+      .exec<{ tag: string }>("SELECT tag FROM members WHERE left_at IS NULL")
+      .toArray()) {
+      if (!present.has(row.tag)) {
+        this.sql.exec("UPDATE members SET left_at = ? WHERE tag = ?", now, row.tag);
+      }
+    }
+    for (const member of members) this.look(member, now);
+    this.sql.exec("DELETE FROM member_days WHERE day < ?", dayKey(now - DAYS_KEPT * DAY_MS));
+  }
+
+  /** Current members whose profiles were last read longest ago, and over `maxAge` ago. */
+  profilesDue(limit: number, maxAge: number, now = Date.now()): string[] {
+    if (limit <= 0) return [];
+    return this.sql
+      .exec<{ tag: string }>(
+        "SELECT tag FROM members WHERE left_at IS NULL AND profile_at <= ? ORDER BY profile_at LIMIT ?",
+        now - maxAge,
+        limit,
+      )
+      .toArray()
+      .map((row) => row.tag);
+  }
+
+  /** Saves a look at one member's profile. */
+  recordProfile(member: MemberLook, now = Date.now()): void {
+    if (!this.look(member, now, false)) return;
+    this.sql.exec("UPDATE members SET profile_at = ? WHERE tag = ?", now, member.tag);
+  }
+
+  /** The clan's current members as seen from their looks, and those who left lately. */
+  activity(now = Date.now()): {
+    members: MemberActivity[];
+    left: { tag: string; name: string; leftAt: string }[];
+  } {
+    const rows = this.sql
+      .exec<{
+        tag: string;
+        name: string;
+        role: string | null;
+        town_hall: number | null;
+        first_seen: number;
+        left_at: number | null;
+        active_at: number | null;
+        counters: string;
+      }>("SELECT * FROM members")
+      .toArray();
+    const games = latestClanGames(now);
+    const since = dayKey(now - RECENT_DAYS * DAY_MS);
+    // Enough days for last season's donations, the last Clan Games and a month of Capital Gold.
+    const from = dayKey(now - 75 * DAY_MS);
+    const members: MemberActivity[] = [];
+    for (const row of rows) {
+      if (row.left_at !== null) continue;
+      const days = this.sql
+        .exec<{ day: string; counters: string }>(
+          "SELECT day, counters FROM member_days WHERE tag = ? AND day >= ? ORDER BY day",
+          row.tag,
+          from,
+        )
+        .toArray()
+        .map((d): ActivityDay => ({ day: d.day, counters: JSON.parse(d.counters) }));
+      const counters = JSON.parse(row.counters) as ActivityCounters;
+      const seasons = donationSeasons(days);
+      const previous = seasons.length > 1 ? seasons.at(-2) : undefined;
+      const capital = counterGain(days, "capitalContributions", since);
+      members.push({
+        tag: row.tag,
+        name: row.name,
+        ...(row.role ? { role: row.role } : {}),
+        ...(row.town_hall ? { townHallLevel: row.town_hall } : {}),
+        firstSeen: new Date(row.first_seen).toISOString(),
+        activeAt: row.active_at === null ? null : new Date(row.active_at).toISOString(),
+        donations: counters.donations ?? 0,
+        received: counters.donationsReceived ?? 0,
+        lastSeason: previous
+          ? { donations: previous.donations, received: previous.received }
+          : null,
+        clanGames: clanGamesPoints(days, games.month),
+        capital: capital ? { gold: capital.gain, from: capital.from } : null,
+      });
+    }
+    const left = rows
+      .filter((row) => row.left_at !== null && row.left_at >= now - RECENT_DAYS * DAY_MS)
+      .sort((a, b) => (b.left_at ?? 0) - (a.left_at ?? 0))
+      .map((row) => ({
+        tag: row.tag,
+        name: row.name,
+        leftAt: new Date(row.left_at ?? now).toISOString(),
+      }));
+    return { members, left };
+  }
+
+  /**
+   * Merges a look into what's known of a member and today's row. With `join`, a member not seen
+   * before (or back after leaving) is taken in; without, only known members are updated.
+   */
+  private look(member: MemberLook, now: number, join = true): boolean {
+    const saved = this.sql
+      .exec<{ counters: string; left_at: number | null }>(
+        "SELECT counters, left_at FROM members WHERE tag = ?",
+        member.tag,
+      )
+      .toArray()[0];
+    if (!saved && !join) return false;
+    const before = saved ? (JSON.parse(saved.counters) as ActivityCounters) : {};
+    const counters = mergeCounters(before, member.counters);
+    if (!saved) {
+      this.sql.exec(
+        `INSERT INTO members (tag, name, role, town_hall, first_seen, counters)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        member.tag,
+        member.name,
+        member.role ?? null,
+        member.townHallLevel ?? null,
+        now,
+        JSON.stringify(counters),
+      );
+    } else {
+      const played = playedBetween(before, member.counters);
+      this.sql.exec(
+        `UPDATE members SET name = ?, role = COALESCE(?, role), town_hall = COALESCE(?, town_hall),
+           counters = ?, active_at = CASE WHEN ? THEN ? ELSE active_at END,
+           left_at = CASE WHEN ? THEN NULL ELSE left_at END
+         WHERE tag = ?`,
+        member.name,
+        member.role ?? null,
+        member.townHallLevel ?? null,
+        JSON.stringify(counters),
+        played ? 1 : 0,
+        now,
+        join ? 1 : 0,
+        member.tag,
+      );
+    }
+    this.sql.exec(
+      `INSERT INTO member_days (tag, day, counters) VALUES (?, ?, ?)
+       ON CONFLICT (tag, day) DO UPDATE SET counters = excluded.counters`,
+      member.tag,
+      dayKey(now),
+      JSON.stringify(counters),
+    );
+    return true;
   }
 
   setWarLogPrivate(value: boolean): void {

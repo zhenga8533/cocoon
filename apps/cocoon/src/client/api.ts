@@ -1,5 +1,6 @@
 import type { Clan, ClanSummary, ClanWar, Player, RaidSeason, WarLogEntry } from "@cocoon/coc-api";
 import type { AccountResponse } from "../shared/account";
+import type { ClanActivityResponse } from "../shared/activity";
 import type { ApiError } from "../shared/api";
 import type { ClanHistoryResponse, RecordedLeague } from "../shared/history";
 import type { LeagueSeason } from "../shared/league";
@@ -83,3 +84,6 @@ export const fetchRecordedLeague = (tag: string, season: string) =>
   getJson<RecordedLeague>(
     `/api/clans/${encodeURIComponent(tag)}/history/league/${encodeURIComponent(season)}`,
   );
+
+export const fetchActivity = (tag: string) =>
+  getJson<ClanActivityResponse>(`/api/clans/${encodeURIComponent(tag)}/activity`);

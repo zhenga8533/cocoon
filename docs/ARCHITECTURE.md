@@ -79,6 +79,21 @@ answer lists each season in a line (place, league stars, wins), and `GET
 /api/clans/:tag/history/league/:season` answers one in full, in the `/cwl` shape, with each
 member's league attacks.
 
+### Clan activity
+
+Each visit also reads the clan's member list, and members' profiles are read in turn (up to eight
+a visit, each about twice a day). From both, the `ClanHistory` object keeps each member's
+counters (donations, war stars, attack wins, experience, career Clan Games points, Capital Gold
+contributed, and the sum of their unit levels) and one row of them per day for about a year. A
+counter that rose since the last look means the member played: that time is their last activity
+(trophies don't count, since defences move them). The pure functions in `@cocoon/core`
+(`activity.ts`) turn the daily rows into donation seasons (a fall in donations starts one), the
+points of the last Clan Games (from the day before the 22nd to the end) and Capital Gold over 30
+days. A member missing from the list has left. `GET /api/clans/:tag/activity` answers all of it.
+
+A run makes at most 45 API calls, under Workers Free's 50 subrequests: wars and member lists
+first, then raid weekends, the league, and profiles with whatever is left.
+
 ## Packages
 
 | Package             | Depends on       | Notes                                                     |

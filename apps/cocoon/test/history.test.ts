@@ -155,8 +155,10 @@ describe("recordHistory", () => {
     expect(await recordHistory(env, { client: null })).toEqual({
       clans: 0,
       wars: 0,
+      members: 0,
       leagueWars: 0,
       raids: 0,
+      profiles: 0,
     });
   });
 });
@@ -186,7 +188,10 @@ describe("league history", () => {
       "#W2": leagueWar("preparation", "20261202T080000.000Z", "20261204T080000.000Z"),
     };
     const getLeagueWar = vi.fn(async (warTag: string) => wars[warTag] as ClanWar);
-    const getClan = vi.fn(async () => ({ warLeague: { id: 1, name: "Crystal League I" } }));
+    const getClan = vi.fn(async () => ({
+      memberList: [],
+      warLeague: { id: 1, name: "Crystal League I" },
+    }));
     const client = fakeClient({
       getCurrentWar: vi.fn(async () => ({ state: "notInWar" }) as ClanWar),
       getRaidSeasons: vi.fn(async () => []),
@@ -196,7 +201,6 @@ describe("league history", () => {
     });
 
     expect((await recordHistory(env, { client, now: start })).leagueWars).toBe(2);
-    expect(getClan).toHaveBeenCalledTimes(1);
     let history = await loadHistory(env, tag, start);
     expect(history.leagues).toEqual([
       expect.objectContaining({
@@ -216,7 +220,6 @@ describe("league history", () => {
     getLeagueWar.mockClear();
     await recordHistory(env, { client, now: later });
     expect(getLeagueWar.mock.calls).toEqual([["#W2"]]);
-    expect(getClan).toHaveBeenCalledTimes(1);
     history = await loadHistory(env, tag, later);
     // The group still says the league runs, but every war of it is over.
     expect(history.leagues[0]).toMatchObject({ state: "ended", stars: 44, wins: 2 });

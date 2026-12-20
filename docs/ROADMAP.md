@@ -20,6 +20,7 @@
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
    war, war log, Clan War League standings and days, raid weekends; sign-in with the in-game API
    token; war, Clan War League and raid history recorded by a Cron Trigger once a member signs in;
-   saved villages synced across devices). Next: push notifications when builders free up.
+   member activity, donations by season, Clan Games points and Capital Gold from the same
+   recording; saved villages synced across devices). Next: a rush score on player profiles.
 6. **Layouts:** grid editor → analyzer (defense coverage heatmaps) → generator.
 7. **Assets** (done: every icon is drawn from the game files at build time).
