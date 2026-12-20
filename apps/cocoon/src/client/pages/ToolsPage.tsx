@@ -1,11 +1,13 @@
 import { townHallLevelOf } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { BrickWall, RotateCw, Swords } from "lucide-react";
+import { BrickWall, Coins, RotateCw, Swords, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Loader } from "../components/Loader";
 import { useGameData } from "../gameData";
 import { ArmyBuilder } from "../tools/ArmyBuilder";
+import { LootCalculator } from "../tools/LootCalculator";
+import { SpellCalculator } from "../tools/SpellCalculator";
 import type { ToolsSearch, ToolView } from "../tools/views";
 import { WallCalculator } from "../tools/WallCalculator";
 import { Button } from "../ui/Button";
@@ -15,10 +17,17 @@ import { useVillages } from "../villages";
 
 const VIEW_TABS = [
   { value: "army", label: <TabLabel icon={<Swords />}>Army</TabLabel> },
+  { value: "spells", label: <TabLabel icon={<Zap />}>Spells</TabLabel> },
   { value: "walls", label: <TabLabel icon={<BrickWall />}>Walls</TabLabel> },
+  { value: "loot", label: <TabLabel icon={<Coins />}>Loot</TabLabel> },
 ] as const;
 
-const TITLES: Record<ToolView, string> = { army: "Army builder", walls: "Wall calculator" };
+const TITLES: Record<ToolView, string> = {
+  army: "Army builder",
+  spells: "Spell calculator",
+  walls: "Wall calculator",
+  loot: "Loot calculator",
+};
 
 /** Calculators that work from the game's own data. */
 export function ToolsPage() {
@@ -84,6 +93,8 @@ function Tool({
 
   const props = { bundle, townHall, maxTownHall, onTownHallChange: setTownHall };
   if (view === "walls") return <WallCalculator {...props} />;
+  if (view === "spells") return <SpellCalculator {...props} />;
+  if (view === "loot") return <LootCalculator {...props} />;
   return (
     <ArmyBuilder
       {...props}
