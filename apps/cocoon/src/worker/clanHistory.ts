@@ -1,10 +1,22 @@
 import { DurableObject } from "cloudflare:workers";
-import type { ClanWar, RaidSeason } from "@cocoon/coc-api";
+import type { ClanWar, LeagueGroup, RaidSeason } from "@cocoon/coc-api";
 import { parseApiTime } from "@cocoon/core";
+import type { HistoryLeague } from "../shared/history";
+import type { LeagueWarScore } from "../shared/league";
+import { leagueSummary, leagueWarScore, leagueWarTags, settledState } from "./league";
 
 /** Wars and raid weekends to answer with: about two years of wars, a year of weekends. */
 const WAR_LIMIT = 150;
 const RAID_LIMIT = 52;
+/** Two years of league seasons. */
+const LEAGUE_LIMIT = 24;
+
+/** One recorded league season in full: its group, league and every recorded war by tag. */
+export interface StoredLeague {
+  group: LeagueGroup;
+  league?: string | undefined;
+  wars: [string, ClanWar][];
+}
 
 /** What a clan's history holds, newest first. */
 export interface StoredHistory {
@@ -39,6 +51,22 @@ export class ClanHistory extends DurableObject<Env> {
         updated_at INTEGER NOT NULL
       );
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS league_seasons (
+        season TEXT PRIMARY KEY,
+        league TEXT,
+        data TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS league_wars (
+        war_tag TEXT PRIMARY KEY,
+        season TEXT NOT NULL,
+        state TEXT NOT NULL,
+        end_time INTEGER,
+        score TEXT NOT NULL,
+        data TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS league_wars_season ON league_wars (season);
     `);
   }
 
@@ -84,6 +112,137 @@ export class ClanHistory extends DurableObject<Env> {
       saved++;
     }
     return saved;
+  }
+
+  /**
+   * Saves the clan's league group for its season, replacing the last picture of it. Says whether
+   * the season is new, so the league it's fought in can be noted while it's still the same.
+   */
+  recordLeagueGroup(group: LeagueGroup, now = Date.now()): boolean {
+    if (!group.season) return false;
+    const known =
+      this.sql.exec("SELECT 1 FROM league_seasons WHERE season = ?", group.season).toArray()
+        .length > 0;
+    this.sql.exec(
+      `INSERT INTO league_seasons (season, data, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT (season) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
+      group.season,
+      JSON.stringify(group),
+      now,
+    );
+    return !known;
+  }
+
+  setLeagueName(season: string, league: string): void {
+    this.sql.exec("UPDATE league_seasons SET league = ? WHERE season = ?", league, season);
+  }
+
+  /**
+   * The latest season's wars worth fetching, at most `limit`: those never seen, and those not
+   * seen finished whose end has passed. A war is fetched about twice a season.
+   */
+  leagueWarsDue(limit: number, now = Date.now()): { season: string; warTag: string }[] {
+    const latest = this.sql
+      .exec<{ season: string; data: string }>(
+        "SELECT season, data FROM league_seasons ORDER BY season DESC LIMIT 1",
+      )
+      .toArray()[0];
+    if (!latest || limit <= 0) return [];
+    const group = JSON.parse(latest.data) as LeagueGroup;
+    const seen = new Map(
+      this.sql
+        .exec<{ war_tag: string; state: string; end_time: number | null }>(
+          "SELECT war_tag, state, end_time FROM league_wars WHERE season = ?",
+          latest.season,
+        )
+        .toArray()
+        .map((row) => [row.war_tag, row]),
+    );
+    return leagueWarTags(group)
+      .filter((warTag) => {
+        const war = seen.get(warTag);
+        return !war || (war.state !== "warEnded" && war.end_time !== null && war.end_time <= now);
+      })
+      .slice(0, limit)
+      .map((warTag) => ({ season: latest.season, warTag }));
+  }
+
+  /** Saves one war of a league season. A war saved as over is never replaced by an earlier one. */
+  recordLeagueWar(season: string, warTag: string, war: ClanWar, now = Date.now()): boolean {
+    const saved = this.sql
+      .exec<{ state: string }>("SELECT state FROM league_wars WHERE war_tag = ?", warTag)
+      .toArray()[0];
+    if (saved?.state === "warEnded" && war.state !== "warEnded") return false;
+    this.sql.exec(
+      `INSERT INTO league_wars (war_tag, season, state, end_time, score, data, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (war_tag) DO UPDATE SET state = excluded.state, end_time = excluded.end_time,
+         score = excluded.score, data = excluded.data, updated_at = excluded.updated_at`,
+      warTag,
+      season,
+      war.state,
+      parseApiTime(war.endTime) ?? null,
+      JSON.stringify(leagueWarScore(warTag, war)),
+      JSON.stringify(war),
+      now,
+    );
+    return true;
+  }
+
+  /** The recorded seasons in a line each, newest first, as seen from the clan `clanTag`. */
+  leagueSeasons(clanTag: string, now = Date.now()): HistoryLeague[] {
+    const seasons = this.sql
+      .exec<{ season: string; league: string | null; data: string }>(
+        "SELECT season, league, data FROM league_seasons ORDER BY season DESC LIMIT ?",
+        LEAGUE_LIMIT,
+      )
+      .toArray();
+    return seasons.map((row) => {
+      const group = JSON.parse(row.data) as LeagueGroup;
+      const wars = this.sql
+        .exec<{ score: string; end_time: number | null }>(
+          "SELECT score, end_time FROM league_wars WHERE season = ?",
+          row.season,
+        )
+        .toArray()
+        .map((war) => {
+          const score = JSON.parse(war.score) as LeagueWarScore;
+          const ended = war.end_time !== null && war.end_time <= now;
+          return ended && score.state === "inWar" ? { ...score, state: "warEnded" } : score;
+        });
+      return leagueSummary(
+        { ...group, season: row.season },
+        wars,
+        clanTag,
+        row.league ?? undefined,
+      );
+    });
+  }
+
+  /** One recorded season in full, its wars settled as of `now`; null if it wasn't recorded. */
+  leagueSeason(season: string, now = Date.now()): StoredLeague | null {
+    const row = this.sql
+      .exec<{ league: string | null; data: string }>(
+        "SELECT league, data FROM league_seasons WHERE season = ?",
+        season,
+      )
+      .toArray()[0];
+    if (!row) return null;
+    const wars = this.sql
+      .exec<{ war_tag: string; data: string }>(
+        "SELECT war_tag, data FROM league_wars WHERE season = ?",
+        season,
+      )
+      .toArray()
+      .map((war): [string, ClanWar] => {
+        const data = JSON.parse(war.data) as ClanWar;
+        return [war.war_tag, { ...data, state: settledState(data.state, data.endTime, now) }];
+      });
+    return {
+      group: JSON.parse(row.data) as LeagueGroup,
+      ...(row.league ? { league: row.league } : {}),
+      wars,
+    };
   }
 
   setWarLogPrivate(value: boolean): void {
