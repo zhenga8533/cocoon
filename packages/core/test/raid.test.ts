@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { raidParticipation } from "../src/raid";
+import { capitalsDestroyed, raidParticipation } from "../src/raid";
 
 const raider = (tag: string, attacks: number, looted: number, bonus = 0) => ({
   tag,
@@ -23,5 +23,16 @@ describe("raidParticipation", () => {
     expect(result.unfinished.map((r) => r.tag)).toEqual(["#X"]);
     expect(result.attacks).toBe(13);
     expect(result.looted).toBe(36_000);
+  });
+});
+
+describe("capitalsDestroyed", () => {
+  it("counts the raids that took every district", () => {
+    const raid = (districtsDestroyed: number, districtCount: number) => ({
+      districtsDestroyed,
+      districtCount,
+    });
+    expect(capitalsDestroyed([raid(9, 9), raid(6, 9), raid(8, 8)])).toBe(2);
+    expect(capitalsDestroyed([])).toBe(0);
   });
 });

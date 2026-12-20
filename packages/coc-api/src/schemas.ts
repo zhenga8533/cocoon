@@ -292,6 +292,7 @@ export const RaidSeason = z.object({
   startTime: z.string(),
   endTime: z.string(),
   capitalTotalLoot: z.number().int(),
+  /** Capitals the clan fully destroyed plus raids that fully destroyed its own. */
   raidsCompleted: z.number().int(),
   totalAttacks: z.number().int(),
   enemyDistrictsDestroyed: z.number().int(),

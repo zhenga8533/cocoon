@@ -32,3 +32,13 @@ export function raidParticipation<R extends Raider>(
     looted,
   };
 }
+
+/**
+ * Capitals fully destroyed in a raid log. The API's `raidsCompleted` isn't this: it also counts
+ * the raids that fully destroyed the clan's own capital.
+ */
+export function capitalsDestroyed(
+  log: readonly { districtCount: number; districtsDestroyed: number }[],
+): number {
+  return log.filter((raid) => raid.districtsDestroyed >= raid.districtCount).length;
+}
