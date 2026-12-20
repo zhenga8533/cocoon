@@ -3,8 +3,10 @@ import {
   type Boosts,
   type Cost,
   GameDataBundle,
+  type HallLoot,
   type Kind,
   LevelArt,
+  type LootRules,
   type Resource,
   type Upgradable,
   type UpgradeLevel,
@@ -61,6 +63,13 @@ const UNLOCK_BUILDINGS = {
   blacksmith: "Blacksmith",
   petHouse: "Pet House",
   heroHall: "Hero Hall",
+} as const;
+
+/** Building columns holding army room, by the bundle's name for it. */
+const CAPACITY_COLUMNS = {
+  troops: "HousingSpace",
+  spells: "HousingSpaceAlt",
+  siegeMachines: "HousingSpaceSiege",
 } as const;
 
 const SKIPPED_BUILDING_CLASSES = new Set(["Npc", "NonFunctional", "Npc Town Hall"]);
@@ -169,7 +178,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     kind: Kind,
     village: Village,
     allLevels: UpgradeLevel[],
-    extra: Partial<Pick<Upgradable, "size" | "countByHall">> = {},
+    extra: Partial<Pick<Upgradable, "size" | "countByHall" | "housingSpace">> = {},
   ) => {
     const { tid, name } = nameOf(entry);
     const icon = iconOf(entry);
@@ -210,6 +219,9 @@ export function buildBundle(input: BundleInput): BundleResult {
       base: undefined,
     };
     let badArt = false;
+    // Army room left blank repeats the row above too (the Dark Spell Factory states its one slot
+    // on level 1 only).
+    const room: Partial<Record<keyof typeof CAPACITY_COLUMNS, number>> = {};
     const levels = entry.rows.map((row, i): UpgradeLevel => {
       const level = i + 1;
       const stated = int(row, "BuildingLevel");
@@ -228,6 +240,13 @@ export function buildBundle(input: BundleInput): BundleResult {
         const amount = int(row, `MaxStored${name}`);
         if (amount && amount > 0) storage[resource] = amount;
       }
+      for (const [key, column] of Object.entries(CAPACITY_COLUMNS)) {
+        room[key as keyof typeof CAPACITY_COLUMNS] =
+          int(row, column) ?? room[key as keyof typeof CAPACITY_COLUMNS];
+      }
+      const capacity = Object.fromEntries(
+        Object.entries(room).filter(([, amount]) => amount !== undefined && amount > 0),
+      );
       return {
         level,
         cost: cost(int(row, "BuildCost"), resourceName, context),
@@ -242,6 +261,7 @@ export function buildBundle(input: BundleInput): BundleResult {
           : {}),
         ...(look?.success ? { art: look.data } : {}),
         ...(Object.keys(storage).length ? { storage } : {}),
+        ...(Object.keys(capacity).length ? { capacity } : {}),
       };
     });
     if (badArt) warnings.push(`${context}: unreadable art reference, skipped`);
@@ -324,6 +344,12 @@ export function buildBundle(input: BundleInput): BundleResult {
       cost(int(row, "UpgradeCost"), row.UpgradeResource ?? resourceName, context);
   };
 
+  /** Housing space is stated on level 1 and holds for every level. */
+  const housing = (entry: CsvEntry) => {
+    const space = int(entry.rows[0], "HousingSpace");
+    return space && space > 0 ? { housingSpace: space } : {};
+  };
+
   // Super troops are timed boosts of a troop, not upgrades: list their names only.
   const superTroops: string[] = [];
   for (const entry of tables.characters.entries) {
@@ -348,7 +374,7 @@ export function buildBundle(input: BundleInput): BundleResult {
         ? { building: production, level: unlockLevel }
         : { building: lab, level: int(row, "LaboratoryLevel") },
     );
-    if (levels) push(entry, ID_BASE.characters, "troop", village, levels);
+    if (levels) push(entry, ID_BASE.characters, "troop", village, levels, housing(entry));
   }
 
   for (const entry of tables.spells.entries) {
@@ -377,7 +403,25 @@ export function buildBundle(input: BundleInput): BundleResult {
       },
       false,
     );
-    if (levels) push(entry, ID_BASE.spells, "spell", village, levels);
+    if (levels) {
+      // Blank damage cells repeat the level below.
+      let hits: number | undefined;
+      let damage: number | undefined;
+      let buildingPermil: number | undefined;
+      for (const [i, row] of entry.rows.entries()) {
+        hits = int(row, "NumberOfHits") ?? hits;
+        damage = int(row, "Damage") ?? damage;
+        buildingPermil = int(row, "BuildingDamagePermil") ?? buildingPermil;
+        const level = levels[i];
+        if (!level || !hits || !(damage || buildingPermil)) continue;
+        level.spellDamage = {
+          hits,
+          ...(damage ? { damage } : {}),
+          ...(buildingPermil ? { buildingPermil } : {}),
+        };
+      }
+      push(entry, ID_BASE.spells, "spell", village, levels, housing(entry));
+    }
   }
 
   for (const entry of tables.heroes.entries) {
@@ -461,6 +505,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     boosts: readBoosts(tables.globals),
     resourceIcons: readResourceIcons(tables.resources, warnings),
     superTroops,
+    loot: readLoot(tables.townHallLevels, tables.globals),
   });
   return { bundle, warnings };
 }
@@ -482,6 +527,50 @@ export function readResourceIcons(
     else warnings.push(`resources/${entry.name}: unreadable icon reference, skipped`);
   }
   return icons;
+}
+
+/** Multiplayer loot rules, from `logic/townhall_levels.csv` and `logic/globals.csv`. */
+export function readLoot(halls: CsvTable, globals: CsvTable): LootRules {
+  // A blank cell repeats the hall below, as building counts do.
+  let previous: Partial<Record<string, number>> = {};
+  const byHall = halls.entries.map((entry, i): HallLoot => {
+    const number = (column: string) => {
+      const value = int(entry.rows[0], column) ?? previous[column];
+      if (value === undefined) {
+        throw new PipelineError(`townhall_levels/${i + 1}`, `missing ${column}`);
+      }
+      previous = { ...previous, [column]: value };
+      return value;
+    };
+    return {
+      storagePercent: number("ResourceStorageLootPercentage"),
+      storageCap: number("ResourceStorageLootCap"),
+      darkStoragePercent: number("DarkElixirStorageLootPercentage"),
+      darkStorageCap: number("DarkElixirStorageLootCap"),
+    };
+  });
+  const global = (name: string) => {
+    const entry = globals.entries.find((e) => e.name === name);
+    if (!entry) throw new PipelineError("globals", `missing ${name}`);
+    return entry;
+  };
+  const number = (name: string) => {
+    const value = entryValue(global(name), "NumberValue");
+    if (typeof value !== "number") throw new PipelineError("globals", `missing ${name}`);
+    return value;
+  };
+  // One value per Town Hall difference, from the attacker four levels below the defender to four
+  // above (a bonus for attacking up, a penalty for attacking down).
+  const percent = global("LOOT_MULTIPLIER_BY_TH_DIFF").rows.map((row) => int(row, "NumberArray"));
+  if (!percent.length || percent.length % 2 === 0 || percent.some((p) => p === undefined)) {
+    throw new PipelineError("globals", "LOOT_MULTIPLIER_BY_TH_DIFF needs an odd number of values");
+  }
+  return {
+    byHall,
+    collectorPercent: number("RESOURCE_PRODUCTION_LOOT_PERCENTAGE"),
+    darkCollectorPercent: number("RESOURCE_PRODUCTION_LOOT_PERCENTAGE_DARK_ELIXIR"),
+    hallDifference: { offset: (percent.length - 1) / 2, percent: percent as number[] },
+  };
 }
 
 /** Potion strengths, from the `BOOSTER_*` rows of `logic/globals.csv`. */
