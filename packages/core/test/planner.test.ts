@@ -457,6 +457,38 @@ describe("sample villages on the real game data", () => {
     expect(builderTasks.filter((t) => t.category === "guardians")).toHaveLength(1 + 2 + 4);
   });
 
+  it("puts the village's helpers to work every day", () => {
+    const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+    const [apprentice, assistant] = real.helpers ?? [];
+    const base = createSampleVillage(real, 14);
+    const village = { ...base, helpers: [] };
+    const helped = {
+      ...base,
+      helpers: [
+        { data: apprentice?.id ?? 0, lvl: 8 },
+        { data: assistant?.id ?? 0, lvl: 9, helper_cooldown: 3_600 },
+      ],
+    };
+    expect(id("town-hall")).toBeGreaterThan(0);
+    const without = planVillage(real, village);
+    const withHelpers = planVillage(real, helped);
+    expect(withHelpers.helpers).toEqual([
+      { name: "Builder's Apprentice", level: 8, pool: "builder", secondsPerDay: 8 * 3_600 },
+      { name: "Lab Assistant", level: 9, pool: "lab", secondsPerDay: 9 * 3_600 },
+    ]);
+    const builderDays = (p: Plan) => p.schedule.pools.builder.makespanSeconds;
+    const labDays = (p: Plan) => p.schedule.pools.lab.makespanSeconds;
+    expect(builderDays(withHelpers)).toBeLessThan(builderDays(without));
+    expect(labDays(withHelpers)).toBeLessThan(labDays(without));
+    // The Lab Assistant takes 9 hours a day off a lab that is busy all along.
+    const labWork = labDays(without);
+    expect(labDays(withHelpers)).toBeCloseTo((labWork * 24) / 33, -5);
+    // Switched off, the plan is as if they weren't there, but still lists them.
+    const off = planVillage(real, helped, { helpers: false });
+    expect(builderDays(off)).toBe(builderDays(without));
+    expect(off.helpers).toHaveLength(2);
+  });
+
   it("plans from Town Hall 6 to the highest one", () => {
     const started = Date.now();
     const sample = planVillage(real, createSampleVillage(real, 6), {

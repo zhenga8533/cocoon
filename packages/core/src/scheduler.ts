@@ -49,11 +49,16 @@ export interface Schedule<T extends UpgradeTask = UpgradeTask> {
   makespanSeconds: number;
 }
 
-/** A stretch of calendar time in which a pool works `factor` times as fast. */
+/**
+ * A stretch of calendar time in which a pool works `factor` times as fast: every worker (a potion),
+ * or only `worker` (a helper).
+ */
 export interface Speedup {
   startSeconds: number;
   durationSeconds: number;
   factor: number;
+  /** The pool's worker it speeds up, by index; every worker when left out. */
+  worker?: number;
 }
 
 export interface ScheduleOptions {
@@ -92,10 +97,16 @@ export function createClock(speedups: readonly Speedup[] = []): Clock {
     points.push([end, work, 1]);
   }
 
+  // The last breakpoint at or before `value`; both axes only grow, so binary search works.
   const find = (value: number, axis: 0 | 1) => {
-    let found = points[0] as [number, number, number];
-    for (const point of points) if (point[axis] <= value) found = point;
-    return found;
+    let low = 0;
+    let high = points.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if ((points[mid] as [number, number, number])[axis] <= value) low = mid;
+      else high = mid - 1;
+    }
+    return points[low] as [number, number, number];
   };
   return {
     toWork(t) {
@@ -143,12 +154,19 @@ export function scheduleUpgrades<T extends UpgradeTask>(
     }
   }
 
-  const clocks = Object.fromEntries(POOLS.map((p) => [p, createClock(speedups[p])])) as Record<
-    Pool,
-    Clock
-  >;
-  const finish = (pool: Pool, start: number, duration: number) => {
-    const clock = clocks[pool];
+  // One clock per worker: the pool's speedups, and those for that worker alone.
+  const clocks = Object.fromEntries(
+    POOLS.map((pool) => [
+      pool,
+      Array.from({ length: workers[pool] }, (_, worker) =>
+        createClock(
+          (speedups[pool] ?? []).filter((s) => s.worker === undefined || s.worker === worker),
+        ),
+      ),
+    ]),
+  ) as Record<Pool, Clock[]>;
+  const finish = (pool: Pool, worker: number, start: number, duration: number) => {
+    const clock = clocks[pool][worker] as Clock;
     return clock.toCalendar(clock.toWork(start) + duration);
   };
 
@@ -168,7 +186,7 @@ export function scheduleUpgrades<T extends UpgradeTask>(
 
   const endOf = new Map<string, number>();
   const commit = (task: T, worker: WorkerSchedule<T>, start: number) => {
-    const end = finish(task.pool, start, task.durationSeconds);
+    const end = finish(task.pool, worker.worker, start, task.durationSeconds);
     worker.upgrades.push({ ...task, worker: worker.worker, startSeconds: start, endSeconds: end });
     worker.freeAtSeconds = end;
     endOf.set(task.id, end);

@@ -471,6 +471,30 @@ describe("buildBundle", () => {
     expect(result.bundle.items.find((i) => i.tid === "TID_LONG")?.levels).toHaveLength(2);
   });
 
+  it("reads the helpers that speed up builders and research", () => {
+    expect(bundle.helpers).toEqual([
+      {
+        id: 93_000_000,
+        name: "Builder's Apprentice",
+        tid: "TID_APPRENTICE",
+        helps: "builder",
+        cooldownSeconds: 82_800,
+        levels: [
+          { level: 1, hallLevel: 3, workSeconds: 3_600, multiplier: 1 },
+          { level: 2, hallLevel: 4, workSeconds: 3_600, multiplier: 2 },
+        ],
+      },
+      {
+        id: 93_000_001,
+        name: "Lab Assistant",
+        tid: "TID_LAB_ASSISTANT",
+        helps: "laboratory",
+        cooldownSeconds: 82_800,
+        levels: [{ level: 1, hallLevel: 2, workSeconds: 3_600, multiplier: 1 }],
+      },
+    ]);
+  });
+
   it("reads the ore clan wars pay, repeating blank hall cells", () => {
     expect(bundle.warOre?.byHall.slice(0, 4)).toEqual([
       { shinyOre: 0, glowyOre: 0, starryOre: 0 },

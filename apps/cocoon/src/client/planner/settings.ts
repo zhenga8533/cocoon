@@ -19,6 +19,7 @@ export function toPlanOptions(settings: PlanSettings = {}): PlanOptions {
     },
     potions: settings.potions ?? {},
     magicItems: settings.magicItems ?? {},
+    helpers: settings.helpers ?? true,
     ...(settings.budgetOn && settings.budget ? { budget: settings.budget } : {}),
   };
 }

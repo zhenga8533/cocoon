@@ -59,6 +59,7 @@ const village = (changes: Partial<VillageExport> = {}): VillageExport => ({
   pets: [{ data: 30, lvl: 1, timer: 300 }],
   equipment: [],
   guardians: [],
+  helpers: [],
   ...changes,
 });
 
@@ -71,6 +72,22 @@ describe("exportTime", () => {
 });
 
 describe("advanceVillage", () => {
+  it("runs helpers' rest down, to nothing once it's over", () => {
+    const start = village({
+      helpers: [
+        { data: 93_000_000, lvl: 3, helper_cooldown: 500 },
+        { data: 93_000_001, lvl: 2, helper_cooldown: 100 },
+        { data: 93_000_002, lvl: 1 },
+      ],
+    });
+    const { village: now } = advanceVillage(bundle, start, 1_000, 1_200);
+    expect(now.helpers).toEqual([
+      { data: 93_000_000, lvl: 3, helper_cooldown: 300 },
+      { data: 93_000_001, lvl: 2, helper_cooldown: 0 },
+      { data: 93_000_002, lvl: 1 },
+    ]);
+  });
+
   it("runs timers down and finishes the ones that run out", () => {
     const start = village({
       buildings: [

@@ -84,6 +84,12 @@ export function advanceVillage(
       }),
     );
   }
+  // Helpers' rest runs down too; once over, they can work now.
+  next.helpers = village.helpers.map((helper) =>
+    helper.helper_cooldown
+      ? { ...helper, helper_cooldown: Math.max(0, helper.helper_cooldown - elapsed) }
+      : helper,
+  );
   finished.sort((a, b) => a.finishedAt - b.finishedAt);
   return { village: next, finished };
 }

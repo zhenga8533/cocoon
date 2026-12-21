@@ -7,6 +7,7 @@ import {
   type Cost,
   GameDataBundle,
   type HallLoot,
+  type Helper,
   type Kind,
   LevelArt,
   type LootRules,
@@ -50,6 +51,7 @@ const ID_BASE = {
   pets: 73_000_000,
   equipment: 90_000_000,
   guardians: 107_000_000,
+  helpers: 93_000_000,
 } as const;
 
 const RESOURCES: Readonly<Record<string, Resource>> = {
@@ -787,6 +789,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     loot: readLoot(tables.townHallLevels, tables.globals),
     builderBaseStages: readBuilderBaseStages(tables, items, warnings),
     warOre: readWarOre(tables.townHallLevels, tables.globals),
+    helpers: readHelpers(tables.helpers, tables.globals, texts),
   });
   return { bundle, warnings };
 }
@@ -982,6 +985,55 @@ export function readBoosts(table: CsvTable): Boosts {
     laboratory: boost("BOOSTER_LABORATORY"),
     petHouse: boost("BOOSTER_PET_SHOP"),
   };
+}
+
+/** What each kind of helper (`Type`) speeds up. Other kinds, such as the Alchemist, are left out. */
+const HELPER_TYPES: Readonly<Record<string, Helper["helps"]>> = {
+  BUILDER: "builder",
+  RESEARCHER: "laboratory",
+};
+
+/**
+ * The helpers that speed up builders and research, from `logic/villager_apprentices.csv`: per
+ * level, the Town Hall it needs, how long it works (`BoostTimeSeconds`) and how much faster
+ * (`BoostMultiplier`). They rest `VILLAGERS_COOLDOWN_TIME` (globals) after each stint.
+ */
+export function readHelpers(
+  table: CsvTable,
+  globals: CsvTable,
+  texts: ReadonlyMap<string, string>,
+): Helper[] {
+  const cooldown = globals.entries.find((e) => e.name === "VILLAGERS_COOLDOWN_TIME");
+  const cooldownSeconds = cooldown && entryValue(cooldown, "NumberValue");
+  if (typeof cooldownSeconds !== "number") {
+    throw new PipelineError("globals", "missing VILLAGERS_COOLDOWN_TIME");
+  }
+  const helpers: Helper[] = [];
+  for (const entry of table.entries) {
+    const helps = HELPER_TYPES[String(entryValue(entry, "Type"))];
+    if (!helps) continue;
+    const context = `villager_apprentices/${entry.name}`;
+    let workSeconds: number | undefined;
+    const levels = entry.rows.map((row, i) => {
+      workSeconds = int(row, "BoostTimeSeconds") ?? workSeconds;
+      const hallLevel = int(row, "RequiredTownHallLevel");
+      const multiplier = int(row, "BoostMultiplier");
+      if (!workSeconds || !hallLevel || !multiplier) {
+        throw new PipelineError(context, `level ${i + 1} is missing its hall, time or multiplier`);
+      }
+      return { level: i + 1, hallLevel, workSeconds, multiplier };
+    });
+    const tid = text(entryValue(entry, "TID"));
+    helpers.push({
+      id: globalIdOf(ID_BASE.helpers, entry, "villager_apprentices"),
+      name: (tid && texts.get(tid)) || entry.name,
+      ...(tid ? { tid } : {}),
+      helps,
+      cooldownSeconds,
+      levels,
+    });
+  }
+  return helpers;
 }
 
 /** English names by text id, from `localization/texts.csv`. */

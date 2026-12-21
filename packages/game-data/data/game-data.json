@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-21T04:27:26.040Z",
+  "extractedAt": "2026-12-21T04:41:26.115Z",
   "items": [
     {
       "id": 1000001,
@@ -63690,5 +63690,145 @@
       "draw": 75,
       "lose": 50
     }
-  }
+  },
+  "helpers": [
+    {
+      "id": 93000000,
+      "name": "Builder's Apprentice",
+      "tid": "TID_BUILDER_APPRENTICE",
+      "helps": "builder",
+      "cooldownSeconds": 82800,
+      "levels": [
+        {
+          "level": 1,
+          "hallLevel": 10,
+          "workSeconds": 3600,
+          "multiplier": 1
+        },
+        {
+          "level": 2,
+          "hallLevel": 10,
+          "workSeconds": 3600,
+          "multiplier": 2
+        },
+        {
+          "level": 3,
+          "hallLevel": 11,
+          "workSeconds": 3600,
+          "multiplier": 3
+        },
+        {
+          "level": 4,
+          "hallLevel": 11,
+          "workSeconds": 3600,
+          "multiplier": 4
+        },
+        {
+          "level": 5,
+          "hallLevel": 12,
+          "workSeconds": 3600,
+          "multiplier": 5
+        },
+        {
+          "level": 6,
+          "hallLevel": 12,
+          "workSeconds": 3600,
+          "multiplier": 6
+        },
+        {
+          "level": 7,
+          "hallLevel": 13,
+          "workSeconds": 3600,
+          "multiplier": 7
+        },
+        {
+          "level": 8,
+          "hallLevel": 14,
+          "workSeconds": 3600,
+          "multiplier": 8
+        }
+      ]
+    },
+    {
+      "id": 93000001,
+      "name": "Lab Assistant",
+      "tid": "TID_RESEARCHER_APPRENTICE",
+      "helps": "laboratory",
+      "cooldownSeconds": 82800,
+      "levels": [
+        {
+          "level": 1,
+          "hallLevel": 9,
+          "workSeconds": 3600,
+          "multiplier": 1
+        },
+        {
+          "level": 2,
+          "hallLevel": 10,
+          "workSeconds": 3600,
+          "multiplier": 2
+        },
+        {
+          "level": 3,
+          "hallLevel": 10,
+          "workSeconds": 3600,
+          "multiplier": 3
+        },
+        {
+          "level": 4,
+          "hallLevel": 11,
+          "workSeconds": 3600,
+          "multiplier": 4
+        },
+        {
+          "level": 5,
+          "hallLevel": 12,
+          "workSeconds": 3600,
+          "multiplier": 5
+        },
+        {
+          "level": 6,
+          "hallLevel": 12,
+          "workSeconds": 3600,
+          "multiplier": 6
+        },
+        {
+          "level": 7,
+          "hallLevel": 13,
+          "workSeconds": 3600,
+          "multiplier": 7
+        },
+        {
+          "level": 8,
+          "hallLevel": 13,
+          "workSeconds": 3600,
+          "multiplier": 8
+        },
+        {
+          "level": 9,
+          "hallLevel": 14,
+          "workSeconds": 3600,
+          "multiplier": 9
+        },
+        {
+          "level": 10,
+          "hallLevel": 14,
+          "workSeconds": 3600,
+          "multiplier": 10
+        },
+        {
+          "level": 11,
+          "hallLevel": 15,
+          "workSeconds": 3600,
+          "multiplier": 11
+        },
+        {
+          "level": 12,
+          "hallLevel": 16,
+          "workSeconds": 3600,
+          "multiplier": 12
+        }
+      ]
+    }
+  ]
 }

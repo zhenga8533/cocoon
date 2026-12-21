@@ -155,6 +155,28 @@ describe("scheduleUpgrades", () => {
     expect(schedule.makespanSeconds).toBe(3_700);
   });
 
+  it("speeds up only the worker a speedup names", () => {
+    // Two builders on equal upgrades; a helper doubles the first one's speed for an hour.
+    const schedule = scheduleUpgrades([task("a", 7_200), task("b", 7_200)], {
+      workers: workers(2),
+      speedups: { builder: [{ startSeconds: 0, durationSeconds: 3_600, factor: 2, worker: 0 }] },
+    });
+    const ends = schedule.pools.builder.workers.map((w) => w.upgrades[0]?.endSeconds);
+    expect(ends).toEqual([3_600, 7_200]);
+  });
+
+  it("follows many short speedups", () => {
+    // An hour at 9x every day: 8 extra hours a day.
+    const daily = Array.from({ length: 400 }, (_, day) => ({
+      startSeconds: day * 86_400,
+      durationSeconds: 3_600,
+      factor: 9,
+    }));
+    const clock = createClock(daily);
+    expect(clock.toWork(86_400 * 10)).toBe(86_400 * 10 + 8 * 3_600 * 10);
+    expect(clock.toCalendar(clock.toWork(123_456_7))).toBeCloseTo(123_456_7);
+  });
+
   it("rejects invalid input", () => {
     expect(() => scheduleUpgrades([], { workers: workers(0) })).toThrow(RangeError);
     expect(() => scheduleUpgrades([task("a", -1)], { workers: workers(1) })).toThrow(RangeError);

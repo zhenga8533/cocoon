@@ -53,6 +53,10 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   export, so imported villages map straight onto items. Files with a `GlobalID` column (buildings,
   troops, traps and spells, which are no longer in id order) state them; in the others an entry's
   id is its file's class base plus its row.
+- **Helpers** (`helpers`) are the Builder's Apprentice and Lab Assistant from
+  `logic/villager_apprentices.csv`: per level, the Town Hall it needs, how long a stint lasts and
+  its multiplier (the upgrade runs `1 + multiplier` times as fast), resting
+  `VILLAGERS_COOLDOWN_TIME` between stints. Ids are `93000000 + row`, as in the export's `helpers`.
 - **Guardians** (`kind: "guardian"`) come from `logic/guardians.csv`; their costs and times are in
   the `logic/upgrade_data.csv` track each one names. Nothing states which Town Hall unlocks one:
   it is taken to be the one its first upgrade needs.

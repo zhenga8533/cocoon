@@ -22,6 +22,8 @@ export const PlanSettings = z.object({
     .partialRecord(z.enum(MAGIC_ITEM_ORDER as [MagicItem, ...MagicItem[]]), count)
     .optional(),
   budgetOn: z.boolean().optional(),
+  /** Put the village's helpers to work each day; on unless turned off. */
+  helpers: z.boolean().optional(),
   budget: z
     .partialRecord(z.enum(BUDGETED), z.object({ stored: amount, perDay: amount }))
     .optional(),
