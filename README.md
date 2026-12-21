@@ -44,7 +44,8 @@ Early scaffold. Working today:
   take from your village, by the attacker's Town Hall) and a base layout editor (place each
   building, trap and wall your Town Hall allows on the 44 by 44 map, saved in your browser and
   shared by link) with a coverage view: ground and air heat maps of where the defenses reach,
-  range rings, defense modes, which way Air Sweepers and Firespitters face, and the buildings fewest defenses protect
+  range rings, defense modes, which way Air Sweepers and Firespitters face, and the buildings
+  fewest defenses protect
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
   the newest game version, refreshed automatically
 
