@@ -14,6 +14,8 @@ export {
   ClockTower,
   Cost,
   GameDataBundle,
+  GemPrices,
+  GemScale,
   HallLoot,
   Helper,
   Kind,

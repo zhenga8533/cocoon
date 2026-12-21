@@ -150,6 +150,7 @@ describe("the app", () => {
     await screen.getByRole("tab", { name: /Tracker/ }).click();
     const underway = screen.getByRole("region", { name: "Underway" });
     await expect.element(underway.getByText("Builders 3 of 6 free")).toBeVisible();
+    await expect.element(underway.getByText(/≈ [\d,]+ gems to finish$/).first()).toBeVisible();
 
     // Start the first suggestion: it moves to Underway and takes a builder.
     const start = screen.getByRole("region", { name: "Start next" }).getByRole("button").first();

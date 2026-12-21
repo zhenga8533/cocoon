@@ -7,6 +7,8 @@ import {
   type ClockTower,
   type Cost,
   GameDataBundle,
+  GemPrices,
+  type GemScale,
   type HallLoot,
   type Helper,
   type Kind,
@@ -795,6 +797,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     warOre: readWarOre(tables.townHallLevels, tables.globals),
     helpers: readHelpers(tables.helpers, tables.globals, texts),
     clockTower: readClockTower(tables.globals),
+    gemPrices: readGemPrices(tables.globals),
   });
   return { bundle, warnings };
 }
@@ -1086,6 +1089,57 @@ export function readMerges(
       if (merges.size) level.merges = [...merges.values()];
     });
   }
+}
+
+/** Seconds in each unit the speed-up rows are named by (`SPEED_UP_DIAMOND_COST_24_HOURS`). */
+const TIME_UNITS: Record<string, number> = { MIN: 60, HOUR: 3_600, DAY: 86_400, WEEK: 604_800 };
+
+/** The resources each resource price row is for, by the row's name before `DIAMOND_COST`. */
+const RESOURCE_PRICES: Record<string, Resource[]> = {
+  RESOURCE: ["gold", "elixir"],
+  VILLAGE2_RESOURCE: ["builderGold", "builderElixir"],
+  DARK_ELIXIR: ["darkElixir"],
+  COMMON_ORE: ["shinyOre"],
+  RARE_ORE: ["glowyOre"],
+  EPIC_ORE: ["starryOre"],
+};
+
+/**
+ * Gem prices, from `logic/globals.csv`. Finishing early: `SPEED_UP_DIAMOND_COST_<n>_<unit>` rows
+ * (`VILLAGE2_` ones for the Builder Base). Resources: `<resource>_DIAMOND_COST_<amount>` rows, or
+ * a bare `<resource>_DIAMOND_COST` price for one.
+ */
+export function readGemPrices(table: CsvTable): GemPrices {
+  const time: Partial<Record<Village, GemScale>> = {};
+  const resources: Partial<Record<Resource, GemScale>> = {};
+  const add = (scale: GemScale, at: number, gems: unknown) => {
+    if (typeof gems === "number" && gems > 0 && at > 0) scale.push({ at, gems });
+  };
+  for (const entry of table.entries) {
+    const gems = entryValue(entry, "NumberValue");
+    const speedUp = /^(VILLAGE2_)?SPEED_UP_DIAMOND_COST_(\d+)_([A-Z]+?)S?$/.exec(entry.name);
+    if (speedUp) {
+      const seconds = TIME_UNITS[speedUp[3] ?? ""];
+      if (seconds === undefined) continue;
+      const village: Village = speedUp[1] ? "builderBase" : "home";
+      time[village] ??= [];
+      add(time[village], Number(speedUp[2]) * seconds, gems);
+      continue;
+    }
+    const price = /^([A-Z0-9_]+?)_DIAMOND_COST(?:_(\d+))?$/.exec(entry.name);
+    for (const resource of (price && RESOURCE_PRICES[price[1] ?? ""]) || []) {
+      resources[resource] ??= [];
+      add(resources[resource], Number(price?.[2] ?? 1), gems);
+    }
+  }
+  const sorted = (scale: GemScale) => scale.toSorted((a, b) => a.at - b.at);
+  if (!time.home?.length) throw new PipelineError("globals", "missing SPEED_UP_DIAMOND_COST rows");
+  return GemPrices.parse({
+    time: { home: sorted(time.home), builderBase: sorted(time.builderBase ?? time.home) },
+    resources: Object.fromEntries(
+      Object.entries(resources).map(([resource, scale]) => [resource, sorted(scale)]),
+    ),
+  });
 }
 
 /** The Clock Tower's boost and potion, from `logic/globals.csv`. */

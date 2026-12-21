@@ -44,7 +44,9 @@ Early scaffold. Working today:
   included, shared by link or opened in the game), a spell calculator (Lightning and Earthquake
   mixes that destroy a building, after hero equipment such as Fireball or Giant Arrow), a wall
   calculator (gold and elixir to raise walls to a level), a loot calculator (what an attack can take
-  from your village, by the attacker's Town Hall), an equipment ore planner (shiny, glowy and starry
+  from your village, by the attacker's Town Hall), a gem calculator (gems to finish an upgrade early
+  in either village, or to buy resources and ore, from the game's own price points), an equipment
+  ore planner (shiny, glowy and starry
   ore to take each hero's equipment to a goal, and the weeks of clan wars and other income that
   takes) and a base layout editor (place each building, trap and wall your Town Hall allows on the
   44 by 44 map, saved in your browser and shared by link) with a coverage view: ground and air heat
