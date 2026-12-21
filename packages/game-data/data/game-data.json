@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-21T01:00:44.746Z",
+  "extractedAt": "2026-12-21T02:53:03.246Z",
   "items": [
     {
       "id": 1000000,
@@ -44271,6 +44271,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_BarbDoll"
       },
+      "hero": 28000000,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -44574,6 +44576,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_RageVial"
       },
+      "hero": 28000000,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -44895,6 +44899,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_ArcherDoll"
       },
+      "hero": 28000001,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -45216,6 +45222,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_InvisVial"
       },
+      "hero": 28000001,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -45519,6 +45527,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_GW_EternalTome"
       },
+      "hero": 28000002,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -45822,6 +45832,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_GW_HealGem"
       },
+      "hero": 28000002,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -46143,6 +46155,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_SeekingShield"
       },
+      "hero": 28000004,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -46464,6 +46478,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_LifeGem"
       },
+      "hero": 28000004,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -46785,6 +46801,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_StompBoots"
       },
+      "hero": 28000000,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -47106,6 +47124,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_HogRiderDoll"
       },
+      "hero": 28000004,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -47409,6 +47429,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_GiantGauntlet"
       },
+      "hero": 28000000,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -47914,6 +47936,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_VampStache"
       },
+      "hero": 28000000,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -48235,6 +48259,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_HasteVial"
       },
+      "hero": 28000004,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -48556,6 +48582,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_RocketSpear"
       },
+      "hero": 28000004,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -49061,6 +49089,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_Football"
       },
+      "hero": 28000000,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -49593,6 +49623,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_FreezeArrow"
       },
+      "hero": 28000001,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -50098,6 +50130,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_MonolithArrow"
       },
+      "hero": 28000001,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -50576,6 +50610,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_MagicArrow"
       },
+      "hero": 28000001,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -50915,6 +50951,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_Torch"
       },
+      "hero": 28000002,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -51420,6 +51458,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_HealerDoll"
       },
+      "hero": 28000001,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -51723,6 +51763,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_GW_FireSack"
       },
+      "hero": 28000002,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -52255,6 +52297,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_GW_RageGem"
       },
+      "hero": 28000002,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -52576,6 +52620,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_SnakeBracelet"
       },
+      "hero": 28000000,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -53081,6 +53127,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_GW_HeartTome"
       },
+      "hero": 28000002,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -53384,6 +53432,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_MP_DarkCrown"
       },
+      "hero": 28000006,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -53862,6 +53912,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_Mirror"
       },
+      "hero": 28000001,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -54340,6 +54392,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_ElectroBoots"
       },
+      "hero": 28000004,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -54818,6 +54872,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_GW_LavaloonPuppet"
       },
+      "hero": 28000002,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -55323,6 +55379,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_MP_BouncerKeychain"
       },
+      "hero": 28000006,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -55644,6 +55702,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_MP_DarkOrb"
       },
+      "hero": 28000006,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -55983,6 +56043,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_MP_MetalPants"
       },
+      "hero": 28000006,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -56286,6 +56348,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_MP_PowerPump"
       },
+      "hero": 28000006,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -56589,6 +56653,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_AQ_WWEGiantSummon"
       },
+      "hero": 28000001,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -57094,6 +57160,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_MP_Meteor"
       },
+      "hero": 28000006,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -57599,6 +57667,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_FrostShuriken"
       },
+      "hero": 28000004,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -58131,6 +58201,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_StickFireHorse"
       },
+      "hero": 28000000,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -58636,6 +58708,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_DD_FireHeart"
       },
+      "hero": 28000007,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -58939,6 +59013,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_DD_DeadlyDash"
       },
+      "hero": 28000007,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -59444,6 +59520,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_DD_StunBlast"
       },
+      "hero": 28000007,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -59765,6 +59843,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_DD_FlameBreath"
       },
+      "hero": 28000007,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -60068,6 +60148,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_DD_ElectroDentures"
       },
+      "hero": 28000007,
+      "rarity": "common",
       "levels": [
         {
           "level": 1,
@@ -60371,6 +60453,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_DD_DraconicCounter"
       },
+      "hero": 28000007,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -60849,6 +60933,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_MP_CosmicPortal"
       },
+      "hero": 28000006,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -61327,6 +61413,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_RC_ShieldBrooch"
       },
+      "hero": 28000004,
+      "rarity": "epic",
       "levels": [
         {
           "level": 1,
@@ -61832,6 +61920,8 @@
         "file": "sc/ui.sc",
         "name": "icon_gear_BK_tornadoaxe_anim"
       },
+      "hero": 28000000,
+      "rarity": "legendary",
       "levels": [
         {
           "level": 1,
@@ -63249,5 +63339,109 @@
         ]
       }
     ]
+  },
+  "warOre": {
+    "byHall": [
+      {
+        "shinyOre": 0,
+        "glowyOre": 0,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 0,
+        "glowyOre": 0,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 0,
+        "glowyOre": 0,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 0,
+        "glowyOre": 0,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 0,
+        "glowyOre": 0,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 100,
+        "glowyOre": 0,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 150,
+        "glowyOre": 10,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 380,
+        "glowyOre": 15,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 410,
+        "glowyOre": 18,
+        "starryOre": 0
+      },
+      {
+        "shinyOre": 460,
+        "glowyOre": 21,
+        "starryOre": 3
+      },
+      {
+        "shinyOre": 560,
+        "glowyOre": 24,
+        "starryOre": 3
+      },
+      {
+        "shinyOre": 610,
+        "glowyOre": 27,
+        "starryOre": 4
+      },
+      {
+        "shinyOre": 710,
+        "glowyOre": 30,
+        "starryOre": 4
+      },
+      {
+        "shinyOre": 810,
+        "glowyOre": 33,
+        "starryOre": 5
+      },
+      {
+        "shinyOre": 960,
+        "glowyOre": 36,
+        "starryOre": 5
+      },
+      {
+        "shinyOre": 1110,
+        "glowyOre": 39,
+        "starryOre": 6
+      },
+      {
+        "shinyOre": 1110,
+        "glowyOre": 39,
+        "starryOre": 6
+      },
+      {
+        "shinyOre": 1110,
+        "glowyOre": 39,
+        "starryOre": 6
+      },
+      {
+        "shinyOre": 1110,
+        "glowyOre": 39,
+        "starryOre": 6
+      }
+    ],
+    "percent": {
+      "win": 100,
+      "draw": 75,
+      "lose": 50
+    }
   }
 }

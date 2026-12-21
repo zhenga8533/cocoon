@@ -17,7 +17,7 @@
    Hall's room, with super troops (two kinds boosted at most), and shares them by link; a spell
    calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building
    (Fireball, Giant Arrow, Spiky Ball…); a wall calculator; a loot calculator by the attacker's
-   Town Hall.
+   Town Hall; an equipment ore planner with the weeks of income a goal takes.
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
    war with suggested next targets, war log, Clan War League standings and days, raid weekends;
    sign-in with the in-game API token; war, Clan War League and raid history recorded by a Cron

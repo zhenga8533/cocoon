@@ -17,6 +17,7 @@ import {
   type Upgradable,
   type UpgradeLevel,
   type Village,
+  type WarOre,
 } from "../src/index.ts";
 import { type Cell, type CsvEntry, type CsvRow, type CsvTable, entryValue } from "./csv.ts";
 import type { DataFile } from "./files.ts";
@@ -253,7 +254,10 @@ export function buildBundle(input: BundleInput): BundleResult {
     village: Village,
     allLevels: UpgradeLevel[],
     extra: Partial<
-      Pick<Upgradable, "size" | "countByHall" | "housingSpace" | "attack" | "stage">
+      Pick<
+        Upgradable,
+        "size" | "countByHall" | "housingSpace" | "attack" | "stage" | "hero" | "rarity"
+      >
     > = {},
   ) => {
     const { tid, name } = nameOf(entry);
@@ -594,7 +598,17 @@ export function buildBundle(input: BundleInput): BundleResult {
         const damage = strikes[i];
         if (damage) level.strikeDamage = damage;
       }
-      push(entry, ID_BASE.equipment, "equipment", "home", levels);
+      // The hero that wears it, by its row name in heroes.csv ("Barbarian King;").
+      const heroName = text(entryValue(entry, "AllowedCharacters"))?.split(";")[0]?.trim();
+      const heroEntry = heroName
+        ? tables.heroes.entries.find((hero) => hero.name === heroName)
+        : undefined;
+      if (heroName && !heroEntry) warnings.push(`${context}: unknown hero "${heroName}"`);
+      const rarity = text(entryValue(entry, "Rarity"))?.toLowerCase();
+      push(entry, ID_BASE.equipment, "equipment", "home", levels, {
+        ...(heroEntry ? { hero: ID_BASE.heroes + heroEntry.index } : {}),
+        ...(rarity === "common" || rarity === "epic" || rarity === "legendary" ? { rarity } : {}),
+      });
     }
   }
 
@@ -672,6 +686,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     superTroopBoosts: readSuperTroopBoosts(tables.globals, superList),
     loot: readLoot(tables.townHallLevels, tables.globals),
     builderBaseStages: readBuilderBaseStages(tables, items, warnings),
+    warOre: readWarOre(tables.townHallLevels, tables.globals),
   });
   return { bundle, warnings };
 }
@@ -800,6 +815,37 @@ export function readLoot(halls: CsvTable, globals: CsvTable): LootRules {
     darkCollectorPercent: number("RESOURCE_PRODUCTION_LOOT_PERCENTAGE_DARK_ELIXIR"),
     hallDifference: { offset: (percent.length - 1) / 2, percent: percent as number[] },
   };
+}
+
+/**
+ * The ore one clan war pays a player, by Town Hall (`WarPrize*OreCap` in `townhall_levels.csv`, a
+ * blank cell repeating the hall below), and the share of it paid by the war's result
+ * (`ALLIANCE_WAR_ORE_LOOT_BONUS_PERCENT_*` in `globals.csv`).
+ */
+export function readWarOre(halls: CsvTable, globals: CsvTable): WarOre {
+  const columns = {
+    shinyOre: "WarPrizeCommonOreCap",
+    glowyOre: "WarPrizeRareOreCap",
+    starryOre: "WarPrizeEpicOreCap",
+  } as const;
+  let previous = { shinyOre: 0, glowyOre: 0, starryOre: 0 };
+  const byHall = halls.entries.map((entry) => {
+    const ore = { ...previous };
+    for (const [resource, column] of Object.entries(columns)) {
+      ore[resource as keyof typeof columns] =
+        int(entry.rows[0], column) ?? previous[resource as keyof typeof columns];
+    }
+    previous = ore;
+    return ore;
+  });
+  const percent = (result: string) => {
+    const name = `ALLIANCE_WAR_ORE_LOOT_BONUS_PERCENT_${result}`;
+    const value = globals.entries.find((e) => e.name === name);
+    const number = value && entryValue(value, "NumberValue");
+    if (typeof number !== "number") throw new PipelineError("globals", `missing ${name}`);
+    return number;
+  };
+  return { byHall, percent: { win: percent("WIN"), draw: percent("DRAW"), lose: percent("LOSE") } };
 }
 
 /** The super troops, with how many can be boosted at once and from which Town Hall. */

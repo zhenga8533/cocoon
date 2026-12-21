@@ -44,6 +44,20 @@ export {
   type SkipReason,
 } from "./coverage";
 export { formatDuration } from "./duration";
+export {
+  addOre,
+  equipmentByHero,
+  equipmentLevelsOf,
+  type HeroEquipment,
+  noOre,
+  ORES,
+  type Ore,
+  type OreAmounts,
+  oreToLevel,
+  oreWeeks,
+  type WarResult,
+  warOrePerWeek,
+} from "./equipment";
 export { type GenerateOptions, generateLayout, type LayoutRole, layoutRole } from "./generate";
 export { type MemberWarStats, memberWarStats, type RecordedWarLike } from "./history";
 export {
