@@ -25,10 +25,12 @@ import {
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
 import {
   MousePointer2,
+  Redo2,
   RotateCcw,
   RotateCw,
   Sparkles,
   Trash2,
+  Undo2,
   X,
   ZoomIn,
   ZoomOut,
@@ -52,6 +54,8 @@ import { Select } from "../ui/Select";
 import { CoverageCard, type CoverageView, HeatLegend, heatOpacity } from "./LayoutCoverage";
 
 const ZOOMS = [1, 1.5, 2, 3] as const;
+/** How many steps back undo can go. */
+const UNDO_LIMIT = 100;
 
 interface Drag {
   index: number;
@@ -66,7 +70,9 @@ interface Drag {
 /**
  * Draws a base on the 44 by 44 village map: pick a building, trap or wall and tap the map to place
  * it (drag to lay a line of walls); drag a placed piece to move it, or tap it to select, then
- * remove it or nudge it with the arrow keys. A Builder Base with stages is drawn a stage at a time.
+ * remove it or nudge it with the arrow keys. With a mouse, right-click (or right-drag) removes
+ * pieces and Alt-click picks up a piece's kind to place more. Changes can be undone. A Builder Base
+ * with stages is drawn a stage at a time.
  */
 export function LayoutEditor({
   bundle,
@@ -78,6 +84,42 @@ export function LayoutEditor({
   onChange: (layout: Layout) => void;
 }) {
   const art = useArt();
+  // Undo and redo: whole layouts before and after the one on show. A drag (laying walls, moving or
+  // erasing) is one step however many changes it makes.
+  const [history, setHistory] = useState<{ past: Layout[]; future: Layout[] }>({
+    past: [],
+    future: [],
+  });
+  const gesture = useRef<{ start: Layout; changed: boolean } | null>(null);
+  const commit = (next: Layout) => {
+    if (gesture.current) gesture.current.changed = true;
+    else setHistory((h) => ({ past: [...h.past.slice(-(UNDO_LIMIT - 1)), whole], future: [] }));
+    onWholeChange(next);
+  };
+  const startGesture = () => {
+    gesture.current = { start: whole, changed: false };
+  };
+  const endGesture = () => {
+    const ended = gesture.current;
+    gesture.current = null;
+    if (!ended?.changed) return;
+    const { start } = ended;
+    setHistory((h) => ({ past: [...h.past.slice(-(UNDO_LIMIT - 1)), start], future: [] }));
+  };
+  const undo = () => {
+    const previous = history.past.at(-1);
+    if (!previous) return;
+    setHistory({ past: history.past.slice(0, -1), future: [whole, ...history.future] });
+    onWholeChange(previous);
+    setSelected(null);
+  };
+  const redo = () => {
+    const next = history.future[0];
+    if (!next) return;
+    setHistory({ past: [...history.past, whole], future: history.future.slice(1) });
+    onWholeChange(next);
+    setSelected(null);
+  };
   const village = layoutVillage(whole);
   const hall = hallName(village);
   const stages = useMemo(
@@ -92,7 +134,7 @@ export function LayoutEditor({
     [whole, stage],
   );
   const onChange = (next: Layout) => {
-    onWholeChange({
+    commit({
       ...whole,
       placements: [
         ...whole.placements.filter((p) => stageOf(p) !== stage),
@@ -141,6 +183,7 @@ export function LayoutEditor({
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [painting, setPainting] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const [zoom, setZoom] = useState(0);
   const [view, setView] = useState<CoverageView>("pieces");
   /** Where a one-way defense being placed will point. */
@@ -250,9 +293,48 @@ export function LayoutEditor({
     onChange({ ...layout, placements: layout.placements.filter((_, i) => i !== index) });
     setSelected(null);
   };
+  const onMap = (tile: { x: number; y: number }) =>
+    tile.x >= 0 && tile.y >= 0 && tile.x < LAYOUT_SIZE && tile.y < LAYOUT_SIZE;
+  /** Removes whatever covers `tile`, for right-clicks and right-drags. */
+  const eraseAt = (tile: { x: number; y: number }) => {
+    if (!onMap(tile)) return;
+    const current = latest.current;
+    const index = occupancy(current.placements, sizeOf)[tile.y * LAYOUT_SIZE + tile.x] ?? -1;
+    if (index < 0) return;
+    const next = { ...current, placements: current.placements.filter((_, i) => i !== index) };
+    latest.current = next;
+    onChange(next);
+    setSelected(null);
+  };
+  /** Takes up the kind of piece on `tile` as the tool, to place more of it. */
+  const pickAt = (tile: { x: number; y: number }) => {
+    const index = onMap(tile) ? (grid[tile.y * LAYOUT_SIZE + tile.x] ?? -1) : -1;
+    const placement = layout.placements[index];
+    if (!placement) return;
+    if (left(placement.id) > 0) {
+      setTool(placement.id);
+      setSelected(null);
+    } else {
+      setSelected(index);
+    }
+  };
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
     const tile = tileAt(event);
+    if (event.button === 1 || (event.button === 0 && event.altKey)) {
+      event.preventDefault();
+      pickAt(tile);
+      return;
+    }
+    if (event.button === 2) {
+      startGesture();
+      setErasing(true);
+      eraseAt(tile);
+      svg.current?.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (event.button !== 0) return;
+    startGesture();
     if (toolPiece) {
       const at = ghostAt(tile, toolPiece.size);
       place(toolPiece.item.id, at.x, at.y, defenses.get(toolPiece.item.id)?.arc ? toolFacing : 0);
@@ -284,6 +366,7 @@ export function LayoutEditor({
     const tile = tileAt(event);
     setHover(tile);
     if (painting && toolPiece) paintTo(toolPiece.item.id, tile.x, tile.y);
+    if (erasing) eraseAt(tile);
     if (drag) {
       const x = tile.x - drag.grabX;
       const y = tile.y - drag.grabY;
@@ -294,7 +377,23 @@ export function LayoutEditor({
     if (drag?.moved) move(drag.index, drag.x, drag.y);
     setDrag(null);
     setPainting(false);
+    setErasing(false);
     lastPainted.current = null;
+    endGesture();
+  };
+  /** Ctrl+Z undoes; Ctrl+Shift+Z or Ctrl+Y redoes. Text boxes keep their own undo. */
+  const onEditorKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("input, textarea, [contenteditable='true']")) return;
+    const key = event.key.toLowerCase();
+    if (key === "z" && !event.shiftKey) {
+      event.preventDefault();
+      undo();
+    } else if ((key === "z" && event.shiftKey) || key === "y") {
+      event.preventDefault();
+      redo();
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
@@ -387,7 +486,11 @@ export function LayoutEditor({
   const total = pieces.reduce((sum, piece) => sum + piece.allowed, 0);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    // biome-ignore lint/a11y/noStaticElementInteractions: catches the undo and redo shortcuts from anywhere in the editor.
+    <div
+      onKeyDown={onEditorKeyDown}
+      className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
+    >
       <div className="flex min-w-0 flex-col gap-3">
         {stages.length > 1 && (
           <fieldset className="flex self-start rounded-lg border border-line bg-surface-2 p-0.5 text-sm">
@@ -414,6 +517,26 @@ export function LayoutEditor({
           </fieldset>
         )}
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Undo"
+            title="Undo (Ctrl+Z)"
+            disabled={history.past.length === 0}
+            onClick={undo}
+          >
+            <Undo2 aria-hidden />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Redo"
+            title="Redo (Ctrl+Shift+Z)"
+            disabled={history.future.length === 0}
+            onClick={redo}
+          >
+            <Redo2 aria-hidden />
+          </Button>
           <Button
             variant="secondary"
             size="icon"
@@ -469,7 +592,7 @@ export function LayoutEditor({
             description={`A new ${hall} ${whole.townHall} base takes the place of what's on the map${stages.length > 1 ? ", in every stage" : ""}.`}
             confirmLabel="Generate"
             onConfirm={() => {
-              onWholeChange(generateLayout(bundle, whole.townHall, { seed: newSeed(), village }));
+              commit(generateLayout(bundle, whole.townHall, { seed: newSeed(), village }));
               setSelected(null);
               setTool(null);
             }}
@@ -498,6 +621,7 @@ export function LayoutEditor({
             <>
               Placing <span className="font-medium">{toolPiece.item.name}</span>
               {isWall(toolPiece.item) ? ": tap or drag across the map." : ": tap the map."}{" "}
+              <span className="text-muted max-sm:hidden">Right-click removes. </span>
               {toolArc && (
                 <>
                   <TurnButtons onTurn={turnTool} />{" "}
@@ -549,7 +673,13 @@ export function LayoutEditor({
               </Button>
             </span>
           ) : (
-            <span className="text-muted">Pick something to place, or drag a piece to move it.</span>
+            <span className="text-muted">
+              Pick something to place, or drag a piece to move it.
+              <span className="max-sm:hidden">
+                {" "}
+                Right-click removes a piece; Alt-click picks up its kind to place more.
+              </span>
+            </span>
           )}
         </p>
 
@@ -561,7 +691,7 @@ export function LayoutEditor({
               variant="secondary"
               size="sm"
               onClick={() => {
-                onWholeChange(tidyLayout(bundle, whole));
+                commit(tidyLayout(bundle, whole));
                 setSelected(null);
               }}
             >
@@ -588,6 +718,7 @@ export function LayoutEditor({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
             onPointerLeave={() => setHover(null)}
+            onContextMenu={(event) => event.preventDefault()}
             onKeyDown={onKeyDown}
           >
             <defs>

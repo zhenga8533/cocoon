@@ -53,7 +53,9 @@ Early scaffold. Working today:
   maps of where the defenses reach, range rings, defense modes, which way Air Sweepers and
   Firespitters face, and the buildings fewest defenses protect, plus a generator for a starting base
   at any Town Hall. Builder Base layouts work the same way, each stage on its own map from Builder
-  Hall 6, held to the game's limits for each stage
+  Hall 6, held to the game's limits for each stage. The editor has undo and redo, right-click to
+  remove and Alt-click to pick up a piece's kind, and keeps the game's own link to a base (from
+  Copy Layout Link) to open it in the game
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
   the newest game version, refreshed automatically
 
