@@ -778,6 +778,7 @@ export function buildBundle(input: BundleInput): BundleResult {
   }
 
   readSupercharges(tables.miniLevels, buildingsByName, items, resource, maxHall, warnings);
+  readMerges(tables.buildings, buildingsByName, items, warnings);
 
   const bundle = GameDataBundle.parse({
     fingerprint: input.fingerprint,
@@ -1041,6 +1042,49 @@ export function readSupercharges(
       continue;
     }
     item.supercharges = levels;
+  }
+}
+
+/**
+ * Merges, from the `MergeRequirement` column of `logic/buildings.csv`: on the row of the level a
+ * merge makes, `;`-separated `Name:level:geared` entries name the buildings it takes (by row name;
+ * the last field says whether they must be geared up, which isn't kept). They are recorded on
+ * that level as `merges`, counting repeats.
+ */
+export function readMerges(
+  table: CsvTable,
+  buildingsByName: ReadonlyMap<string, CsvEntry>,
+  items: Upgradable[],
+  warnings: string[],
+): void {
+  const homeBuilding = (entry: CsvEntry) =>
+    items.find(
+      (i) => i.village === "home" && i.id === globalIdOf(ID_BASE.buildings, entry, "building"),
+    );
+  for (const entry of table.entries) {
+    entry.rows.forEach((row, i) => {
+      const requirement = text(row.MergeRequirement);
+      if (requirement === undefined) return;
+      const context = `buildings/${entry.name}`;
+      const level = homeBuilding(entry)?.levels.find((l) => l.level === i + 1);
+      if (!level) return; // a level (or building) left out of the bundle
+      const merges = new Map<string, { id: number; level: number; count: number }>();
+      for (const part of requirement.split(";")) {
+        const [name = "", levelText = ""] = part.split(":");
+        const source = buildingsByName.get(name);
+        const item = source && homeBuilding(source);
+        const needs = Number(levelText);
+        if (!item || !Number.isInteger(needs) || needs < 1) {
+          warnings.push(`${context}: level ${i + 1} merges unknown "${part}", skipped`);
+          continue;
+        }
+        const key = `${item.id}:${needs}`;
+        const seen = merges.get(key);
+        if (seen) seen.count += 1;
+        else merges.set(key, { id: item.id, level: needs, count: 1 });
+      }
+      if (merges.size) level.merges = [...merges.values()];
+    });
   }
 }
 

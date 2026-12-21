@@ -134,6 +134,19 @@ export const UpgradeLevel = z.object({
   strikeDamage: z.number().int().positive().optional(),
   /** The Town Hall's own weapon at this level (Giga Tesla, Giga Inferno and so on). */
   attack: AttackMode.optional(),
+  /**
+   * Buildings this level is made by merging: `count` copies of building `id` at `level`, which
+   * are gone once it's built. A merged building states them on its level 1 (two Archer Towers
+   * make a Multi-Archer Tower); a Town Hall level can merge one into itself (the Eagle Artillery).
+   */
+  merges: z
+    .object({
+      id: z.number().int().nonnegative(),
+      level: z.number().int().positive(),
+      count: z.number().int().positive(),
+    })
+    .array()
+    .optional(),
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
 

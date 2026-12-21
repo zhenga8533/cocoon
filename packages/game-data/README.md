@@ -65,6 +65,10 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   `TargetBuilding` is a `buildings.csv` row name (or a global id), `Level` the supercharge's
   number and `RequiredTownHallLevel` the Town Hall it needs; empty cells repeat the row above.
   A supercharge needing a Town Hall the game doesn't have yet is left out with a warning.
+- **Merges** (`merges` on a level) come from the `MergeRequirement` column of
+  `logic/buildings.csv`: `;`-separated `Name:level:geared` entries on the row of the level that
+  merges them, such as two level 21 Archer Towers into a Multi-Archer Tower's level 1, or the
+  Eagle Artillery into the Town Hall's level 17. Repeats are counted; the geared-up flag isn't kept.
 - **Guardians** (`kind: "guardian"`) come from `logic/guardians.csv`; their costs and times are in
   the `logic/upgrade_data.csv` track each one names. Nothing states which Town Hall unlocks one:
   it is taken to be the one its first upgrade needs.

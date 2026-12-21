@@ -95,3 +95,69 @@ export const isSupercharging = (item: Upgradable, entry: VillageExportItem, hall
   Boolean(item.supercharges?.length) &&
   (entry.lvl ?? 0) > 0 &&
   (entry.lvl ?? 0) >= maxLevelAt(item, hallLevel);
+
+/** A building merged into another: `count` copies at `level` go into each `into` built. */
+export interface MergeUse {
+  into: Upgradable;
+  /** The level of `into` that merges them: 1 for a merged building, or a hall's level. */
+  intoLevel: number;
+  /** The level the merged copies must be at. */
+  level: number;
+  count: number;
+}
+
+const mergeIndex = new WeakMap<GameDataBundle, Map<number, MergeUse[]>>();
+
+/** What a building's copies are merged into, from the game data's merges. */
+export function mergeUsesOf(bundle: GameDataBundle, id: number): readonly MergeUse[] {
+  let index = mergeIndex.get(bundle);
+  if (!index) {
+    index = new Map();
+    for (const into of bundle.items) {
+      for (const level of into.levels) {
+        for (const merge of level.merges ?? []) {
+          const uses = index.get(merge.id) ?? [];
+          uses.push({ into, intoLevel: level.level, level: merge.level, count: merge.count });
+          index.set(merge.id, uses);
+        }
+      }
+    }
+    mergeIndex.set(bundle, index);
+  }
+  return index.get(id) ?? [];
+}
+
+/**
+ * Copies of a building a hall level allows, less those merged into others: into the hall itself
+ * from the hall level that merges it, and `count` for each copy of a merged building, of which
+ * `mergedCopies` says how many there are (the ones built, or the ones a finished base has).
+ * Undefined when the game data gives no count.
+ */
+export function copiesAllowed(
+  bundle: GameDataBundle,
+  item: Upgradable,
+  hallLevel: number,
+  mergedCopies: (into: Upgradable) => number,
+): number | undefined {
+  const allowed = item.countByHall?.[hallLevel - 1];
+  if (allowed === undefined) return undefined;
+  let gone = 0;
+  for (const use of mergeUsesOf(bundle, item.id)) {
+    const copies = isHall(use.into) ? (hallLevel >= use.intoLevel ? 1 : 0) : mergedCopies(use.into);
+    gone += use.count * copies;
+  }
+  return Math.max(0, allowed - gone);
+}
+
+/** How many copies of an item a village has, built or underway. */
+export function copiesOwned(village: VillageExport, item: Upgradable): number {
+  let count = 0;
+  for (const list of EXPORT_LISTS[item.village]) {
+    for (const entry of village[list]) if (entry.data === item.id) count += entry.cnt ?? 1;
+  }
+  return count;
+}
+
+/** Copies of merged buildings a finished base at a hall level has: as many as it allows. */
+export const mergedAtMax = (hallLevel: number) => (into: Upgradable) =>
+  into.countByHall?.[hallLevel - 1] ?? 0;

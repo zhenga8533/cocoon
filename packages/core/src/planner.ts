@@ -17,6 +17,7 @@ import {
 import type { VillageExport, VillageExportItem } from "./villageExport";
 import {
   buildersOf,
+  copiesAllowed,
   EXPORT_LISTS,
   hallLevelOf,
   hallOf,
@@ -319,9 +320,20 @@ export function maxLevelAt(item: Upgradable, townHallLevel: number): number {
 export const townHallLevelOf = (bundle: GameDataBundle, village: VillageExport): number =>
   hallLevelOf(bundle, village, "home");
 
-/** Copies of a placed item allowed at a Town Hall. */
-const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
-  item.countByHall?.[townHallLevel - 1] ?? fallback;
+/**
+ * Copies of a placed item allowed at a Town Hall, less those already merged into the village's
+ * merged buildings (see `copiesAllowed`).
+ */
+const countAt = (
+  bundle: GameDataBundle,
+  owned: ReadonlyMap<number, VillageExportItem[]>,
+  item: Upgradable,
+  townHallLevel: number,
+  fallback: number,
+) =>
+  copiesAllowed(bundle, item, townHallLevel, (into) =>
+    (owned.get(into.id) ?? []).reduce((sum, e) => sum + (e.cnt ?? 1), 0),
+  ) ?? fallback;
 
 /**
  * Everything left to do in a village up to a target Town Hall: what to upgrade, what it costs,
@@ -450,7 +462,7 @@ export function planVillage(
       // New copies, each from the Town Hall that allows it.
       let have = copies.reduce((sum, c) => sum + c.count, 0);
       for (let hall = townHallLevel; hall <= targetTownHall; hall++) {
-        const allowed = countAt(item, hall, have);
+        const allowed = countAt(bundle, owned, item, hall, have);
         if (allowed > have && maxLevelAt(item, hall) > 0) {
           copies.push({
             level: 0,
@@ -571,6 +583,9 @@ export function planVillage(
           tasks.push(task);
           if (isPlaced(item)) reached(item, level.level, id);
           if (level.requires) needs.push({ task, ...level.requires });
+          // A merge waits for the buildings it takes to reach the level it needs.
+          for (const merge of level.merges ?? [])
+            needs.push({ task, id: merge.id, level: merge.level });
           if (pool === "builder" && !isTownHall) {
             builderTasksByHall.set(townHall, [...(builderTasksByHall.get(townHall) ?? []), id]);
           }
@@ -819,7 +834,7 @@ function rushCheck(
     const levels = entries
       .flatMap((e) => Array<number>(e.cnt ?? 1).fill((e.lvl ?? 0) + (e.timer ? 1 : 0)))
       .sort((a, b) => b - a);
-    const needed = isPlaced(item) ? countAt(item, hall, levels.length) : 1;
+    const needed = isPlaced(item) ? countAt(bundle, owned, item, hall, levels.length) : 1;
     const copies = Array.from({ length: needed }, (_, i) => levels[i] ?? 0);
     if (copies.length === 0) continue;
 

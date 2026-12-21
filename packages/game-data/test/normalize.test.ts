@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseSupercellCsv } from "../pipeline/csv.ts";
-import { buildBundle, readBuilderBaseStages, readTexts } from "../pipeline/normalize.ts";
+import {
+  buildBundle,
+  readBuilderBaseStages,
+  readMerges,
+  readTexts,
+} from "../pipeline/normalize.ts";
 import { tables, texts } from "./fixtures.ts";
 
 const { bundle, warnings } = buildBundle({
@@ -554,6 +559,35 @@ describe("buildBundle", () => {
       "miniLevels/X: needs hall 100, skipped",
       'miniLevels/Y: no building "Nothing", skipped',
     ]);
+  });
+
+  it("reads merges onto the level that makes them, counting repeats", () => {
+    const items = structuredClone(bundle.items);
+    const warnings: string[] = [];
+    const buildings = parseSupercellCsv(
+      [
+        "Name,BuildingLevel,MergeRequirement",
+        "String,int,String",
+        "Cannon,1,",
+        ",2,",
+        "Laboratory,1,Cannon:2:0;Cannon:2:0;Barrack:2:1",
+        ",2,Ghost Hut:1:0",
+        "Spell Forge,1,Nothing:1:0",
+      ].join("\n"),
+    );
+    const byName = new Map(tables.buildings.entries.map((e) => [e.name, e]));
+    const idOf = (key: string) => items.find((i) => i.key === key)?.id;
+    readMerges(buildings, byName, items, warnings);
+    const lab = items.find((i) => i.key === "laboratory");
+    expect(lab?.levels[0]?.merges).toEqual([
+      { id: idOf("cannon"), level: 2, count: 2 },
+      { id: idOf("barracks"), level: 2, count: 1 },
+    ]);
+    expect(warnings).toEqual([
+      'buildings/Laboratory: level 2 merges unknown "Ghost Hut:1:0", skipped',
+      'buildings/Spell Forge: level 1 merges unknown "Nothing:1:0", skipped',
+    ]);
+    expect(lab?.levels[1]?.merges).toBeUndefined();
   });
 
   it("reads the Clock Tower's boost and potion from the globals", () => {

@@ -1,7 +1,7 @@
 import type { GameDataBundle, StageLimits, Upgradable, Village } from "@cocoon/game-data";
 import { fromLegacyId } from "./legacyIds";
 import { maxLevelAt } from "./planner";
-import { isHall } from "./villages";
+import { copiesAllowed, isHall } from "./villages";
 
 /** Tiles along each side of a village's buildable area. */
 export const LAYOUT_SIZE = 44;
@@ -46,12 +46,15 @@ export interface LayoutPiece {
 /**
  * The buildings, traps and walls a village can have at a hall level, in game-data order, across
  * all its stages. The hall itself is always one; a building the game gives a stage without a count
- * (O.T.T.O's Outpost) is one from the hall level it's built at.
+ * (O.T.T.O's Outpost) is one from the hall level it's built at. Copies merged into merged buildings
+ * aren't there to place: `mergedCopies` says how many of each merged building there are (none by
+ * default; see `layoutMerges` and `mergedAtMax`).
  */
 export function layoutPieces(
   bundle: GameDataBundle,
   townHall: number,
   village: Village = "home",
+  mergedCopies: (into: Upgradable) => number = () => 0,
 ): LayoutPiece[] {
   const pieces: LayoutPiece[] = [];
   for (const item of bundle.items) {
@@ -59,7 +62,7 @@ export function layoutPieces(
     if (!item.size) continue;
     const allowed = isHall(item)
       ? 1
-      : (item.countByHall?.[townHall - 1] ??
+      : (copiesAllowed(bundle, item, townHall, mergedCopies) ??
         (item.stage && (item.levels[0]?.hallLevel ?? Infinity) <= townHall ? 1 : 0));
     if (allowed > 0) pieces.push({ item, size: item.size, allowed });
   }
@@ -102,6 +105,12 @@ export interface StageRules {
   caps: StageCap[];
 }
 
+/** How many of each merged building a layout places, which takes the copies merged into them. */
+export const layoutMerges = (layout: Layout) => {
+  const counts = placedCounts(layout.placements);
+  return (into: Upgradable) => counts.get(into.id) ?? 0;
+};
+
 /** What one stage of a village can hold at a hall level. */
 export function stageRules(
   bundle: GameDataBundle,
@@ -140,7 +149,10 @@ export function stageRules(
 export function stagePieces(bundle: GameDataBundle, layout: Layout, stage: number): StageRules {
   const village = layoutVillage(layout);
   const totals = new Map(
-    layoutPieces(bundle, layout.townHall, village).map((p) => [p.item.id, p.allowed]),
+    layoutPieces(bundle, layout.townHall, village, layoutMerges(layout)).map((p) => [
+      p.item.id,
+      p.allowed,
+    ]),
   );
   const elsewhere = placedCounts(layout.placements.filter((p) => stageOf(p) !== stage));
   const rules = stageRules(bundle, layout.townHall, village, stage);
@@ -217,7 +229,10 @@ export function placedCounts(placements: readonly Placement[]): Map<number, numb
 export function tidyLayout(bundle: GameDataBundle, layout: Layout): Layout {
   const village = layoutVillage(layout);
   const totals = new Map(
-    layoutPieces(bundle, layout.townHall, village).map((p) => [p.item.id, p.allowed]),
+    layoutPieces(bundle, layout.townHall, village, layoutMerges(layout)).map((p) => [
+      p.item.id,
+      p.allowed,
+    ]),
   );
   const stages = new Map(
     layoutStages(bundle, layout.townHall, village).map((stage) => {
