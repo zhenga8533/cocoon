@@ -1,4 +1,11 @@
-import { formatDuration, townHallLevelOf, workerStatus } from "@cocoon/core";
+import {
+  copiesOwned,
+  formatDuration,
+  hallLevelOf,
+  townHallLevelOf,
+  type WorkerStatus,
+  workerStatus,
+} from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
@@ -108,9 +115,36 @@ export function HomePage() {
   );
 }
 
-/** What a saved village's builders and Laboratory are doing now. */
+/**
+ * What a saved village's builders and Laboratory are doing now, and on its Builder Base: its
+ * builders, Star Laboratory and when the Clock Tower's free boost is ready.
+ */
 function Workers({ bundle, saved }: { bundle: GameDataBundle; saved: SavedVillage }) {
-  const status = workerStatus(bundle, currentVillage(bundle, saved));
+  const village = currentVillage(bundle, saved);
+  const builderHall = hallLevelOf(bundle, village, "builderBase");
+  const clockTower = bundle.items.find((i) => i.key === "clock-tower-bb");
+  const hasClockTower = clockTower !== undefined && copiesOwned(village, clockTower) > 0;
+  const cooldown = village.boosts?.clocktower_cooldown ?? 0;
+  return (
+    <>
+      <WorkerLine status={workerStatus(bundle, village)} lab="lab" />
+      {builderHall > 0 && (
+        <span className="text-sm">
+          <span className="text-muted">Builder Hall {builderHall}: </span>
+          <WorkerLine status={workerStatus(bundle, village, "builderBase")} lab="star lab" />
+          {hasClockTower && (
+            <span className="text-muted">
+              {" · "}
+              {cooldown > 0 ? `Clock Tower in ${formatDuration(cooldown)}` : "Clock Tower ready"}
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
+}
+
+function WorkerLine({ status, lab }: { status: WorkerStatus; lab: string }) {
   const free = status.builders - status.busy;
   return (
     <span className="text-sm">
@@ -120,14 +154,14 @@ function Workers({ bundle, saved }: { bundle: GameDataBundle; saved: SavedVillag
         </span>
       ) : (
         <span>
-          All builders busy
+          {status.builders === 1 ? "Builder busy" : "All builders busy"}
           {status.nextBuilderSeconds !== null &&
             ` · next free in ${formatDuration(status.nextBuilderSeconds)}`}
         </span>
       )}
       <span className="text-muted">
         {" · "}
-        {status.labSeconds === null ? "lab idle" : `lab ${formatDuration(status.labSeconds)}`}
+        {status.labSeconds === null ? `${lab} idle` : `${lab} ${formatDuration(status.labSeconds)}`}
       </span>
     </span>
   );
