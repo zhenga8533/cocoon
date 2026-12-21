@@ -91,6 +91,7 @@ export {
   type LeagueWarScore,
   leagueStandings,
 } from "./league";
+export { fromLegacyId } from "./legacyIds";
 export {
   availableLoot,
   fullStorage,

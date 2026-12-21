@@ -12,12 +12,13 @@ import type { VillageExport, VillageExportItem } from "./villageExport";
 
 /** How the planner groups items; each group is worked on by one kind of worker. */
 export type Category =
-  "buildings" | "walls" | "traps" | "heroes" | "research" | "pets" | "equipment";
+  "buildings" | "walls" | "traps" | "heroes" | "guardians" | "research" | "pets" | "equipment";
 
 export const CATEGORIES: readonly Category[] = [
   "buildings",
   "traps",
   "heroes",
+  "guardians",
   "walls",
   "research",
   "pets",
@@ -25,7 +26,12 @@ export const CATEGORIES: readonly Category[] = [
 ];
 
 /** Categories whose upgrades occupy a builder. Walls are instant, so they never do. */
-export const BUILDER_CATEGORIES: readonly Category[] = ["buildings", "traps", "heroes"];
+export const BUILDER_CATEGORIES: readonly Category[] = [
+  "buildings",
+  "traps",
+  "heroes",
+  "guardians",
+];
 
 /** Categories left out of the rush score: walls and equipment don't make a base rushed. */
 const RUSH_EXCLUDED: ReadonlySet<Category> = new Set(["walls", "equipment"]);
@@ -168,6 +174,7 @@ const EXPORT_LISTS = [
   "heroes",
   "pets",
   "equipment",
+  "guardians",
 ] as const satisfies readonly (keyof VillageExport)[];
 
 /** The planner group an item belongs to. */
@@ -186,6 +193,8 @@ export function categoryOf(item: Upgradable): Category {
       return "pets";
     case "equipment":
       return "equipment";
+    case "guardian":
+      return "guardians";
   }
 }
 
@@ -269,8 +278,9 @@ const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
  * Assumptions, until checked against more real exports:
  * - `lvl` is the level an item has now; with a `timer`, the upgrade to `lvl + 1` is underway
  *   (already paid) and finishes in `timer` seconds.
- * - Troops, spells, heroes, pets and equipment the export doesn't list aren't unlocked yet. Ones
- *   that a higher Town Hall unlocks are planned from that Town Hall, at level 1.
+ * - Troops, spells, heroes, pets, equipment and guardians the export doesn't list aren't unlocked
+ *   yet. Ones that a higher Town Hall unlocks are planned from that Town Hall, at level 1.
+ *   Guardian upgrades take a builder, like heroes.
  * - Each upgrade waits for the Town Hall it needs and, for research, pets and heroes, for the
  *   Laboratory, Pet House or Hero Hall level behind it. The builder count stays the same at every
  *   Town Hall (extra Builder's Huts are bought with gems).

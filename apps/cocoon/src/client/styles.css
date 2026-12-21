@@ -84,6 +84,7 @@
   --color-series-3: light-dark(#00b894, #00a888);
   --color-series-4: light-dark(#f2a600, #d28e05);
   --color-series-5: light-dark(#ee7fac, #e24d8b);
+  --color-series-6: light-dark(#008a17, #0aac23);
   --color-series-muted: light-dark(#c5cbb8, #4a5142);
   --color-grid: light-dark(#e6e9de, #2a2f24);
   /* The village map in the layout editor: two greens in a checkerboard. */

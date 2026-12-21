@@ -15,6 +15,7 @@ import {
   stageRules,
   tidyLayout,
 } from "../src/layout";
+import { fromLegacyId } from "../src/legacyIds";
 
 const bundle = realBundle as GameDataBundle;
 const pieces = layoutPieces(bundle, 17);
@@ -237,9 +238,20 @@ describe("layout codes", () => {
       ],
     };
     expect(decodeLayout(encodeLayout(staged))).toEqual(staged);
-    // Home codes keep their first version, so links shared before still read the same.
+    // Home layouts in one stage keep the shorter code, which names no village.
     expect(decodeLayout(encodeLayout(layout))?.village).toBeUndefined();
-    expect(encodeLayout(layout).startsWith("AR")).toBe(true);
     expect(decodeLayout(encodeLayout(staged).slice(0, -2))).toBeNull();
+  });
+
+  it("reads codes made before ids followed the game files, with their ids corrected", () => {
+    // Version 1, Town Hall 9, one Army Camp under its old id (1000008) at (5, 6).
+    expect(decodeLayout("AQnIhD0BBQY")).toEqual({
+      townHall: 9,
+      placements: [{ id: 1_000_000, x: 5, y: 6 }],
+    });
+    // The same in version 3 is read as stated.
+    expect(decodeLayout("AwnAhD0BBQY")).toEqual(decodeLayout("AQnIhD0BBQY"));
+    expect(fromLegacyId(1_000_000)).toBe(1_000_001);
+    expect(fromLegacyId(4_000_000)).toBe(4_000_000);
   });
 });

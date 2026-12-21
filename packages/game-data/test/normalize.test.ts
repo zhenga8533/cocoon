@@ -18,7 +18,7 @@ const item = (key: string) => {
 };
 
 describe("buildBundle", () => {
-  it("builds ids from each file's class base and row", () => {
+  it("builds ids from each file's class base and row when it states none", () => {
     expect(item("barracks").id).toBe(1_000_000);
     expect(item("cannon").id).toBe(1_000_003);
     expect(item("barbarian").id).toBe(4_000_000);
@@ -28,6 +28,8 @@ describe("buildBundle", () => {
     // PhoenixEgg is skipped but still counts towards the row.
     expect(item("lassi").id).toBe(73_000_001);
     expect(item("giant-gauntlet").id).toBe(90_000_000);
+    // OldGuardian is deprecated and skipped, but still counts towards the row.
+    expect(item("smasher").id).toBe(107_000_002);
   });
 
   it("skips NPC, disabled, super and unproducible entries", () => {
@@ -411,6 +413,64 @@ describe("buildBundle", () => {
     expect(item("fireball").hero).toBeUndefined();
   });
 
+  it("reads guardians, with levels from their upgrade track", () => {
+    expect(item("longshot")).toEqual({
+      id: 107_000_000,
+      key: "longshot",
+      name: "Longshot",
+      tid: "TID_LONGSHOT",
+      kind: "guardian",
+      village: "home",
+      icon: { file: "sc/ui.sc", name: "icon_unit_guardian_ranged" },
+      levels: [
+        { level: 1, cost: [], durationSeconds: 0, hallLevel: 3 },
+        {
+          level: 2,
+          cost: [{ resource: "elixir", amount: 1000 }],
+          durationSeconds: 93_600,
+          hallLevel: 3,
+        },
+        {
+          level: 3,
+          cost: [{ resource: "elixir", amount: 2000 }],
+          durationSeconds: 172_800,
+          hallLevel: 4,
+        },
+      ],
+    });
+    expect(item("smasher").levels).toEqual([
+      { level: 1, cost: [], durationSeconds: 0, hallLevel: 4 },
+      { level: 2, cost: [{ resource: "gold", amount: 500 }], durationSeconds: 1_800, hallLevel: 4 },
+    ]);
+    expect(bundle.items.some((i) => i.name === "Old Guardian")).toBe(false);
+  });
+
+  it("warns about guardians whose upgrade track is missing or short", () => {
+    const result = buildBundle({
+      tables: {
+        ...tables,
+        guardians: parseSupercellCsv(
+          [
+            "Name,Level,TID,UpgradeData",
+            "String,int,String,String",
+            "Lost,1,TID_LOST,Nowhere",
+            "Long,1,TID_LONG,GuardianSmasher",
+            ",2,,",
+            ",3,,",
+          ].join("\n"),
+        ),
+      },
+      texts,
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    });
+    expect(result.warnings).toEqual([
+      'guardians/Lost: unknown upgrade data "Nowhere", skipped',
+      "guardians/Long: 3 levels but 1 upgrades; kept levels 1-2",
+    ]);
+    expect(result.bundle.items.find((i) => i.tid === "TID_LONG")?.levels).toHaveLength(2);
+  });
+
   it("reads the ore clan wars pay, repeating blank hall cells", () => {
     expect(bundle.warOre?.byHall.slice(0, 4)).toEqual([
       { shinyOre: 0, glowyOre: 0, starryOre: 0 },
@@ -472,6 +532,30 @@ describe("buildBundle", () => {
       "trap X: level 2 needs hall 1000; kept levels 1-1",
       "trap Y: level 1 needs hall 1000; skipped",
     ]);
+  });
+
+  it("takes ids from a GlobalID column where a file has one", () => {
+    const stated = (ids: string) => ({
+      ...tables,
+      traps: parseSupercellCsv(
+        `Name,GlobalID,TID,BuildResource,BuildCost,TownHallLevel\nString,int,String,String,int,int\nX,${ids},T,Gold,5,1`,
+      ),
+    });
+    const result = buildBundle({
+      tables: stated("12000007"),
+      texts,
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    });
+    expect(result.bundle.items.find((i) => i.key === "x")?.id).toBe(12_000_007);
+    expect(() =>
+      buildBundle({
+        tables: stated("4000007"),
+        texts,
+        fingerprint: "x",
+        extractedAt: "2026-12-17T00:00:00Z",
+      }),
+    ).toThrow(/trap\/X: GlobalID 4000007 is outside its class/);
   });
 
   it("qualifies keys shared across kinds", () => {

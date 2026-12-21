@@ -163,7 +163,7 @@ const MAX_COUNT = 999;
 /**
  * An army as the game's army links write it: `u` then troops, `s` then spells, each a
  * `-`-separated list of `{count}x{row}`, as in `u10x0-5x1s2x0` (ten Barbarians, five Archers, two
- * Lightning Spells). Rows are the troop's or spell's row in its game file.
+ * Lightning Spells). The numbers are the units' global ids less their file's base.
  */
 export function formatArmyCode(slots: readonly ArmySlot[]): string {
   const part = (base: number) =>

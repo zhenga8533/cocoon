@@ -27,6 +27,7 @@ export {
   WarOre,
 } from "./schema.ts";
 
-/** Supercell global ids are `class * 1_000_000 + row`; the class says which file the row is in. */
+/** Supercell global ids are `class * 1_000_000 + n`; the class says which file the entry is in. */
 export const globalIdClass = (id: number) => Math.floor(id / 1_000_000);
+/** The `n` of a global id: the entry's row in older files, its own number in newer ones. */
 export const globalIdRow = (id: number) => id % 1_000_000;

@@ -11,7 +11,7 @@ import { CATEGORY_LABELS } from "./categories";
 
 const SHOWN = 8;
 /** Categories whose missing items are unlocked, not built. */
-const UNLOCKED: ReadonlySet<Category> = new Set(["heroes", "research", "pets"]);
+const UNLOCKED: ReadonlySet<Category> = new Set(["heroes", "guardians", "research", "pets"]);
 const SCORED: readonly Category[] = CATEGORIES.filter((c) => c !== "walls" && c !== "equipment");
 
 /** Plain words for the rush score; thresholds are a judgement call, not a game rule. */

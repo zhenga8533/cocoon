@@ -143,6 +143,23 @@ export const rawFiles: Record<keyof Tables, string> = {
     "2,2,BB_Stage2,2,1,1,",
     ",3,,,,2,",
   ),
+  guardians: csv(
+    "Name,Level,TID,UpgradeData,Deprecated,IconSWF,IconExportName",
+    "String,int,String,String,boolean,String,String",
+    "Longshot,1,TID_LONGSHOT,GuardianGeneral,,sc/ui.sc,icon_unit_guardian_ranged",
+    ",2,,,,,",
+    ",3,,,,,",
+    "OldGuardian,1,TID_OLD_GUARDIAN,GuardianGeneral,TRUE,,",
+    "Smasher,1,TID_SMASHER,GuardianSmasher,,sc/ui.sc,icon_unit_guardian_melee",
+    ",2,,,,,",
+  ),
+  upgradeData: csv(
+    "Name,UpgradeLevel,UpgradeType,UpgradeTimeDays,UpgradeTimeHours,UpgradeTimeMinutes,UpgradeTimeSeconds,UpgradeResource,UpgradeCost,RequiredTownHallLevel",
+    "String,int,String,int,int,int,int,String,int,int",
+    "GuardianGeneral,1,Building,1,2,0,0,Elixir,1000,3",
+    ",2,,2,0,0,0,,2000,4",
+    "GuardianSmasher,1,Building,0,0,30,0,Gold,500,4",
+  ),
   resources: csv(
     "Name,IconSWF,IconExportName",
     "String,String,String",
@@ -179,4 +196,7 @@ export const texts = new Map([
   ["TID_KING", "Barbarian King"],
   ["TID_LASSI", "L.A.S.S.I"],
   ["TID_GAUNTLET", "Giant Gauntlet"],
+  ["TID_LONGSHOT", "Longshot"],
+  ["TID_OLD_GUARDIAN", "Old Guardian"],
+  ["TID_SMASHER", "Smasher"],
 ]);

@@ -28,7 +28,7 @@ beforeEach(() => {
 
 describe("the army builder", () => {
   it("reads an army from the URL and counts it against the Town Hall's room", async () => {
-    const { screen } = await renderTools("/tools?th=16&army=u10x0-5x1-2x68s2x0");
+    const { screen } = await renderTools("/tools?th=16&army=u10x0-5x1-2x51s2x0");
     await expect.element(screen.getByRole("heading", { name: "Your army" })).toBeVisible();
     await expect
       .element(screen.getByRole("meter", { name: "Troops" }))
@@ -43,7 +43,7 @@ describe("the army builder", () => {
       .element(screen.getByRole("link", { name: "Open army in game" }))
       .toHaveAttribute(
         "href",
-        "https://link.clashofclans.com/en?action=CopyArmy&army=u10x0-5x1-2x68s2x0",
+        "https://link.clashofclans.com/en?action=CopyArmy&army=u10x0-5x1-2x51s2x0",
       );
   });
 
@@ -52,7 +52,7 @@ describe("the army builder", () => {
     await screen.getByRole("button", { name: "Add Giant" }).click();
     await screen.getByRole("button", { name: "Add Giant" }).click();
     await expect.element(screen.getByRole("textbox", { name: "Giant count" })).toHaveValue("2");
-    expect(router.state.location.search).toMatchObject({ army: "u2x2" });
+    expect(router.state.location.search).toMatchObject({ army: "u2x3" });
   });
 
   it("fills the Clan Castle separately", async () => {
@@ -62,7 +62,7 @@ describe("the army builder", () => {
     await expect
       .element(screen.getByRole("meter", { name: "Troops" }))
       .toHaveAttribute("aria-valuetext", "5 of 50");
-    expect(router.state.location.search).toMatchObject({ cc: "u1x24" });
+    expect(router.state.location.search).toMatchObject({ cc: "u1x11" });
     expect(router.state.location.search).not.toHaveProperty("army");
   });
 
@@ -79,7 +79,7 @@ describe("the army builder", () => {
     await expect
       .element(screen.getByRole("meter", { name: "Troops" }))
       .toHaveAttribute("aria-valuetext", "8 of 320");
-    expect(router.state.location.search).toMatchObject({ army: "u1x44-1x47" });
+    expect(router.state.location.search).toMatchObject({ army: "u1x26-1x55" });
     await expect.element(screen.getByRole("button", { name: "Add Super Giant" })).toBeDisabled();
     // More of a boosted one is fine.
     await expect.element(screen.getByRole("button", { name: "Add Super Barbarian" })).toBeEnabled();
@@ -87,13 +87,13 @@ describe("the army builder", () => {
   });
 
   it("lets the Clan Castle hold any super troops", async () => {
-    const { screen } = await renderTools("/tools?th=16&army=u1x44-1x47");
+    const { screen } = await renderTools("/tools?th=16&army=u1x26-1x55");
     await screen.getByRole("tab", { name: "Clan Castle" }).click();
     await expect.element(screen.getByRole("button", { name: "Add Super Giant" })).toBeEnabled();
   });
 
   it("flags an army link with too many super troops", async () => {
-    const { screen } = await renderTools("/tools?th=16&army=u1x44-1x45-1x46");
+    const { screen } = await renderTools("/tools?th=16&army=u1x26-1x27-1x29");
     await expect
       .element(screen.getByText("3 super troops: only 2 can be boosted at once."))
       .toBeVisible();
@@ -431,6 +431,7 @@ describe("the equipment ore planner", () => {
       spells: [],
       heroes: [],
       pets: [],
+      guardians: [],
       equipment: [
         { data: id("rage-vial"), lvl: 9 },
         { data: id("giant-gauntlet"), lvl: 5 },

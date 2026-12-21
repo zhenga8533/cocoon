@@ -1,4 +1,5 @@
 import type { GameDataBundle, StageLimits, Upgradable, Village } from "@cocoon/game-data";
+import { fromLegacyId } from "./legacyIds";
 import { maxLevelAt } from "./planner";
 
 /** Tiles along each side of a village's buildable area. */
@@ -278,18 +279,24 @@ export function tidyLayout(bundle: GameDataBundle, layout: Layout): Layout {
 }
 
 /** Home village layouts in one stage. */
-const CODE_VERSION = 1;
+const CODE_VERSION = 3;
 /** Any layout: the village, and the pieces stage by stage. */
-const STAGED_CODE_VERSION = 2;
+const STAGED_CODE_VERSION = 4;
+/** Versions 1 and 2 are laid out as 3 and 4, with old, row-based ids (see `fromLegacyId`). */
+const LEGACY_VERSIONS: Readonly<Record<number, number>> = {
+  1: CODE_VERSION,
+  2: STAGED_CODE_VERSION,
+};
 const ALT_BIT = 0x80;
 const COORD_BITS = 0x3f;
 
 /**
  * A layout as a short, URL-safe code. Numbers are LEB128 varints; tiles are one byte per coordinate.
  *
- * Version 1, for home villages: the Town Hall, then for each kind of piece its id, how many and
- * their tiles. Version 2 puts the village (0 home, 1 Builder Base) before the hall, and after it how
- * many stages follow, each its number, how many kinds of piece, then the kinds as in version 1.
+ * Version 3, for home villages: the Town Hall, then for each kind of piece its id, how many and
+ * their tiles. Version 4 puts the village (0 home, 1 Builder Base) before the hall, and after it how
+ * many stages follow, each its number, how many kinds of piece, then the kinds as in version 3.
+ * Versions 1 and 2 are the same as 3 and 4, from before ids followed the game files' `GlobalID`.
  *
  * The map needs only six bits of each coordinate, so the rest hold a defense's settings: the x
  * byte's top bit says it's in its other mode, and its next bit with the y byte's top two bits are
@@ -394,9 +401,10 @@ export function decodeLayout(code: string): Layout | null {
   /** Reads `kinds` kinds of piece (or all that are left), each placed in `stage`. */
   const read = (placements: Placement[], stage: number, kinds = Infinity) => {
     for (let kind = 0; kind < kinds && (kinds !== Infinity || at < bytes.length); kind++) {
-      const id = varint();
+      const stated = varint();
       const count = varint();
-      if (id === null || count === null || at + count * 2 > bytes.length) return false;
+      if (stated === null || count === null || at + count * 2 > bytes.length) return false;
+      const id = legacy ? fromLegacyId(stated) : stated;
       for (let i = 0; i < count; i++) {
         const first = bytes[at++] as number;
         const second = bytes[at++] as number;
@@ -416,7 +424,9 @@ export function decodeLayout(code: string): Layout | null {
     }
     return true;
   };
-  const version = bytes[at++];
+  const stated = bytes[at++] ?? 0;
+  const legacy = stated in LEGACY_VERSIONS;
+  const version = LEGACY_VERSIONS[stated] ?? stated;
   const placements: Placement[] = [];
   if (version === CODE_VERSION) {
     const townHall = varint();

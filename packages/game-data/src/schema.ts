@@ -19,7 +19,16 @@ export type Cost = z.infer<typeof Cost>;
 export const Village = z.enum(["home", "builderBase"]);
 export type Village = z.infer<typeof Village>;
 
-export const Kind = z.enum(["building", "trap", "troop", "spell", "hero", "pet", "equipment"]);
+export const Kind = z.enum([
+  "building",
+  "trap",
+  "troop",
+  "spell",
+  "hero",
+  "pet",
+  "equipment",
+  "guardian",
+]);
 export type Kind = z.infer<typeof Kind>;
 
 /** An export name in a `.sc` file, e.g. `icon_unit_barbarian`. */
@@ -69,8 +78,8 @@ export type Attack = z.infer<typeof Attack>;
 /**
  * One level of an item. Every kind uses the same convention: `cost` and `durationSeconds` are what
  * it takes to reach this level from the one below, and `hallLevel` is the Town Hall (or Builder
- * Hall) needed to have it. Level 1 of a troop, spell, hero, pet or equipment is its unlock, so its
- * cost is empty.
+ * Hall) needed to have it. Level 1 of a troop, spell, hero, pet, equipment or guardian is its
+ * unlock, so its cost is empty.
  */
 export const UpgradeLevel = z.object({
   level: z.number().int().positive(),
@@ -141,7 +150,7 @@ export const Upgradable = z.object({
   size: z.number().int().positive().optional(),
   /** Maximum number allowed at each hall level; index 0 is hall level 1. */
   countByHall: z.number().int().nonnegative().array().optional(),
-  /** The item's icon in the game files (troops, spells, heroes, pets and equipment). */
+  /** The item's icon in the game files (troops, spells, heroes, pets, equipment and guardians). */
   icon: ArtRef.optional(),
   /** Troops and spells: the army housing space one takes up. */
   housingSpace: z.number().int().positive().optional(),

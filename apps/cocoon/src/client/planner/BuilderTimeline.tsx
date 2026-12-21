@@ -26,7 +26,7 @@ import { dateAt, timeTicks } from "./timeAxis";
 
 const DAY = 86_400;
 const TOWN_HALL = "town-hall";
-const LEGEND: Category[] = ["buildings", "heroes", "traps", "research", "pets"];
+const LEGEND: Category[] = ["buildings", "heroes", "traps", "research", "pets", "guardians"];
 /** Zoom levels: how much time the visible width shows. */
 const ZOOMS = [
   { label: "1 month", days: 30 },
@@ -202,7 +202,10 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
       ) : (
         <>
           <UpNext runs={runs} now={now} />
-          <Legend milestones={plan.townHalls.length > 0} />
+          <Legend
+            categories={LEGEND.filter((c) => plan.categories[c].upgrades > 0)}
+            milestones={plan.townHalls.length > 0}
+          />
           <Chart
             rows={rows}
             end={end}
@@ -301,10 +304,10 @@ function RunItem({ run, when, detail }: { run: Run; when: string; detail: string
   );
 }
 
-function Legend({ milestones }: { milestones: boolean }) {
+function Legend({ categories, milestones }: { categories: Category[]; milestones: boolean }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legend">
-      {LEGEND.map((category) => (
+      {categories.map((category) => (
         <li key={category} className="flex items-center gap-1.5">
           <span
             aria-hidden

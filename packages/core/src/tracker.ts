@@ -20,6 +20,7 @@ const LISTS = [
   "heroes",
   "pets",
   "equipment",
+  "guardians",
 ] as const satisfies readonly (keyof VillageExport)[];
 type ListName = (typeof LISTS)[number];
 
