@@ -24,6 +24,7 @@ export {
   Upgradable,
   UpgradeLevel,
   Village,
+  WarOre,
 } from "./schema.ts";
 
 /** Supercell global ids are `class * 1_000_000 + row`; the class says which file the row is in. */

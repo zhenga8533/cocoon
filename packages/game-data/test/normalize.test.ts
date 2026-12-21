@@ -403,6 +403,24 @@ describe("buildBundle", () => {
     expect(warnings).toEqual(['bb_stages: unknown building "Old Hut", skipped']);
   });
 
+  it("records which hero wears each piece of equipment, and how rare it is", () => {
+    expect(item("giant-gauntlet")).toMatchObject({
+      hero: item("barbarian-king").id,
+      rarity: "epic",
+    });
+    expect(item("fireball").hero).toBeUndefined();
+  });
+
+  it("reads the ore clan wars pay, repeating blank hall cells", () => {
+    expect(bundle.warOre?.byHall.slice(0, 4)).toEqual([
+      { shinyOre: 0, glowyOre: 0, starryOre: 0 },
+      { shinyOre: 100, glowyOre: 0, starryOre: 0 },
+      { shinyOre: 150, glowyOre: 10, starryOre: 2 },
+      { shinyOre: 150, glowyOre: 10, starryOre: 2 },
+    ]);
+    expect(bundle.warOre?.percent).toEqual({ win: 100, draw: 75, lose: 50 });
+  });
+
   it("records the source version and has no warnings for clean input", () => {
     expect(bundle).toMatchObject({
       fingerprint: "abc123",

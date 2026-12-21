@@ -152,6 +152,10 @@ export const Upgradable = z.object({
    * (stage 1) or O.T.T.O's Outpost (stage 2).
    */
   stage: z.number().int().positive().optional(),
+  /** Equipment: the id of the hero that wears it. */
+  hero: z.number().int().nonnegative().optional(),
+  /** Equipment: how rare it is, which sets how far it upgrades. */
+  rarity: z.enum(["common", "epic", "legendary"]).optional(),
   levels: UpgradeLevel.array().min(1),
 });
 export type Upgradable = z.infer<typeof Upgradable>;
@@ -230,6 +234,26 @@ export const SuperTroopBoosts = z.object({
 });
 export type SuperTroopBoosts = z.infer<typeof SuperTroopBoosts>;
 
+/** The ore clan wars pay, from `logic/townhall_levels.csv` and `logic/globals.csv`. */
+export const WarOre = z.object({
+  /** Index 0 is Town Hall 1: the most of each ore one war pays a player of that Town Hall. */
+  byHall: z
+    .object({
+      shinyOre: z.number().int().nonnegative(),
+      glowyOre: z.number().int().nonnegative(),
+      starryOre: z.number().int().nonnegative(),
+    })
+    .array()
+    .min(1),
+  /** Percent of that paid when the clan wins, draws or loses the war. */
+  percent: z.object({
+    win: z.number().nonnegative(),
+    draw: z.number().nonnegative(),
+    lose: z.number().nonnegative(),
+  }),
+});
+export type WarOre = z.infer<typeof WarOre>;
+
 /** What one stage of the Builder Base can hold from a Builder Hall level on. */
 export const StageLimits = z.object({
   /** The Builder Hall level these limits start at; they hold until the next entry's. */
@@ -283,5 +307,7 @@ export const GameDataBundle = z.object({
   loot: LootRules.optional(),
   /** The Builder Base's stages; absent from bundles made before they were extracted. */
   builderBaseStages: BuilderBaseStages.optional(),
+  /** The ore clan wars pay; absent from bundles made before it was extracted. */
+  warOre: WarOre.optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

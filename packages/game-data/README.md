@@ -107,6 +107,11 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   collectors and drills (`RESOURCE_PRODUCTION_LOOT_PERCENTAGE*`); and `hallDifference`, the
   percent of loot by the attacker's Town Hall minus the defender's (`LOOT_MULTIPLIER_BY_TH_DIFF`,
   from four below to four above).
+- **`warOre`** holds the most of each ore one clan war pays a player, by Town Hall
+  (`WarPrize*OreCap` in `townhall_levels.csv`, blank cells repeating the hall below), and the
+  percent of it paid for a win, draw or loss (`ALLIANCE_WAR_ORE_LOOT_BONUS_PERCENT_*`).
+- Equipment records the `hero` that wears it (`AllowedCharacters`, by row name in `heroes.csv`)
+  and its `rarity` (`Rarity`).
 - **`builderBaseStages`** holds the Builder Base's stages (`bb_stages.csv`): for each stage and
   each Builder Hall level from the one stages start at, the most defenses (`Defenses`) and traps
   (`Traps`) it holds, and the most of each building named by a column (army camps, walls and so

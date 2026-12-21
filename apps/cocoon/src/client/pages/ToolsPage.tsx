@@ -1,11 +1,12 @@
 import { townHallLevelOf } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { BrickWall, Coins, LayoutGrid, RotateCw, Swords, Zap } from "lucide-react";
+import { BrickWall, Coins, Hammer, LayoutGrid, RotateCw, Swords, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Loader } from "../components/Loader";
 import { useGameData } from "../gameData";
 import { ArmyBuilder } from "../tools/ArmyBuilder";
+import { EquipmentPlanner } from "../tools/EquipmentPlanner";
 import { Layouts } from "../tools/Layouts";
 import { LootCalculator } from "../tools/LootCalculator";
 import { SpellCalculator } from "../tools/SpellCalculator";
@@ -21,6 +22,7 @@ const VIEW_TABS = [
   { value: "spells", label: <TabLabel icon={<Zap />}>Spells</TabLabel> },
   { value: "walls", label: <TabLabel icon={<BrickWall />}>Walls</TabLabel> },
   { value: "loot", label: <TabLabel icon={<Coins />}>Loot</TabLabel> },
+  { value: "equipment", label: <TabLabel icon={<Hammer />}>Equipment</TabLabel> },
   { value: "layouts", label: <TabLabel icon={<LayoutGrid />}>Layouts</TabLabel> },
 ] as const;
 
@@ -29,6 +31,7 @@ const TITLES: Record<ToolView, string> = {
   spells: "Spell calculator",
   walls: "Wall calculator",
   loot: "Loot calculator",
+  equipment: "Equipment ore planner",
   layouts: "Base layouts",
 };
 
@@ -98,6 +101,7 @@ function Tool({
   if (view === "walls") return <WallCalculator {...props} />;
   if (view === "spells") return <SpellCalculator {...props} />;
   if (view === "loot") return <LootCalculator {...props} />;
+  if (view === "equipment") return <EquipmentPlanner {...props} />;
   if (view === "layouts") {
     return <Layouts {...props} layoutId={search.layout} share={search.share} />;
   }

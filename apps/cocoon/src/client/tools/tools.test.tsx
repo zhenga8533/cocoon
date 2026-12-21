@@ -5,6 +5,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { useEquipmentPlan } from "../equipmentPlan";
 import { useLayouts } from "../layouts";
 import { createAppRouter } from "../router";
 import { useVillages } from "../villages";
@@ -381,5 +382,75 @@ describe("the layout editor", () => {
   it("says when a shared link can't be read", async () => {
     const { screen } = await renderTools("/tools?view=layouts&share=nonsense");
     await expect.element(screen.getByText("This link's layout can't be read.")).toBeVisible();
+  });
+});
+
+describe("the equipment ore planner", () => {
+  beforeEach(() => {
+    useEquipmentPlan.setState({
+      pieces: {},
+      warsPerWeek: 2,
+      warResult: "win",
+      other: { shinyOre: 0, glowyOre: 0, starryOre: 0 },
+    });
+  });
+
+  it("adds up the ore to a goal and the weeks it takes", async () => {
+    const { screen } = await renderTools("/tools?view=equipment&th=13");
+    await expect.element(screen.getByRole("heading", { name: "Barbarian King" })).toBeVisible();
+    await expect
+      .element(screen.getByTestId("ore-weeks"))
+      .toHaveTextContent("Set a goal to see how long it takes.");
+    await screen.getByRole("combobox", { name: "Rage Vial now" }).click();
+    await screen.getByRole("option", { name: "Level 1", exact: true }).click();
+    await expect.element(screen.getByRole("listbox")).not.toBeInTheDocument();
+    await screen.getByRole("combobox", { name: "Rage Vial goal" }).click();
+    await screen.getByRole("option", { name: "Level 3", exact: true }).click();
+    // Levels 2 and 3: 120 + 240 shiny, 20 glowy. Two wars won at TH13 pay 1,420 shiny, 60 glowy.
+    await expect.element(screen.getByTestId("ore-weeks")).toHaveTextContent("About 1 week.");
+    expect(useEquipmentPlan.getState().pieces["rage-vial"]).toEqual({ current: 1, target: 3 });
+
+    await screen.getByRole("textbox", { name: "Clan wars" }).fill("0");
+    await userEvent.keyboard("{Tab}");
+    await expect
+      .element(screen.getByTestId("ore-weeks"))
+      .toHaveTextContent("Never, at this income.");
+  });
+
+  it("starts from the saved village's equipment and raises it to the max", async () => {
+    const bundle = (await import("@cocoon/game-data/data/game-data.json"))
+      .default as GameDataBundle;
+    const id = (key: string) => bundle.items.find((i) => i.key === key)?.id ?? 0;
+    const th13 = bundle.items.find((i) => i.key === "town-hall")?.id ?? 0;
+    useVillages.getState().save({
+      tag: "#EQUIP",
+      buildings: [{ data: th13, lvl: 13 }],
+      traps: [],
+      units: [],
+      siege_machines: [],
+      spells: [],
+      heroes: [],
+      pets: [],
+      equipment: [
+        { data: id("rage-vial"), lvl: 9 },
+        { data: id("giant-gauntlet"), lvl: 5 },
+      ],
+    });
+    const { screen } = await renderTools("/tools?view=equipment&th=13");
+    await expect.element(screen.getByRole("heading", { name: "Barbarian King" })).toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Rage Vial now" }))
+      .toHaveTextContent("Level 9");
+    await screen.getByRole("button", { name: "Max what you have" }).click();
+    await expect
+      .poll(() => useEquipmentPlan.getState().pieces["rage-vial"]?.target)
+      .toBeGreaterThan(9);
+    expect(useEquipmentPlan.getState().pieces["barbarian-puppet"]).toEqual({
+      current: 0,
+      target: 0,
+    });
+    await expect
+      .poll(() => screen.getByTestId("ore-weeks").element().textContent)
+      .toMatch(/^About \d+ weeks/);
   });
 });
