@@ -8,8 +8,8 @@ const csv = (columns: string, types: string, ...rows: string[]) =>
 /** A tiny, made-up game in the shape of the real files. Numbers are not real game values. */
 export const rawFiles: Record<keyof Tables, string> = {
   buildings: csv(
-    "Name,TID,BuildingClass,VillageType,BuildingLevel,BuildResource,AltBuildResource,BuildCost,BuildTimeD,BuildTimeH,BuildTimeM,BuildTimeS,TownHallLevel,Width,Hitpoints,DPS,SWF,ExportName,ExportNameBase,MaxStoredGold,HousingSpace,HousingSpaceAlt,HousingSpaceSiege",
-    "String,String,String,int,int,String,String,int,int,int,int,int,int,int,int,int,String,String,String,int,int,int,int",
+    "Name,TID,BuildingClass,VillageType,BuildingLevel,BuildResource,AltBuildResource,BuildCost,BuildTimeD,BuildTimeH,BuildTimeM,BuildTimeS,TownHallLevel,Width,Hitpoints,DPS,SWF,ExportName,ExportNameBase,MaxStoredGold,HousingSpace,HousingSpaceAlt,HousingSpaceSiege,Stage",
+    "String,String,String,int,int,String,String,int,int,int,int,int,int,int,int,int,String,String,String,int,int,int,int,int",
     "Barrack,TID_BARRACK,Army,,1,Elixir,,100,,,1,,1,3,250,,,,,,,,",
     ",,,,2,,,500,,1,,,2,,300,,,,,,,,",
     "Laboratory,TID_LAB,Army,,1,Elixir,,1000,,1,,,3,3,500,,,,,,,,",
@@ -37,6 +37,7 @@ export const rawFiles: Record<keyof Tables, string> = {
     ",,,,2,,,2000,,1,,,2,,270,,,,,,30,,",
     "Mini Spell Factory,TID_DARK_SPELL_FORGE,Army,,1,Elixir,,2000,,2,,,3,3,400,,,,,,,1,",
     ",,,,2,,,4000,,4,,,4,,420,,,,,,,,",
+    "Builder Hall,TID_BUILDER_HALL,BB Builder Hall,1,1,Gold2,,0,,,,,1,4,1000,,,,,,,,,1",
   ),
   characters: csv(
     "Name,TID,VillageType,ProductionBuilding,BarrackLevel,UpgradeResource,LaboratoryLevel,UpgradeCost,UpgradeTimeH,Hitpoints,DPS,DisableProduction,EnabledBySuperLicence,IconSWF,IconExportName,HousingSpace",
@@ -130,6 +131,14 @@ export const rawFiles: Record<keyof Tables, string> = {
     "Name,TID,AttackRange,AirTargets,GroundTargets,OnlyHealDamagedTargets",
     "String,String,int,boolean,boolean,boolean",
     "Zapper,TID_ZAPPER,1000,TRUE,TRUE,",
+  ),
+  builderBaseStages: csv(
+    "Name,BuilderHallLevel,DefaultScenery,Defenses,Traps,Cannon2,Star Laboratory",
+    "String,int,String,int,int,int,int",
+    "1,2,BBDefault,3,2,1,1",
+    ",3,,4,,,",
+    "2,2,BB_Stage2,2,1,1,",
+    ",3,,,,2,",
   ),
   resources: csv(
     "Name,IconSWF,IconExportName",

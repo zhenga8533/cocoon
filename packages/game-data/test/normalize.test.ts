@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSupercellCsv } from "../pipeline/csv.ts";
-import { buildBundle, readTexts } from "../pipeline/normalize.ts";
+import { buildBundle, readBuilderBaseStages, readTexts } from "../pipeline/normalize.ts";
 import { tables, texts } from "./fixtures.ts";
 
 const { bundle, warnings } = buildBundle({
@@ -322,6 +322,85 @@ describe("buildBundle", () => {
 
   it("separates builder base items that share a name", () => {
     expect(item("cannon-bb")).toMatchObject({ village: "builderBase", id: 1_000_009 });
+  });
+
+  it("reads the Builder Base's stages, repeating blank cells from the row above", () => {
+    const cannon = item("cannon-bb").id;
+    const lab = item("star-laboratory-bb").id;
+    expect(item("builder-hall-bb").stage).toBe(1);
+    expect(item("star-laboratory-bb").stage).toBeUndefined();
+    expect(bundle.builderBaseStages).toEqual({
+      defenses: [cannon],
+      stages: [
+        {
+          stage: 1,
+          limits: [
+            {
+              hall: 2,
+              defenses: 3,
+              traps: 2,
+              buildings: [
+                { id: cannon, count: 1 },
+                { id: lab, count: 1 },
+              ],
+            },
+            {
+              hall: 3,
+              defenses: 4,
+              traps: 2,
+              buildings: [
+                { id: cannon, count: 1 },
+                { id: lab, count: 1 },
+              ],
+            },
+          ],
+        },
+        {
+          stage: 2,
+          limits: [
+            {
+              hall: 2,
+              defenses: 2,
+              traps: 1,
+              buildings: [
+                { id: cannon, count: 1 },
+                { id: lab, count: 0 },
+              ],
+            },
+            {
+              hall: 3,
+              defenses: 2,
+              traps: 1,
+              buildings: [
+                { id: cannon, count: 2 },
+                { id: lab, count: 0 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("warns about a stage column that isn't a building", () => {
+    const warnings: string[] = [];
+    const stages = readBuilderBaseStages(
+      {
+        buildings: tables.buildings,
+        builderBaseStages: parseSupercellCsv(
+          "Name,BuilderHallLevel,Defenses,Traps,Old Hut\nString,int,int,int,int\n1,6,13,12,1",
+        ),
+      },
+      [],
+      warnings,
+    );
+    expect(stages.stages[0]?.limits[0]).toEqual({
+      hall: 6,
+      defenses: 13,
+      traps: 12,
+      buildings: [],
+    });
+    expect(warnings).toEqual(['bb_stages: unknown building "Old Hut", skipped']);
   });
 
   it("records the source version and has no warnings for clean input", () => {

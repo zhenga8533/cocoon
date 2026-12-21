@@ -8,8 +8,11 @@ import {
   LAYOUT_SIZE,
   type Layout,
   layoutPieces,
+  layoutStages,
   occupancy,
   placedCounts,
+  stagePieces,
+  stageRules,
   tidyLayout,
 } from "../src/layout";
 
@@ -78,10 +81,106 @@ describe("tidyLayout", () => {
         { id: cannon, x: 10, y: 10 },
       ],
     };
-    expect(tidyLayout(layout, pieces).placements).toEqual([
+    expect(tidyLayout(bundle, layout).placements).toEqual([
       { id: townHall, x: 20, y: 20 },
       { id: cannon, x: 10, y: 10 },
     ]);
+  });
+
+  it("drops stages a village doesn't have", () => {
+    const layout: Layout = {
+      townHall: 17,
+      placements: [
+        { id: cannon, x: 10, y: 10, stage: 2 },
+        { id: cannon, x: 14, y: 10 },
+      ],
+    };
+    expect(tidyLayout(bundle, layout).placements).toEqual([{ id: cannon, x: 14, y: 10 }]);
+  });
+});
+
+describe("Builder Base stages", () => {
+  const bb = (key: string) => {
+    const found = bundle.items.find((item) => item.key === key && item.village === "builderBase");
+    if (!found) throw new Error(`no ${key}`);
+    return found.id;
+  };
+  const allowed = (list: { item: { id: number }; allowed: number }[], id: number) =>
+    list.find((p) => p.item.id === id)?.allowed ?? 0;
+
+  it("lists the Builder Base's pieces by Builder Hall, its halls one each", () => {
+    const bh10 = layoutPieces(bundle, 10, "builderBase");
+    expect(bh10.every((p) => p.item.village === "builderBase")).toBe(true);
+    expect(allowed(bh10, bb("builder-hall-bb"))).toBe(1);
+    expect(allowed(bh10, bb("ottos-outpost-bb"))).toBe(1);
+    expect(allowed(bh10, bb("army-camp-bb"))).toBe(6);
+    expect(allowed(layoutPieces(bundle, 5, "builderBase"), bb("ottos-outpost-bb"))).toBe(0);
+  });
+
+  it("has a second stage from the Builder Hall level the game data starts it at", () => {
+    expect(layoutStages(bundle, 17, "home")).toEqual([1]);
+    expect(layoutStages(bundle, 5, "builderBase")).toEqual([1]);
+    expect(layoutStages(bundle, 6, "builderBase")).toEqual([1, 2]);
+    expect(stageRules(bundle, 5, "builderBase", 1).caps).toEqual([]);
+    expect(stageRules(bundle, 5, "builderBase", 2).pieces).toEqual([]);
+  });
+
+  it("limits each stage by the game data", () => {
+    const one = stageRules(bundle, 9, "builderBase", 1);
+    const two = stageRules(bundle, 9, "builderBase", 2);
+    expect(allowed(one.pieces, bb("builder-hall-bb"))).toBe(1);
+    expect(allowed(two.pieces, bb("builder-hall-bb"))).toBe(0);
+    expect(allowed(two.pieces, bb("ottos-outpost-bb"))).toBe(1);
+    expect(allowed(one.pieces, bb("army-camp-bb"))).toBe(4);
+    expect(allowed(two.pieces, bb("army-camp-bb"))).toBe(2);
+    expect(allowed(one.pieces, bb("wall-bb"))).toBe(100);
+    expect(allowed(two.pieces, bb("botos-shack-bb"))).toBe(0);
+    // Each kind of defense can go in either stage, up to the stage's cap on defenses together.
+    expect(allowed(two.pieces, bb("cannon-bb"))).toBe(3);
+    expect(one.caps.find((cap) => cap.group === "defenses")).toMatchObject({ max: 14 });
+    expect(one.caps.find((cap) => cap.group === "defenses")?.ids.has(bb("cannon-bb"))).toBe(true);
+    expect(two.caps.find((cap) => cap.group === "traps")?.ids.has(bb("mine-bb"))).toBe(true);
+  });
+
+  it("counts what other stages hold against a stage's room", () => {
+    const layout: Layout = {
+      townHall: 9,
+      village: "builderBase",
+      placements: [
+        { id: bb("cannon-bb"), x: 0, y: 0 },
+        { id: bb("cannon-bb"), x: 4, y: 0 },
+        { id: bb("cannon-bb"), x: 0, y: 0, stage: 2 },
+      ],
+    };
+    expect(allowed(stagePieces(bundle, layout, 2).pieces, bb("cannon-bb"))).toBe(1);
+    expect(allowed(stagePieces(bundle, layout, 1).pieces, bb("cannon-bb"))).toBe(2);
+  });
+
+  it("keeps stages apart when tidying, and holds each to its caps", () => {
+    const camp = bb("army-camp-bb");
+    const layout: Layout = {
+      townHall: 6,
+      village: "builderBase",
+      placements: [
+        { id: bb("builder-hall-bb"), x: 20, y: 20 },
+        // The same tiles in another stage are free ground.
+        { id: bb("ottos-outpost-bb"), x: 20, y: 20, stage: 2 },
+        { id: bb("builder-hall-bb"), x: 0, y: 30, stage: 2 }, // not in stage 2
+        ...[0, 3, 6, 9, 12].map((x) => ({ id: camp, x, y: 0 })), // five; stage 1 holds four
+        { id: camp, x: 0, y: 0, stage: 2 },
+        { id: camp, x: 3, y: 0, stage: 2 }, // a sixth: more than Builder Hall 6 has
+      ],
+    };
+    expect(tidyLayout(bundle, layout)).toEqual({
+      townHall: 6,
+      village: "builderBase",
+      placements: [
+        { id: bb("builder-hall-bb"), x: 20, y: 20 },
+        { id: bb("ottos-outpost-bb"), x: 20, y: 20, stage: 2 },
+        ...[0, 3, 6, 9].map((x) => ({ id: camp, x, y: 0 })),
+        { id: camp, x: 0, y: 0, stage: 2 },
+      ],
+    });
   });
 });
 
@@ -125,5 +224,22 @@ describe("layout codes", () => {
     );
     // Cut short.
     expect(decodeLayout(encodeLayout(layout).slice(0, 12))).toBeNull();
+  });
+
+  it("round-trips a Builder Base layout with its stages", () => {
+    const staged: Layout = {
+      townHall: 9,
+      village: "builderBase",
+      placements: [
+        { id: 1_000_100, x: 20, y: 20 },
+        { id: 1_000_101, x: 20, y: 20, stage: 2, facing: 90 },
+        { id: 1_000_102, x: 3, y: 4, stage: 2, alt: true },
+      ],
+    };
+    expect(decodeLayout(encodeLayout(staged))).toEqual(staged);
+    // Home codes keep their first version, so links shared before still read the same.
+    expect(decodeLayout(encodeLayout(layout))?.village).toBeUndefined();
+    expect(encodeLayout(layout).startsWith("AR")).toBe(true);
+    expect(decodeLayout(encodeLayout(staged).slice(0, -2))).toBeNull();
   });
 });

@@ -45,7 +45,9 @@ Early scaffold. Working today:
   building, trap and wall your Town Hall allows on the 44 by 44 map, saved in your browser and
   shared by link) with a coverage view: ground and air heat maps of where the defenses reach,
   range rings, defense modes, which way Air Sweepers and Firespitters face, and the buildings
-  fewest defenses protect, plus a generator for a starting base at any Town Hall
+  fewest defenses protect, plus a generator for a starting base at any Town Hall. Builder Base
+  layouts work the same way, each stage on its own map from Builder Hall 6, held to the game's
+  limits for each stage
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
   the newest game version, refreshed automatically
 

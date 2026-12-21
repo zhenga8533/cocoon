@@ -107,6 +107,12 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   collectors and drills (`RESOURCE_PRODUCTION_LOOT_PERCENTAGE*`); and `hallDifference`, the
   percent of loot by the attacker's Town Hall minus the defender's (`LOOT_MULTIPLIER_BY_TH_DIFF`,
   from four below to four above).
+- **`builderBaseStages`** holds the Builder Base's stages (`bb_stages.csv`): for each stage and
+  each Builder Hall level from the one stages start at, the most defenses (`Defenses`) and traps
+  (`Traps`) it holds, and the most of each building named by a column (army camps, walls and so
+  on). A blank cell repeats the row above. `defenses` lists the buildings that count as defenses
+  (`BuildingClass` `Defense`). A building that stands in one stage only has a `stage` (the
+  `Stage` column of `buildings.csv`): the Builder Hall in stage 1, O.T.T.O's Outpost in stage 2.
 
 Skipped for now: seasonal troops, guardians, supercharges, clan
 capital, decorations and obstacles.

@@ -2,36 +2,42 @@ import {
   decodeLayout,
   encodeLayout,
   generateLayout,
+  isHall,
   LAYOUT_SIZE,
   type Layout,
-  layoutPieces,
+  layoutVillage,
   tidyLayout,
 } from "@cocoon/core";
-import type { GameDataBundle } from "@cocoon/game-data";
+import type { GameDataBundle, Village } from "@cocoon/game-data";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, Copy, LayoutGrid, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { newSeed, type SavedLayout, useLayouts } from "../layouts";
+import { hallName, maxHallLevel, newSeed, type SavedLayout, useLayouts } from "../layouts";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Field } from "../ui/Field";
 import { Input } from "../ui/Input";
+import { Select } from "../ui/Select";
 import { LayoutEditor } from "./LayoutEditor";
 import { TownHallSelect } from "./TownHallSelect";
 
-const TOWN_HALL = "town-hall";
-
-/** A fresh layout: the Town Hall in the middle of the map. */
-function newLayout(bundle: GameDataBundle, townHall: number): Layout {
-  const hall = bundle.items.find((i) => i.key === TOWN_HALL && i.village === "home");
+/** A fresh layout: the hall in the middle of the map. */
+function newLayout(bundle: GameDataBundle, townHall: number, village: Village): Layout {
+  const hall = bundle.items.find((i) => i.village === village && isHall(i));
   const size = hall?.size ?? 4;
   const middle = Math.floor((LAYOUT_SIZE - size) / 2);
   return {
     townHall,
+    ...(village === "builderBase" ? { village } : {}),
     placements: hall ? [{ id: hall.id, x: middle, y: middle }] : [],
   };
 }
+
+const VILLAGES = [
+  { value: "home" as const, label: "Home village" },
+  { value: "builderBase" as const, label: "Builder Base" },
+];
 
 /**
  * Base layouts: the saved ones, one open in the editor, or one opened from a shared link. The
@@ -54,7 +60,7 @@ export function Layouts({
 }) {
   const saved = useLayouts((state) => (layoutId ? state.layouts[layoutId] : undefined));
   if (share) return <SharedLayout bundle={bundle} code={share} maxTownHall={maxTownHall} />;
-  if (saved) return <SavedLayoutEditor bundle={bundle} saved={saved} maxTownHall={maxTownHall} />;
+  if (saved) return <SavedLayoutEditor bundle={bundle} saved={saved} />;
   return (
     <LayoutList
       bundle={bundle}
@@ -84,14 +90,19 @@ function LayoutList({
   const create = useLayouts((state) => state.create);
   const remove = useLayouts((state) => state.remove);
   const list = Object.values(layouts).toSorted((a, b) => b.updatedAt - a.updatedAt);
+  const [village, setVillage] = useState<Village>("home");
+  const maxBuilderHall = maxHallLevel(bundle, "builderBase");
+  const [builderHall, setBuilderHall] = useState(maxBuilderHall);
+  const level = village === "home" ? townHall : Math.min(builderHall, maxBuilderHall);
+  const hall = hallName(village);
 
   const start = () => {
-    const id = create(`Town Hall ${townHall} layout`, newLayout(bundle, townHall));
+    const id = create(`${hall} ${level} layout`, newLayout(bundle, level, village));
     navigate({ search: (prev) => ({ ...prev, layout: id }) });
   };
   const generate = () => {
-    const layout = generateLayout(bundle, townHall, { seed: newSeed() });
-    const id = create(`Town Hall ${townHall} base`, layout);
+    const layout = generateLayout(bundle, level, { seed: newSeed(), village });
+    const id = create(`${hall} ${level} base`, layout);
     navigate({ search: (prev) => ({ ...prev, layout: id }) });
   };
 
@@ -102,7 +113,19 @@ function LayoutList({
         icon={<Plus />}
         description="Draw a base on the village map, or start from a generated one."
       >
-        <TownHallSelect value={townHall} max={maxTownHall} onValueChange={onTownHallChange} />
+        <Field label="Village">
+          <Select value={village} onValueChange={setVillage} options={VILLAGES} />
+        </Field>
+        {village === "home" ? (
+          <TownHallSelect value={townHall} max={maxTownHall} onValueChange={onTownHallChange} />
+        ) : (
+          <TownHallSelect
+            label="Builder Hall"
+            value={level}
+            max={maxBuilderHall}
+            onValueChange={setBuilderHall}
+          />
+        )}
         <div className="flex flex-wrap gap-2">
           <Button onClick={start}>
             <Plus aria-hidden />
@@ -114,9 +137,10 @@ function LayoutList({
           </Button>
         </div>
         <p className="text-muted text-xs">
-          A generated base puts the Town Hall in the middle of walled compartments, spreads the
-          defenses so each building is covered, and keeps support buildings outside. It's a starting
-          point to adjust, not a tested war base.
+          A generated base puts the hall in the middle of walled compartments, spreads the defenses
+          so each building is covered, and keeps support buildings outside. From Builder Hall 6, the
+          Builder Base gets a base for each stage. It's a starting point to adjust, not a tested
+          base.
         </p>
       </Card>
       <Card
@@ -138,7 +162,8 @@ function LayoutList({
                 >
                   <span className="truncate font-medium">{layout.name || "Untitled"}</span>
                   <span className="text-muted text-xs">
-                    Town Hall {layout.townHall} · {layout.placements.length} placed · changed{" "}
+                    {hallName(layoutVillage(layout))} {layout.townHall} · {layout.placements.length}{" "}
+                    placed · changed{" "}
                     {new Date(layout.updatedAt).toLocaleDateString(undefined, {
                       dateStyle: "medium",
                     })}
@@ -164,15 +189,7 @@ function LayoutList({
   );
 }
 
-function SavedLayoutEditor({
-  bundle,
-  saved,
-  maxTownHall,
-}: {
-  bundle: GameDataBundle;
-  saved: SavedLayout;
-  maxTownHall: number;
-}) {
+function SavedLayoutEditor({ bundle, saved }: { bundle: GameDataBundle; saved: SavedLayout }) {
   const update = useLayouts((state) => state.update);
   return (
     <div className="flex flex-col gap-4">
@@ -180,7 +197,7 @@ function SavedLayoutEditor({
         name={saved.name}
         onNameChange={(name) => update(saved.id, { name })}
         townHall={saved.townHall}
-        maxTownHall={maxTownHall}
+        maxTownHall={maxHallLevel(bundle, layoutVillage(saved))}
         onTownHallChange={(townHall) => update(saved.id, { townHall })}
         layout={saved}
       />
@@ -208,8 +225,8 @@ function SharedLayout({
   const decoded = useMemo(() => {
     const layout = decodeLayout(code);
     if (!layout) return null;
-    const townHall = Math.min(layout.townHall, maxTownHall);
-    return tidyLayout({ ...layout, townHall }, layoutPieces(bundle, townHall));
+    const max = layout.village ? maxHallLevel(bundle, layout.village) : maxTownHall;
+    return tidyLayout(bundle, { ...layout, townHall: Math.min(layout.townHall, max) });
   }, [bundle, code, maxTownHall]);
   const [layout, setLayout] = useState(decoded);
   const [name, setName] = useState("Shared layout");
@@ -232,7 +249,7 @@ function SharedLayout({
         name={name}
         onNameChange={setName}
         townHall={layout.townHall}
-        maxTownHall={maxTownHall}
+        maxTownHall={layout.village ? maxHallLevel(bundle, layout.village) : maxTownHall}
         onTownHallChange={(townHall) => setLayout({ ...layout, townHall })}
         layout={layout}
         extra={
@@ -294,7 +311,12 @@ function EditorBar({
           <Input value={name} maxLength={80} onValueChange={(value) => onNameChange(value)} />
         </Field>
         <div className="min-w-52">
-          <TownHallSelect value={townHall} max={maxTownHall} onValueChange={onTownHallChange} />
+          <TownHallSelect
+            label={hallName(layoutVillage(layout))}
+            value={townHall}
+            max={maxTownHall}
+            onValueChange={onTownHallChange}
+          />
         </div>
         <div className="flex flex-wrap gap-2">
           {extra}

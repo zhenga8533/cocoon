@@ -3,6 +3,7 @@ import {
   type Attack,
   type AttackMode,
   type Boosts,
+  type BuilderBaseStages,
   type Cost,
   GameDataBundle,
   type HallLoot,
@@ -10,6 +11,7 @@ import {
   LevelArt,
   type LootRules,
   type Resource,
+  type StageLimits,
   type SuperTroop,
   type SuperTroopBoosts,
   type Upgradable,
@@ -250,7 +252,9 @@ export function buildBundle(input: BundleInput): BundleResult {
     kind: Kind,
     village: Village,
     allLevels: UpgradeLevel[],
-    extra: Partial<Pick<Upgradable, "size" | "countByHall" | "housingSpace" | "attack">> = {},
+    extra: Partial<
+      Pick<Upgradable, "size" | "countByHall" | "housingSpace" | "attack" | "stage">
+    > = {},
   ) => {
     const { tid, name } = nameOf(entry);
     const icon = iconOf(entry);
@@ -350,10 +354,12 @@ export function buildBundle(input: BundleInput): BundleResult {
     const size = int(entry.rows[0], "Width");
     const counts = countsByName.get(entry.name);
     const attack = table === "buildings" ? attackOf(entry) : undefined;
+    const stage = village === "builderBase" ? int(entry.rows[0], "Stage") : undefined;
     push(entry, ID_BASE[table], table === "buildings" ? "building" : "trap", village, levels, {
       ...(size ? { size } : {}),
       ...(counts ? { countByHall: counts } : {}),
       ...(attack ? { attack } : {}),
+      ...(stage && stage > 0 ? { stage } : {}),
     });
   };
 
@@ -665,8 +671,72 @@ export function buildBundle(input: BundleInput): BundleResult {
     superTroops,
     superTroopBoosts: readSuperTroopBoosts(tables.globals, superList),
     loot: readLoot(tables.townHallLevels, tables.globals),
+    builderBaseStages: readBuilderBaseStages(tables, items, warnings),
   });
   return { bundle, warnings };
+}
+
+/**
+ * The Builder Base's stages, from `logic/bb_stages.csv`: one entry per stage, one row per Builder
+ * Hall level. `Defenses` and `Traps` cap how many the stage holds; every other column is a building,
+ * by its row name in `logic/buildings.csv`. A blank cell repeats the row above.
+ */
+export function readBuilderBaseStages(
+  tables: Pick<Tables, "builderBaseStages" | "buildings">,
+  items: readonly Upgradable[],
+  warnings: string[],
+): BuilderBaseStages {
+  const table = tables.builderBaseStages;
+  const ids = new Set(items.map((item) => item.id));
+  const buildingIds = new Map<string, number>();
+  const defenses: number[] = [];
+  for (const entry of tables.buildings.entries) {
+    const id = ID_BASE.buildings + entry.index;
+    if (!ids.has(id) || villageOf(entry) !== "builderBase") continue;
+    buildingIds.set(entry.name, id);
+    if (text(entryValue(entry, "BuildingClass")) === "Defense") defenses.push(id);
+  }
+  const columns = table.columns.filter(
+    (column) =>
+      !["Name", "BuilderHallLevel", "DefaultScenery", "Defenses", "Traps"].includes(column),
+  );
+  for (const column of columns) {
+    if (!buildingIds.has(column)) warnings.push(`bb_stages: unknown building "${column}", skipped`);
+  }
+  const stages = table.entries.map((entry) => {
+    const stage = Number(entry.name);
+    if (!Number.isInteger(stage) || stage < 1) {
+      throw new PipelineError(`bb_stages/${entry.name}`, "stage names must be numbers");
+    }
+    const previous: Partial<Record<string, number>> = {};
+    const limits = entry.rows.map((row, i): StageLimits => {
+      const number = (column: string) => {
+        const value = int(row, column) ?? previous[column];
+        if (value !== undefined) previous[column] = value;
+        return value;
+      };
+      const hall = number("BuilderHallLevel");
+      const defenseCap = number("Defenses");
+      const trapCap = number("Traps");
+      if (!hall || defenseCap === undefined || trapCap === undefined) {
+        throw new PipelineError(
+          `bb_stages/${entry.name}/${i + 1}`,
+          "missing hall, defenses or traps",
+        );
+      }
+      return {
+        hall,
+        defenses: defenseCap,
+        traps: trapCap,
+        buildings: columns.flatMap((column) => {
+          const id = buildingIds.get(column);
+          return id === undefined ? [] : [{ id, count: number(column) ?? 0 }];
+        }),
+      };
+    });
+    return { stage, limits };
+  });
+  return { defenses, stages };
 }
 
 /** The icon of each resource the bundle uses, from `IconSWF` and `IconExportName`. */

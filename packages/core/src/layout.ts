@@ -1,10 +1,16 @@
-import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
+import type { GameDataBundle, StageLimits, Upgradable, Village } from "@cocoon/game-data";
 import { maxLevelAt } from "./planner";
 
-/** Tiles along each side of the home village's buildable area. */
+/** Tiles along each side of a village's buildable area. */
 export const LAYOUT_SIZE = 44;
 
-const TOWN_HALL = "town-hall";
+/** Each village's hall, whose level a layout is for, and its walls. */
+const HALLS: Record<Village, string> = { home: "town-hall", builderBase: "builder-hall-bb" };
+const WALLS: Record<Village, string> = { home: "wall", builderBase: "wall-bb" };
+
+/** The building a village's level is named for: the Town Hall or the Builder Hall. */
+export const isHall = (item: Upgradable) => HALLS[item.village] === item.key;
+export const isWall = (item: Upgradable) => WALLS[item.village] === item.key;
 
 /** One building, trap or wall on the map: its game-data id and its top-left tile. */
 export interface Placement {
@@ -18,15 +24,23 @@ export interface Placement {
    * from the top of the map, a multiple of 45. Left out, it points up.
    */
   facing?: number;
+  /** Builder Base: the stage it stands in, from 2 up. Left out, it's in stage 1. */
+  stage?: number;
 }
 
 /** Facings a layout can record: every 45 degrees. */
 export const FACING_STEP = 45;
 
 export interface Layout {
+  /** The hall level the layout is for: the Town Hall's, or the Builder Hall's. */
   townHall: number;
+  /** Left out for the home village. */
+  village?: "builderBase";
   placements: Placement[];
 }
+
+export const layoutVillage = (layout: Layout): Village => layout.village ?? "home";
+export const stageOf = (placement: Placement) => placement.stage ?? 1;
 
 /** Something a Town Hall level can place: the item, its footprint in tiles and how many. */
 export interface LayoutPiece {
@@ -36,26 +50,127 @@ export interface LayoutPiece {
 }
 
 /**
- * The home village's buildings, traps and walls a Town Hall level can have, in game-data order.
- * The Town Hall itself is always one.
+ * The buildings, traps and walls a village can have at a hall level, in game-data order, across
+ * all its stages. The hall itself is always one; a building the game gives a stage without a count
+ * (O.T.T.O's Outpost) is one from the hall level it's built at.
  */
-export function layoutPieces(bundle: GameDataBundle, townHall: number): LayoutPiece[] {
+export function layoutPieces(
+  bundle: GameDataBundle,
+  townHall: number,
+  village: Village = "home",
+): LayoutPiece[] {
   const pieces: LayoutPiece[] = [];
   for (const item of bundle.items) {
-    if (item.village !== "home" || (item.kind !== "building" && item.kind !== "trap")) continue;
+    if (item.village !== village || (item.kind !== "building" && item.kind !== "trap")) continue;
     if (!item.size) continue;
-    const allowed = item.key === TOWN_HALL ? 1 : (item.countByHall?.[townHall - 1] ?? 0);
+    const allowed = isHall(item)
+      ? 1
+      : (item.countByHall?.[townHall - 1] ??
+        (item.stage && (item.levels[0]?.hallLevel ?? Infinity) <= townHall ? 1 : 0));
     if (allowed > 0) pieces.push({ item, size: item.size, allowed });
   }
   return pieces;
 }
 
+/** The limits a Builder Base stage has at a hall level; none below the level stages start. */
+function stageLimitsAt(
+  bundle: GameDataBundle,
+  townHall: number,
+  stage: number,
+): StageLimits | undefined {
+  const limits = bundle.builderBaseStages?.stages.find((s) => s.stage === stage)?.limits ?? [];
+  return limits.filter((l) => l.hall <= townHall).at(-1);
+}
+
 /**
- * The level a piece is shown at in a village of `townHall`: the Town Hall is that level, anything
- * else the highest level that Town Hall allows.
+ * The stages a village is fought in at a hall level, each a base of its own: just 1 for the home
+ * village, and for the Builder Base until its second stage opens.
+ */
+export function layoutStages(bundle: GameDataBundle, townHall: number, village: Village): number[] {
+  if (village === "home") return [1];
+  const stages = (bundle.builderBaseStages?.stages ?? [])
+    .map((s) => s.stage)
+    .filter((stage) => stageLimitsAt(bundle, townHall, stage))
+    .sort((a, b) => a - b);
+  return stages.length > 1 ? stages : [1];
+}
+
+/** A cap a stage puts on a group of pieces together: its defenses, or its traps. */
+export interface StageCap {
+  group: "defenses" | "traps";
+  ids: ReadonlySet<number>;
+  max: number;
+}
+
+export interface StageRules {
+  /** What the stage can hold on its own: `allowed` is the most of each, whatever other stages hold. */
+  pieces: LayoutPiece[];
+  caps: StageCap[];
+}
+
+/** What one stage of a village can hold at a hall level. */
+export function stageRules(
+  bundle: GameDataBundle,
+  townHall: number,
+  village: Village,
+  stage: number,
+): StageRules {
+  const all = layoutPieces(bundle, townHall, village);
+  const limits =
+    layoutStages(bundle, townHall, village).length > 1
+      ? stageLimitsAt(bundle, townHall, stage)
+      : undefined;
+  if (!limits) return { pieces: stage === 1 ? all : [], caps: [] };
+  const counts = new Map(limits.buildings.map((b) => [b.id, b.count]));
+  const pieces = all.flatMap((piece) => {
+    if (piece.item.stage !== undefined && piece.item.stage !== stage) return [];
+    const allowed = Math.min(piece.allowed, counts.get(piece.item.id) ?? piece.allowed);
+    return allowed > 0 ? [{ ...piece, allowed }] : [];
+  });
+  const defenses = new Set(bundle.builderBaseStages?.defenses ?? []);
+  const ids = (keep: (piece: LayoutPiece) => boolean) =>
+    new Set(pieces.filter(keep).map((piece) => piece.item.id));
+  return {
+    pieces,
+    caps: [
+      { group: "defenses", ids: ids((p) => defenses.has(p.item.id)), max: limits.defenses },
+      { group: "traps", ids: ids((p) => p.item.kind === "trap"), max: limits.traps },
+    ],
+  };
+}
+
+/**
+ * What can still go in one stage of a layout: each piece's `allowed` is the most this stage can
+ * hold given what the layout's other stages already hold.
+ */
+export function stagePieces(bundle: GameDataBundle, layout: Layout, stage: number): StageRules {
+  const village = layoutVillage(layout);
+  const totals = new Map(
+    layoutPieces(bundle, layout.townHall, village).map((p) => [p.item.id, p.allowed]),
+  );
+  const elsewhere = placedCounts(layout.placements.filter((p) => stageOf(p) !== stage));
+  const rules = stageRules(bundle, layout.townHall, village, stage);
+  return {
+    pieces: rules.pieces.map((piece) => ({
+      ...piece,
+      allowed: Math.max(
+        0,
+        Math.min(
+          piece.allowed,
+          (totals.get(piece.item.id) ?? 0) - (elsewhere.get(piece.item.id) ?? 0),
+        ),
+      ),
+    })),
+    caps: rules.caps,
+  };
+}
+
+/**
+ * The level a piece is shown at in a village of `townHall`: the hall is that level, anything else
+ * the highest level that hall allows.
  */
 export function layoutLevel(item: Upgradable, townHall: number): number {
-  if (item.key === TOWN_HALL) return Math.min(townHall, item.levels.length);
+  if (isHall(item)) return Math.min(townHall, item.levels.length);
   return Math.max(1, maxLevelAt(item, townHall));
 }
 
@@ -101,26 +216,49 @@ export function placedCounts(placements: readonly Placement[]): Map<number, numb
 }
 
 /**
- * Keeps what can stand on the map: known pieces, inside it, not overlapping what came before, and
- * no more of each than the Town Hall allows. For layouts read from a link or older game data.
+ * Keeps what can stand on the map: known pieces in a stage the village has, inside the map, not
+ * overlapping what came before in their stage, and no more of each than the hall and the stage
+ * allow. For layouts read from a link or older game data.
  */
-export function tidyLayout(layout: Layout, pieces: readonly LayoutPiece[]): Layout {
-  const byId = new Map(pieces.map((piece) => [piece.item.id, piece]));
+export function tidyLayout(bundle: GameDataBundle, layout: Layout): Layout {
+  const village = layoutVillage(layout);
+  const totals = new Map(
+    layoutPieces(bundle, layout.townHall, village).map((p) => [p.item.id, p.allowed]),
+  );
+  const stages = new Map(
+    layoutStages(bundle, layout.townHall, village).map((stage) => {
+      const rules = stageRules(bundle, layout.townHall, village, stage);
+      return [
+        stage,
+        {
+          byId: new Map(rules.pieces.map((piece) => [piece.item.id, piece])),
+          caps: rules.caps.map((cap) => ({ ...cap, used: 0 })),
+          counts: new Map<number, number>(),
+          grid: new Int16Array(LAYOUT_SIZE * LAYOUT_SIZE).fill(-1),
+        },
+      ];
+    }),
+  );
   const kept: Placement[] = [];
   const counts = new Map<number, number>();
-  const grid = new Int16Array(LAYOUT_SIZE * LAYOUT_SIZE).fill(-1);
   for (const placement of layout.placements) {
-    const piece = byId.get(placement.id);
-    if (!piece) continue;
+    const stage = stages.get(stageOf(placement));
+    const piece = stage?.byId.get(placement.id);
+    if (!stage || !piece) continue;
     const count = counts.get(placement.id) ?? 0;
-    if (count >= piece.allowed) continue;
-    if (!fits(grid, piece.size, placement.x, placement.y)) continue;
+    const inStage = stage.counts.get(placement.id) ?? 0;
+    if (count >= (totals.get(placement.id) ?? 0) || inStage >= piece.allowed) continue;
+    const caps = stage.caps.filter((cap) => cap.ids.has(placement.id));
+    if (caps.some((cap) => cap.used >= cap.max)) continue;
+    if (!fits(stage.grid, piece.size, placement.x, placement.y)) continue;
     for (let dy = 0; dy < piece.size; dy++) {
       for (let dx = 0; dx < piece.size; dx++) {
-        grid[(placement.y + dy) * LAYOUT_SIZE + placement.x + dx] = kept.length;
+        stage.grid[(placement.y + dy) * LAYOUT_SIZE + placement.x + dx] = kept.length;
       }
     }
     counts.set(placement.id, count + 1);
+    stage.counts.set(placement.id, inStage + 1);
+    for (const cap of caps) cap.used++;
     const step = piece.item.attack?.aimStepDegrees;
     const facing = placement.facing;
     kept.push({
@@ -129,24 +267,38 @@ export function tidyLayout(layout: Layout, pieces: readonly LayoutPiece[]): Layo
       y: placement.y,
       ...(placement.alt ? { alt: true as const } : {}),
       ...(step && facing && facing > 0 && facing < 360 && facing % step === 0 ? { facing } : {}),
+      ...(stageOf(placement) > 1 ? { stage: stageOf(placement) } : {}),
     });
   }
-  return { townHall: layout.townHall, placements: kept };
+  return {
+    townHall: layout.townHall,
+    ...(village === "builderBase" ? { village } : {}),
+    placements: kept,
+  };
 }
 
+/** Home village layouts in one stage. */
 const CODE_VERSION = 1;
+/** Any layout: the village, and the pieces stage by stage. */
+const STAGED_CODE_VERSION = 2;
 const ALT_BIT = 0x80;
 const COORD_BITS = 0x3f;
 
 /**
- * A layout as a short, URL-safe code: a version, the Town Hall, then for each kind of piece its id,
- * how many and their tiles. Numbers are LEB128 varints; tiles are one byte per coordinate. The map
- * needs only six bits of each, so the rest hold a defense's settings: the x byte's top bit says it's
- * in its other mode, and its next bit with the y byte's top two bits are its facing in 45 degree
- * steps.
+ * A layout as a short, URL-safe code. Numbers are LEB128 varints; tiles are one byte per coordinate.
+ *
+ * Version 1, for home villages: the Town Hall, then for each kind of piece its id, how many and
+ * their tiles. Version 2 puts the village (0 home, 1 Builder Base) before the hall, and after it how
+ * many stages follow, each its number, how many kinds of piece, then the kinds as in version 1.
+ *
+ * The map needs only six bits of each coordinate, so the rest hold a defense's settings: the x
+ * byte's top bit says it's in its other mode, and its next bit with the y byte's top two bits are
+ * its facing in 45 degree steps.
  */
 export function encodeLayout(layout: Layout): string {
-  const bytes: number[] = [CODE_VERSION];
+  const village = layoutVillage(layout);
+  const staged = village !== "home" || layout.placements.some((p) => stageOf(p) !== 1);
+  const bytes: number[] = [staged ? STAGED_CODE_VERSION : CODE_VERSION];
   const varint = (value: number) => {
     let rest = value;
     while (rest >= 0x80) {
@@ -155,18 +307,37 @@ export function encodeLayout(layout: Layout): string {
     }
     bytes.push(rest);
   };
-  varint(layout.townHall);
-  const byId = new Map<number, Placement[]>();
-  for (const placement of layout.placements) {
-    byId.set(placement.id, [...(byId.get(placement.id) ?? []), placement]);
-  }
-  for (const [id, placements] of byId) {
-    varint(id);
-    varint(placements.length);
-    for (const { x, y, alt, facing } of placements) {
-      const turn = Math.round((facing ?? 0) / FACING_STEP) & 0b111;
-      bytes.push((alt ? ALT_BIT : 0) | ((turn & 1) << 6) | x, ((turn >> 1) << 6) | y);
+  const pieces = (placements: readonly Placement[]) => {
+    const byId = new Map<number, Placement[]>();
+    for (const placement of placements) {
+      byId.set(placement.id, [...(byId.get(placement.id) ?? []), placement]);
     }
+    return byId;
+  };
+  const write = (byId: Map<number, Placement[]>) => {
+    for (const [id, placements] of byId) {
+      varint(id);
+      varint(placements.length);
+      for (const { x, y, alt, facing } of placements) {
+        const turn = Math.round((facing ?? 0) / FACING_STEP) & 0b111;
+        bytes.push((alt ? ALT_BIT : 0) | ((turn & 1) << 6) | x, ((turn >> 1) << 6) | y);
+      }
+    }
+  };
+  if (!staged) {
+    varint(layout.townHall);
+    write(pieces(layout.placements));
+    return toBase64Url(bytes);
+  }
+  varint(village === "builderBase" ? 1 : 0);
+  varint(layout.townHall);
+  const stages = [...new Set(layout.placements.map(stageOf))].sort((a, b) => a - b);
+  varint(stages.length);
+  for (const stage of stages) {
+    const byId = pieces(layout.placements.filter((p) => stageOf(p) === stage));
+    varint(stage);
+    varint(byId.size);
+    write(byId);
   }
   return toBase64Url(bytes);
 }
@@ -220,29 +391,50 @@ export function decodeLayout(code: string): Layout | null {
     }
     return null;
   };
-  if (bytes[at++] !== CODE_VERSION) return null;
-  const townHall = varint();
-  if (!townHall || townHall > 99) return null;
-  const placements: Placement[] = [];
-  while (at < bytes.length) {
-    const id = varint();
-    const count = varint();
-    if (id === null || count === null || at + count * 2 > bytes.length) return null;
-    for (let i = 0; i < count; i++) {
-      const first = bytes[at++] as number;
-      const second = bytes[at++] as number;
-      const x = first & COORD_BITS;
-      const y = second & COORD_BITS;
-      if (x >= LAYOUT_SIZE || y >= LAYOUT_SIZE) return null;
-      const turn = ((first >> 6) & 1) | ((second >> 6) << 1);
-      placements.push({
-        id,
-        x,
-        y,
-        ...(first & ALT_BIT ? { alt: true as const } : {}),
-        ...(turn ? { facing: turn * FACING_STEP } : {}),
-      });
+  /** Reads `kinds` kinds of piece (or all that are left), each placed in `stage`. */
+  const read = (placements: Placement[], stage: number, kinds = Infinity) => {
+    for (let kind = 0; kind < kinds && (kinds !== Infinity || at < bytes.length); kind++) {
+      const id = varint();
+      const count = varint();
+      if (id === null || count === null || at + count * 2 > bytes.length) return false;
+      for (let i = 0; i < count; i++) {
+        const first = bytes[at++] as number;
+        const second = bytes[at++] as number;
+        const x = first & COORD_BITS;
+        const y = second & COORD_BITS;
+        if (x >= LAYOUT_SIZE || y >= LAYOUT_SIZE) return false;
+        const turn = ((first >> 6) & 1) | ((second >> 6) << 1);
+        placements.push({
+          id,
+          x,
+          y,
+          ...(first & ALT_BIT ? { alt: true as const } : {}),
+          ...(turn ? { facing: turn * FACING_STEP } : {}),
+          ...(stage > 1 ? { stage } : {}),
+        });
+      }
     }
+    return true;
+  };
+  const version = bytes[at++];
+  const placements: Placement[] = [];
+  if (version === CODE_VERSION) {
+    const townHall = varint();
+    if (!townHall || townHall > 99 || !read(placements, 1)) return null;
+    return { townHall, placements };
   }
-  return { townHall, placements };
+  if (version !== STAGED_CODE_VERSION) return null;
+  const village = varint();
+  const townHall = varint();
+  const stages = varint();
+  if ((village !== 0 && village !== 1) || !townHall || townHall > 99 || stages === null) {
+    return null;
+  }
+  for (let i = 0; i < stages; i++) {
+    const stage = varint();
+    const kinds = varint();
+    if (!stage || stage > 9 || kinds === null || !read(placements, stage, kinds)) return null;
+  }
+  if (at !== bytes.length) return null;
+  return { townHall, ...(village === 1 ? { village: "builderBase" as const } : {}), placements };
 }
