@@ -1,7 +1,14 @@
 import type { GameDataBundle, Upgradable, UpgradeLevel } from "@cocoon/game-data";
 import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
-import { type Plan, PlanError, planVillage, sumTotals, townHallLevelOf } from "../src/planner";
+import {
+  type Plan,
+  PlanError,
+  type PlanOptions,
+  planVillage,
+  sumTotals,
+  townHallLevelOf,
+} from "../src/planner";
 import { createSampleVillage } from "../src/sampleVillage";
 import { VillageExport } from "../src/villageExport";
 
@@ -565,5 +572,60 @@ describe("the Builder Base on the real game data", () => {
   it("needs a Builder Base", () => {
     const village = VillageExport.parse({ buildings: [{ data: id("town-hall"), lvl: 3 }] });
     expect(() => planVillage(real, village, { village: "builderBase" })).toThrow(PlanError);
+  });
+});
+
+describe("the Clock Tower", () => {
+  const real = realBundle as GameDataBundle;
+  const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+  const village = (clockTower: number, cooldown?: number) =>
+    VillageExport.parse({
+      buildings: [{ data: id("town-hall"), lvl: 12 }],
+      buildings2: [
+        { data: id("builder-hall-bb"), lvl: 6 },
+        { data: id("star-laboratory-bb"), lvl: 5 },
+        { data: id("builder-barracks-bb"), lvl: 6 },
+        ...(clockTower ? [{ data: id("clock-tower-bb"), lvl: clockTower }] : []),
+      ],
+      units2: [{ data: id("raged-barbarian-bb"), lvl: 10 }],
+      ...(cooldown === undefined ? {} : { boosts: { clocktower_cooldown: cooldown } }),
+    });
+  const plan = (v: VillageExport, options: PlanOptions = {}) =>
+    planVillage(real, v, { village: "builderBase", ...options });
+  const builders = (p: Plan) => p.schedule.pools.builder.makespanSeconds;
+  const lab = (p: Plan) => p.schedule.pools.lab.makespanSeconds;
+
+  it("boosts the builders and Star Laboratory each time it's ready", () => {
+    const off = plan(village(5, 3_600), { clockTower: false });
+    const on = plan(village(5, 3_600));
+    expect(on.clockTower).toEqual({
+      level: 5,
+      factor: 10,
+      boostSeconds: 22 * 60,
+      cooldownSeconds: 22 * 3_600,
+      readyInSeconds: 3_600,
+    });
+    expect(off.clockTower?.level).toBe(5);
+    expect(builders(on)).toBeLessThan(builders(off));
+    expect(lab(on)).toBeLessThan(lab(off));
+    // Each boost of 22 minutes at ten times the speed does 198 minutes of work in 22: about 176
+    // minutes saved in every 22 hours 22 minutes, on a worker busy all along.
+    const period = 22 * 3_600 + 22 * 60;
+    const saved = 9 * 22 * 60;
+    expect(lab(on)).toBeCloseTo((lab(off) * period) / (period + saved), -5);
+  });
+
+  it("drinks Clock Tower Potions from now, before the next free boost", () => {
+    const free = plan(village(5, 0));
+    const potions = plan(village(5, 0), { clockTowerPotions: 10 });
+    // Ten potions: 300 minutes at ten times the speed, 45 hours of work in 5.
+    expect(builders(free) - builders(potions)).toBeGreaterThan(30 * 3_600);
+  });
+
+  it("does nothing before it's built, and nothing at home", () => {
+    const none = plan(village(0));
+    expect(none.clockTower).toBeNull();
+    expect(builders(plan(village(0), { clockTowerPotions: 2 }))).toBe(builders(none));
+    expect(planVillage(real, village(5)).clockTower).toBeNull();
   });
 });

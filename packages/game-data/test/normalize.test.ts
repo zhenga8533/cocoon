@@ -522,6 +522,15 @@ describe("buildBundle", () => {
     });
   });
 
+  it("reads the Clock Tower's boost and potion from the globals", () => {
+    expect(bundle.clockTower).toEqual({
+      factor: 10,
+      durationSecondsByLevel: [14 * 60, 16 * 60],
+      cooldownSeconds: 22 * 3_600,
+      potionSeconds: 1_800,
+    });
+  });
+
   it("fails loudly on a missing potion global", () => {
     const globals = parseSupercellCsv(
       "Name,NumberValue\nString,int\nBOOSTER_BUILDERS_SPEEDUP,10\n",

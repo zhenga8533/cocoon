@@ -113,6 +113,7 @@ export {
   type ItemPlan,
   maxLevelAt,
   type Plan,
+  type PlanClockTower,
   PlanError,
   type PlannedTask,
   type PlanOptions,

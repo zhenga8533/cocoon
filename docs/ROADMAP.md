@@ -16,8 +16,8 @@
    village current between exports; guardians (Longshot, Smasher, Logger) take a builder, like
    heroes; the Builder's Apprentice and Lab Assistant from the export work every day they can;
    the Builder Base has a plan and tracker of its own (Builder Hall, Master Builder and O.T.T.O,
-   Star Laboratory). Next: the Clock Tower in Builder Base plans, and a real village export to
-   test the assumptions against.
+   Star Laboratory), with the Clock Tower's free boost each time it's ready and Clock Tower
+   Potions. Next: a real village export to test the assumptions against.
 4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
    Hall's room, with super troops (two kinds boosted at most), and shares them by link; a spell
    calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building

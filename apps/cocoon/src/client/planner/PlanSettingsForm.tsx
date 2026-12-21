@@ -7,13 +7,13 @@ import { NumberInput } from "../ui/NumberInput";
 import { RadioGroup } from "../ui/RadioGroup";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
-import { BUDGETED, GOLD_PASS_STEPS, type PlanSettings } from "./settings";
+import { BUDGETED, GOLD_PASS_STEPS, type VillagePlanSettings } from "./settings";
 import { VILLAGE_WORDS } from "./village";
 
 interface Props {
   plan: Plan;
-  settings: PlanSettings;
-  onChange: (changes: Partial<PlanSettings>) => void;
+  settings: VillagePlanSettings;
+  onChange: (changes: Partial<VillagePlanSettings>) => void;
 }
 
 const GOLD_PASS_OPTIONS = GOLD_PASS_STEPS.map((step) => ({
@@ -104,11 +104,12 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
         {!home && (
           <p className="text-muted text-xs">
             The Master Builder works alone until O.T.T.O's Outpost stands, then O.T.T.O lends a
-            hand. Potions, the Gold Pass, helpers, Books and Hammers work in the home village only,
-            and the Clock Tower isn't planned yet.
+            hand.
           </p>
         )}
       </Group>
+
+      {!home && <ClockTowerSettings plan={plan} settings={settings} onChange={onChange} />}
 
       {home && (
         <>
@@ -291,7 +292,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
 }
 
 /** One line describing the settings, shown while they're folded away. */
-export function settingsSummary(plan: Plan, settings: PlanSettings): string {
+export function settingsSummary(plan: Plan, settings: VillagePlanSettings): string {
   const { hall } = VILLAGE_WORDS[plan.village];
   const parts = [
     plan.targetTownHall > plan.townHallLevel
@@ -305,7 +306,58 @@ export function settingsSummary(plan: Plan, settings: PlanSettings): string {
   if (magic > 0) parts.push(`${magic} ${magic === 1 ? "book or hammer" : "books and hammers"}`);
   if (settings.budgetOn) parts.push("income on");
   if (plan.helpers.length > 0 && settings.helpers !== false) parts.push("helpers");
+  if (plan.clockTower && settings.clockTower !== false) parts.push("Clock Tower");
+  const towerPotions = settings.clockTowerPotions ?? 0;
+  if (plan.clockTower && towerPotions > 0) {
+    parts.push(`${towerPotions} ${towerPotions === 1 ? "potion" : "potions"}`);
+  }
   return parts.join(" · ");
+}
+
+/**
+ * The Builder Base's boosts: the Clock Tower's free boost and its potions. Potions, the Gold Pass,
+ * helpers, Books and Hammers work at home only.
+ */
+function ClockTowerSettings({ plan, settings, onChange }: Props) {
+  const tower = plan.clockTower;
+  return (
+    <Group title="Clock Tower">
+      {tower ? (
+        <>
+          <Switch
+            checked={settings.clockTower ?? true}
+            onCheckedChange={(on) => onChange({ clockTower: on })}
+          >
+            Use its free boost every time it's ready
+          </Switch>
+          <p className="text-muted text-xs">
+            Level {tower.level}: builders and the Star Laboratory work {tower.factor}× as fast for{" "}
+            {formatDuration(tower.boostSeconds)}, saving{" "}
+            {formatDuration(tower.boostSeconds * (tower.factor - 1))} of work, then it rests{" "}
+            {formatDuration(tower.cooldownSeconds)}.{" "}
+            {tower.readyInSeconds > 0
+              ? `Next boost in ${formatDuration(tower.readyInSeconds)}.`
+              : "Ready now."}
+          </p>
+          <Field label="Clock Tower Potions">
+            <NumberInput
+              min={0}
+              max={999}
+              value={settings.clockTowerPotions ?? 0}
+              onValueChange={(n) => onChange({ clockTowerPotions: n })}
+            />
+          </Field>
+        </>
+      ) : (
+        <p className="text-muted text-xs">
+          Once the Clock Tower is built, the plan uses its free boost.
+        </p>
+      )}
+      <p className="text-muted text-xs">
+        Potions, the Gold Pass, helpers, Books and Hammers work in the home village only.
+      </p>
+    </Group>
+  );
 }
 
 function MagicCount({
@@ -315,7 +367,7 @@ function MagicCount({
   steppers,
 }: {
   magicItem: MagicItem;
-  settings: PlanSettings;
+  settings: VillagePlanSettings;
   onChange: Props["onChange"];
   steppers?: boolean;
 }) {

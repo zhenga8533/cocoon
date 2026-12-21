@@ -335,3 +335,15 @@ describe("the Builder Base", () => {
     expect(done.map((f) => f.key)).toEqual(["raged-barbarian-bb"]);
   });
 });
+
+describe("the Clock Tower's cooldown", () => {
+  it("runs down with the other timers", () => {
+    const start = village({ boosts: { clocktower_cooldown: 500 } });
+    expect(advanceVillage(bundle, start, 1_000, 1_200).village.boosts).toEqual({
+      clocktower_cooldown: 300,
+    });
+    expect(advanceVillage(bundle, start, 1_000, 9_000).village.boosts).toEqual({
+      clocktower_cooldown: 0,
+    });
+  });
+});

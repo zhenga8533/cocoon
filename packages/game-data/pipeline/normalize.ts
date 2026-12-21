@@ -4,6 +4,7 @@ import {
   type AttackMode,
   type Boosts,
   type BuilderBaseStages,
+  type ClockTower,
   type Cost,
   GameDataBundle,
   type HallLoot,
@@ -790,6 +791,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     builderBaseStages: readBuilderBaseStages(tables, items, warnings),
     warOre: readWarOre(tables.townHallLevels, tables.globals),
     helpers: readHelpers(tables.helpers, tables.globals, texts),
+    clockTower: readClockTower(tables.globals),
   });
   return { bundle, warnings };
 }
@@ -984,6 +986,29 @@ export function readBoosts(table: CsvTable): Boosts {
     builders: boost("BOOSTER_BUILDERS"),
     laboratory: boost("BOOSTER_LABORATORY"),
     petHouse: boost("BOOSTER_PET_SHOP"),
+  };
+}
+
+/** The Clock Tower's boost and potion, from `logic/globals.csv`. */
+export function readClockTower(table: CsvTable): ClockTower {
+  const number = (name: string) => {
+    const entry = table.entries.find((e) => e.name === name);
+    const value = entry && entryValue(entry, "NumberValue");
+    if (typeof value !== "number") throw new PipelineError("globals", `missing ${name}`);
+    return value;
+  };
+  // One row per Clock Tower level, in the NumberArray column.
+  const minutes = table.entries
+    .find((e) => e.name === "CLOCK_TOWER_BOOST_MINS")
+    ?.rows.map((row) => row.NumberArray);
+  if (!minutes?.length || !minutes.every((m) => typeof m === "number" && m > 0)) {
+    throw new PipelineError("globals", "missing CLOCK_TOWER_BOOST_MINS");
+  }
+  return {
+    factor: number("CLOCK_TOWER_BOOST_MULTIPLIER"),
+    durationSecondsByLevel: (minutes as number[]).map((m) => m * 60),
+    cooldownSeconds: number("CLOCK_TOWER_BOOST_COOLDOWN_MINS") * 60,
+    potionSeconds: number("BOOSTER_CLOCKTOWER_DURATION"),
   };
 }
 

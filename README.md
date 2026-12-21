@@ -18,8 +18,8 @@ Early scaffold. Working today:
   to any Town Hall, guardians included: progress per category, resources still to spend (and days of income), a
   builder / Laboratory / Pet House timeline with Town Hall upgrades, Gold Pass boosts, potions,
   your Builder's Apprentice and Lab Assistant, and income, a rush check, and every upgrade left.
-  The Builder Base gets its own plan up to any Builder Hall, with the Master Builder and O.T.T.O
-  and the Star Laboratory. Villages are saved in your browser, and synced across your devices
+  The Builder Base gets its own plan up to any Builder Hall, with the Master Builder and O.T.T.O,
+  the Star Laboratory, and the Clock Tower's free boosts and potions. Villages are saved in your browser, and synced across your devices
   once you sign in.
 - **Upgrade tracker:** a saved village's timers keep running after the export, so the plan always
   starts from now. Mark upgrades started or finished early as you go, and the plan follows without

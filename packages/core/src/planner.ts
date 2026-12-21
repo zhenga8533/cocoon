@@ -144,6 +144,23 @@ export interface Plan {
   magicItemsUsed: PlannedTask[];
   /** The village's helpers that speed up builders or research, whether or not the plan uses them. */
   helpers: PlanHelper[];
+  /**
+   * The Builder Base's Clock Tower, whether or not the plan uses its free boost; null at home and
+   * before it is built.
+   */
+  clockTower: PlanClockTower | null;
+}
+
+/** A Builder Base's Clock Tower, and what its free boost does for the plan. */
+export interface PlanClockTower {
+  level: number;
+  /** How fast the builders and Star Laboratory work while it boosts. */
+  factor: number;
+  /** How long each free boost lasts, and the rest after it. */
+  boostSeconds: number;
+  cooldownSeconds: number;
+  /** Seconds until the next free boost, from the export. */
+  readyInSeconds: number;
 }
 
 /** A helper the village has, and what it does for the plan. */
@@ -177,6 +194,10 @@ export interface PlanOptions {
   magicItems?: Partial<Record<MagicItem, number>>;
   /** Put the village's helpers to work every day they can; on unless set to false. */
   helpers?: boolean;
+  /** Builder Base: use the Clock Tower's free boost each time it's ready; on unless false. */
+  clockTower?: boolean;
+  /** Builder Base: Clock Tower Potions to drink one after another from now. */
+  clockTowerPotions?: number;
 }
 
 export class PlanError extends Error {
@@ -188,8 +209,8 @@ export class PlanError extends Error {
 
 const BUILDERS_HUT = "builders-hut";
 const DAY = 86_400;
-/** How far ahead helpers are scheduled: longer than any plan. */
-const HELPER_HORIZON_SECONDS = 25 * 365 * DAY;
+/** How far ahead helpers and the Clock Tower are scheduled: longer than any plan. */
+const BOOST_HORIZON_SECONDS = 25 * 365 * DAY;
 /** Town Hall upgrades go first whenever they can start. */
 const TOWN_HALL_PRIORITY = Number.MAX_SAFE_INTEGER;
 
@@ -308,7 +329,9 @@ const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
  * - On the Builder Base (`village: "builderBase"`) the Builder Hall stands in for the Town Hall
  *   and the Star Laboratory for the Laboratory. O.T.T.O's Outpost, which comes with the second
  *   stage, is planned from the Builder Hall that unlocks it; the builder count still stays as the
- *   export has it (O.T.T.O joins the Master Builder once his Outpost stands).
+ *   export has it (O.T.T.O joins the Master Builder once the Outpost stands).
+ * - The Builder Base's Clock Tower boosts at its current level, every time it's ready again: a
+ *   boost, then its whole cooldown. It speeds up the builders and the Star Laboratory alike.
  */
 export function planVillage(
   bundle: GameDataBundle,
@@ -562,13 +585,59 @@ export function planVillage(
     if (options.helpers === false) continue;
     const period = level.workSeconds + helper.cooldownSeconds;
     const first = clamp(entry.helper_cooldown ?? 0, 0, period);
-    const stints = Array.from({ length: Math.floor(HELPER_HORIZON_SECONDS / period) }, (_, i) => ({
+    const stints = Array.from({ length: Math.floor(BOOST_HORIZON_SECONDS / period) }, (_, i) => ({
       startSeconds: first + i * period,
       durationSeconds: level.workSeconds,
       factor: 1 + level.multiplier,
       worker: 0,
     }));
     speedups[pool] = [...(speedups[pool] ?? []), ...stints];
+  }
+
+  // On the Builder Base, the Clock Tower runs the builders and Star Laboratory faster: potions from
+  // now, then each free boost as soon as it's ready, a boost and its rest at a time. The game adds
+  // a potion's time to a boost, so free boosts wait for the potions to run out. Potions boost the
+  // Clock Tower, so they need it built.
+  let clockTower: PlanClockTower | null = null;
+  const tower = home ? undefined : bundle.clockTower;
+  const towerItem = bundle.items.find((i) => i.key === "clock-tower-bb");
+  const towerLevel = towerItem
+    ? Math.max(0, ...(owned.get(towerItem.id) ?? []).map((e) => e.lvl ?? 0))
+    : 0;
+  if (tower && towerLevel > 0) {
+    const potions = Math.max(0, Math.floor(options.clockTowerPotions ?? 0));
+    const stints: Speedup[] = Array.from({ length: potions }, (_, i) => ({
+      startSeconds: i * tower.potionSeconds,
+      durationSeconds: tower.potionSeconds,
+      factor: tower.factor,
+    }));
+    const boostSeconds =
+      tower.durationSecondsByLevel[Math.min(towerLevel, tower.durationSecondsByLevel.length) - 1];
+    if (boostSeconds) {
+      const period = boostSeconds + tower.cooldownSeconds;
+      const readyIn = clamp(village.boosts?.clocktower_cooldown ?? 0, 0, period);
+      clockTower = {
+        level: towerLevel,
+        factor: tower.factor,
+        boostSeconds,
+        cooldownSeconds: tower.cooldownSeconds,
+        readyInSeconds: readyIn,
+      };
+      if (options.clockTower !== false) {
+        const first = Math.max(readyIn, potions * tower.potionSeconds);
+        const count = Math.floor((BOOST_HORIZON_SECONDS - first) / period);
+        for (let i = 0; i < count; i++) {
+          stints.push({
+            startSeconds: first + i * period,
+            durationSeconds: boostSeconds,
+            factor: tower.factor,
+          });
+        }
+      }
+    }
+    for (const pool of ["builder", "lab"] as const) {
+      if (stints.length > 0) speedups[pool] = [...(speedups[pool] ?? []), ...stints];
+    }
   }
 
   // What the storages hold now; upgrades underway add theirs when they finish.
@@ -638,6 +707,7 @@ export function planVillage(
     storageCapacity,
     magicItemsUsed,
     helpers,
+    clockTower,
   };
 }
 

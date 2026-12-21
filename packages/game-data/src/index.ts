@@ -11,6 +11,7 @@ export {
   Boost,
   Boosts,
   BuilderBaseStages,
+  ClockTower,
   Cost,
   GameDataBundle,
   HallLoot,

@@ -112,12 +112,24 @@ describe("the app", () => {
 
     // Its settings are its own: the Master Builder and O.T.T.O, no boosts.
     await screen.getByRole("button", { name: /Plan settings/ }).click();
-    await expect.element(screen.getByText("Builder Hall 9 · 2 builders")).toBeInTheDocument();
+    await expect
+      .element(screen.getByText("Builder Hall 9 · 2 builders · Clock Tower"))
+      .toBeInTheDocument();
     await expect.element(screen.getByText("Gold Pass builders")).not.toBeInTheDocument();
+    // The Clock Tower's free boost is on until turned off.
+    const tower = screen.getByRole("switch", { name: "Use its free boost every time it's ready" });
+    await expect.element(tower).toBeChecked();
+    await expect.element(screen.getByText(/× as fast for/)).toBeVisible();
+    await tower.click();
+    await expect.element(tower).not.toBeChecked();
+    await expect.element(screen.getByText("Builder Hall 9 · 2 builders")).toBeInTheDocument();
+    expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.builderBase).toEqual({
+      clockTower: false,
+    });
     await screen.getByLabelText("Plan up to").click();
     await screen.getByRole("option", { name: "Builder Hall 10" }).click();
     const settings = useVillages.getState().villages["#SAMPLE-TH14"]?.settings;
-    expect(settings?.builderBase).toEqual({ targetTownHall: 10 });
+    expect(settings?.builderBase).toEqual({ clockTower: false, targetTownHall: 10 });
     expect(settings?.targetTownHall).toBeUndefined();
     await expect.element(times.getByText("9 → 10")).toBeVisible();
 

@@ -18,8 +18,13 @@ const goal = {
   strategy: z.enum(["max", "rush"]).optional(),
 };
 
-/** The Builder Base's plan: its goal and builders. Boosts and income are the home village's. */
-export const BuilderBaseSettings = z.object(goal);
+/** The Builder Base's plan: its goal, builders and Clock Tower. */
+export const BuilderBaseSettings = z.object({
+  ...goal,
+  /** Use the Clock Tower's free boost each time it's ready; on unless turned off. */
+  clockTower: z.boolean().optional(),
+  clockTowerPotions: count.optional(),
+});
 export type BuilderBaseSettings = z.infer<typeof BuilderBaseSettings>;
 
 /** A player's choices for one village's plan, as stored in the browser and synced. */
