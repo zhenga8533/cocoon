@@ -57,6 +57,10 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   `logic/villager_apprentices.csv`: per level, the Town Hall it needs, how long a stint lasts and
   its multiplier (the upgrade runs `1 + multiplier` times as fast), resting
   `VILLAGERS_COOLDOWN_TIME` between stints. Ids are `93000000 + row`, as in the export's `helpers`.
+- **The Clock Tower** (`clockTower`) comes from `logic/globals.csv`: `CLOCK_TOWER_BOOST_MULTIPLIER`
+  (the speed), `CLOCK_TOWER_BOOST_MINS` (one row per Clock Tower level), the rest after a boost
+  (`CLOCK_TOWER_BOOST_COOLDOWN_MINS`) and a Clock Tower Potion's length
+  (`BOOSTER_CLOCKTOWER_DURATION`).
 - **Guardians** (`kind: "guardian"`) come from `logic/guardians.csv`; their costs and times are in
   the `logic/upgrade_data.csv` track each one names. Nothing states which Town Hall unlocks one:
   it is taken to be the one its first upgrade needs.

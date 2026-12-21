@@ -45,6 +45,13 @@ export const VillageExport = z.looseObject({
   units2: items,
   heroes2: items,
   helpers: VillageExportHelper.array().default([]),
+  /** Boost timers, such as how long until the Builder Base's Clock Tower can boost again. */
+  boosts: z
+    .looseObject({
+      /** Seconds until the Clock Tower's free boost is ready; absent or 0 when it is now. */
+      clocktower_cooldown: z.number().nonnegative().optional(),
+    })
+    .optional(),
 });
 export type VillageExport = z.infer<typeof VillageExport>;
 

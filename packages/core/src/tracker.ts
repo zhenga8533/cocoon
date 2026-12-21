@@ -88,6 +88,11 @@ export function advanceVillage(
       ? { ...helper, helper_cooldown: Math.max(0, helper.helper_cooldown - elapsed) }
       : helper,
   );
+  // So does the Clock Tower's.
+  const clockTower = village.boosts?.clocktower_cooldown;
+  if (village.boosts && clockTower) {
+    next.boosts = { ...village.boosts, clocktower_cooldown: Math.max(0, clockTower - elapsed) };
+  }
   finished.sort((a, b) => a.finishedAt - b.finishedAt);
   return { village: next, finished };
 }

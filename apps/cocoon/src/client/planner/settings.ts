@@ -34,8 +34,11 @@ export function toPlanOptions(settings: PlanSettings = {}): PlanOptions {
   };
 }
 
+/** Settings for either village's plan: the home village's, or the Builder Base's own. */
+export type VillagePlanSettings = PlanSettings & BuilderBaseSettings;
+
 /** The settings for one of a saved village's plans: the Builder Base keeps its own. */
-export const settingsFor = (settings: PlanSettings, village: Village): PlanSettings =>
+export const settingsFor = (settings: PlanSettings, village: Village): VillagePlanSettings =>
   village === "home" ? settings : (settings.builderBase ?? {});
 
 /** The plan options for one of a saved village's plans. */
@@ -47,6 +50,8 @@ export function planOptionsFor(settings: PlanSettings, village: Village): PlanOp
     ...(bb.builders ? { builders: bb.builders } : {}),
     ...(bb.targetTownHall ? { targetTownHall: bb.targetTownHall } : {}),
     strategy: bb.strategy ?? "max",
+    clockTower: bb.clockTower ?? true,
+    clockTowerPotions: bb.clockTowerPotions ?? 0,
   };
 }
 
@@ -57,11 +62,17 @@ export function planOptionsFor(settings: PlanSettings, village: Village): PlanOp
 export function settingsChangesFor(
   settings: PlanSettings,
   village: Village,
-  changes: Partial<PlanSettings>,
+  changes: Partial<VillagePlanSettings>,
 ): Partial<PlanSettings> {
   if (village === "home") return changes;
   const merged: Record<string, unknown> = { ...settings.builderBase };
-  for (const key of ["builders", "targetTownHall", "strategy"] as const) {
+  for (const key of [
+    "builders",
+    "targetTownHall",
+    "strategy",
+    "clockTower",
+    "clockTowerPotions",
+  ] as const) {
     if (key in changes) merged[key] = changes[key];
   }
   for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];

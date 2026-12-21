@@ -188,6 +188,21 @@ export const Boosts = z.object({
 });
 export type Boosts = z.infer<typeof Boosts>;
 
+/**
+ * The Builder Base's Clock Tower: its free boost runs the village's builders and Star Laboratory
+ * `factor` times as fast for a while that grows with its level, then it rests `cooldownSeconds`.
+ * A Clock Tower Potion gives the same speed for `potionSeconds`. From the `CLOCK_TOWER_*` and
+ * `BOOSTER_CLOCKTOWER_*` rows of `logic/globals.csv`.
+ */
+export const ClockTower = z.object({
+  factor: z.number().gt(1),
+  /** How long a boost lasts at each Clock Tower level; index 0 is level 1. */
+  durationSecondsByLevel: z.number().int().positive().array().min(1),
+  cooldownSeconds: z.number().int().nonnegative(),
+  potionSeconds: z.number().int().positive(),
+});
+export type ClockTower = z.infer<typeof ClockTower>;
+
 /** What an attack can loot from a village at one Town Hall level. */
 export const HallLoot = z.object({
   /** Percent of the gold and elixir in storages (the Town Hall included) that can be stolen. */
@@ -353,5 +368,7 @@ export const GameDataBundle = z.object({
   warOre: WarOre.optional(),
   /** Helpers that speed up builders or research; absent from bundles made before they were. */
   helpers: Helper.array().optional(),
+  /** The Builder Base's Clock Tower boost; absent from bundles made before it was extracted. */
+  clockTower: ClockTower.optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;
