@@ -58,6 +58,7 @@ export {
   type WarResult,
   warOrePerWeek,
 } from "./equipment";
+export { gemsForResource, gemsOnScale, gemsToFinish } from "./gems";
 export { type GenerateOptions, generateLayout, type LayoutRole, layoutRole } from "./generate";
 export { type MemberWarStats, memberWarStats, type RecordedWarLike } from "./history";
 export {

@@ -5,6 +5,7 @@ import {
   type Category,
   finishUpgrade,
   formatDuration,
+  gemsToFinish,
   type Plan,
   type Pool,
   startUpgrade,
@@ -16,7 +17,7 @@ import type { GameDataBundle, UpgradeLevel, Village } from "@cocoon/game-data";
 import { Check, Hammer, ListChecks, Play, Search, Undo2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { GameIcon } from "../components/GameIcon";
-import { formatAmount } from "../format";
+import { formatAmount, formatWhole } from "../format";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
@@ -162,7 +163,7 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
                     ? `${u.fromLevel} · supercharge ${u.supercharge}`
                     : `${u.fromLevel} → ${u.fromLevel + 1}`
                 }
-                detail={`${formatDuration(u.secondsLeft)} left · ends ${endsAt(live.now + u.secondsLeft)}`}
+                detail={`${formatDuration(u.secondsLeft)} left · ends ${endsAt(live.now + u.secondsLeft)}${gemsText(gemsToFinish(bundle, u.secondsLeft, u.item.village))}`}
                 action={
                   <Button
                     variant="secondary"
@@ -454,6 +455,9 @@ const timeText = (u: AvailableUpgrade, reduction: Partial<Record<Pool, number>>)
   const s = seconds(u.next, u.pool, reduction);
   return s ? formatDuration(s) : "Instant";
 };
+
+/** Gems to finish now, as the end of a detail line; nothing when the game data has no prices. */
+const gemsText = (gems: number | null) => (gems ? ` · ≈ ${formatWhole(gems)} gems to finish` : "");
 
 /** One upgrade step of an item: a level, or a supercharge on top of `fromLevel`. */
 const stepOf = (u: AvailableUpgrade) =>

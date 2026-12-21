@@ -222,6 +222,27 @@ export const ClockTower = z.object({
 });
 export type ClockTower = z.infer<typeof ClockTower>;
 
+/**
+ * A gem price scale: the gems for each stated amount (seconds of time, or of a resource). Amounts
+ * in between are priced along the line between the two around them; past the last, along the
+ * last stretch (or in proportion, with one point).
+ */
+export const GemScale = z
+  .object({ at: z.number().positive(), gems: z.number().int().positive() })
+  .array()
+  .min(1);
+export type GemScale = z.infer<typeof GemScale>;
+
+/**
+ * What gems buy, from the `*_DIAMOND_COST_*` rows of `logic/globals.csv`: finishing an upgrade
+ * early in each village, by the seconds left, and resources, by the amount.
+ */
+export const GemPrices = z.object({
+  time: z.record(Village, GemScale),
+  resources: z.partialRecord(Resource, GemScale),
+});
+export type GemPrices = z.infer<typeof GemPrices>;
+
 /** What an attack can loot from a village at one Town Hall level. */
 export const HallLoot = z.object({
   /** Percent of the gold and elixir in storages (the Town Hall included) that can be stolen. */
@@ -389,5 +410,7 @@ export const GameDataBundle = z.object({
   helpers: Helper.array().optional(),
   /** The Builder Base's Clock Tower boost; absent from bundles made before it was extracted. */
   clockTower: ClockTower.optional(),
+  /** Gem prices for time and resources; absent from bundles made before they were extracted. */
+  gemPrices: GemPrices.optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

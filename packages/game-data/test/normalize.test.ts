@@ -590,6 +590,31 @@ describe("buildBundle", () => {
     expect(lab?.levels[1]?.merges).toBeUndefined();
   });
 
+  it("reads gem prices for time and resources from the globals, in order", () => {
+    expect(bundle.gemPrices).toEqual({
+      time: {
+        home: [
+          { at: 60, gems: 1 },
+          { at: 3_600, gems: 20 },
+          { at: 86_400, gems: 260 },
+        ],
+        builderBase: [{ at: 3_600, gems: 10 }],
+      },
+      resources: {
+        gold: [
+          { at: 100, gems: 1 },
+          { at: 1_000, gems: 5 },
+        ],
+        elixir: [
+          { at: 100, gems: 1 },
+          { at: 1_000, gems: 5 },
+        ],
+        darkElixir: [{ at: 1, gems: 1 }],
+        glowyOre: [{ at: 1, gems: 3 }],
+      },
+    });
+  });
+
   it("reads the Clock Tower's boost and potion from the globals", () => {
     expect(bundle.clockTower).toEqual({
       factor: 10,

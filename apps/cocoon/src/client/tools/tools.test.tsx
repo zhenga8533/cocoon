@@ -182,6 +182,27 @@ describe("the loot calculator", () => {
   });
 });
 
+describe("the gem calculator", () => {
+  it("prices finishing early in each village, and resources", async () => {
+    const { screen } = await renderTools("/tools?view=gems");
+    await expect.element(screen.getByRole("heading", { name: "Finish early" })).toBeVisible();
+    const finish = screen.getByRole("region", { name: "Finish early" });
+    await screen.getByRole("textbox", { name: "Days left" }).fill("1");
+    await finish.getByRole("heading").click();
+    // A day is a price the game states.
+    await expect.element(finish.getByText("≈ 260")).toBeVisible();
+    await finish.getByRole("radio", { name: "Builder Base" }).click();
+    await expect.element(finish.getByText("≈ 260")).toBeVisible();
+
+    const buy = screen.getByRole("region", { name: "Buy resources" });
+    await screen.getByRole("textbox", { name: "Gold to buy" }).fill("1000000");
+    await screen.getByRole("textbox", { name: "Dark elixir to buy" }).fill("10000");
+    await buy.getByRole("heading").click();
+    // 250 gems each, from the game's own price points.
+    await expect.element(buy.getByText("≈ 500")).toBeVisible();
+  });
+});
+
 describe("the layout editor", () => {
   beforeEach(() => {
     useLayouts.setState({ layouts: {} });
