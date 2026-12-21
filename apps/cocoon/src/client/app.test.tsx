@@ -100,6 +100,24 @@ describe("the app", () => {
     expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.helpers).toBe(false);
   });
 
+  it("marks the boosts a plan counts on in the timeline", async () => {
+    const { screen } = await trySample();
+    await screen.getByRole("tab", { name: "Timeline" }).click();
+    const legend = screen.getByRole("list", { name: "Legend" });
+    await expect.element(legend.getByText("Boosts")).toBeVisible();
+    // The Builder's Apprentice works on the first builder only.
+    await expect
+      .element(screen.getByRole("img", { name: /^Builder 1: \d+ upgrades, boosted \d+ times/ }))
+      .toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("img", { name: /^Builder 2: \d+ upgrades, free/ }))
+      .toBeInTheDocument();
+    // Without helpers or potions there is nothing to mark.
+    await screen.getByRole("button", { name: /Plan settings/ }).click();
+    await screen.getByRole("switch", { name: "Put my helpers to work every day" }).click();
+    await expect.element(legend.getByText("Boosts")).not.toBeInTheDocument();
+  });
+
   it("plans the Builder Base apart, with its own settings", async () => {
     const { screen, router } = await trySample();
     await screen.getByRole("tab", { name: "Builder Base" }).click();

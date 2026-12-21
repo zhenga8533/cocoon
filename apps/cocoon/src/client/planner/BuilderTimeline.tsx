@@ -2,7 +2,9 @@ import {
   type Category,
   formatDuration,
   type Plan,
+  type PlanBoost,
   type PlannedTask,
+  type Pool,
   type ScheduledUpgrade,
   type WorkerSchedule,
 } from "@cocoon/core";
@@ -64,15 +66,36 @@ interface Run {
 
 interface Row {
   label: string;
+  pool: Pool;
+  /** The worker's index in its pool. */
+  worker: number;
   runs: Run[];
   freeAtSeconds: number;
 }
 
-interface Hover {
-  run: Run;
-  x: number;
-  y: number;
-}
+type Hover = { x: number; y: number } & ({ run: Run } | { boost: PlanBoost });
+
+const POTION_NAMES: Record<Pool, string> = {
+  builder: "Builder Potion",
+  lab: "Research Potion",
+  petHouse: "Pet Potion",
+};
+
+const boostName = (boost: PlanBoost) => {
+  const name =
+    boost.source === "helper"
+      ? (boost.name ?? "Helper")
+      : boost.source === "clockTower"
+        ? "Clock Tower boost"
+        : boost.source === "clockTowerPotion"
+          ? "Clock Tower Potion"
+          : POTION_NAMES[boost.pool];
+  return boost.count > 1 ? `${boost.count} × ${name}` : name;
+};
+
+/** The boosts that speed up a row's worker: its pool's, and those for it alone. */
+const boostsOf = (boosts: readonly PlanBoost[], row: Row) =>
+  boosts.filter((b) => b.pool === row.pool && (b.worker === undefined || b.worker === row.worker));
 
 function toRuns(worker: string, upgrades: readonly ScheduledUpgrade<PlannedTask>[]): Run[] {
   const runs: Run[] = [];
@@ -119,8 +142,10 @@ function toRuns(worker: string, upgrades: readonly ScheduledUpgrade<PlannedTask>
   return runs;
 }
 
-const row = (label: string, worker: WorkerSchedule<PlannedTask>): Row => ({
+const row = (label: string, worker: WorkerSchedule<PlannedTask>, pool: Pool, index = 0): Row => ({
   label,
+  pool,
+  worker: index,
   runs: toRuns(label, worker.upgrades),
   freeAtSeconds: worker.freeAtSeconds,
 });
@@ -179,9 +204,9 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
     const lab = pools.lab.workers[0];
     const petHouse = pools.petHouse.workers[0];
     return [
-      ...pools.builder.workers.map((w, i) => row(`Builder ${i + 1}`, w)),
-      ...(lab?.upgrades.length ? [row(words.lab, lab)] : []),
-      ...(petHouse?.upgrades.length ? [row("Pet House", petHouse)] : []),
+      ...pools.builder.workers.map((w, i) => row(`Builder ${i + 1}`, w, "builder", i)),
+      ...(lab?.upgrades.length ? [row(words.lab, lab, "lab")] : []),
+      ...(petHouse?.upgrades.length ? [row("Pet House", petHouse, "petHouse")] : []),
     ];
   }, [pools, words]);
   const runs = useMemo(() => rows.flatMap((r) => r.runs), [rows]);
@@ -226,6 +251,7 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
           <Legend
             categories={LEGEND.filter((c) => plan.categories[c].upgrades > 0)}
             milestones={plan.townHalls.length > 0 ? words.hall : undefined}
+            boosts={plan.boosts.length > 0}
           />
           <Chart
             rows={rows}
@@ -248,6 +274,8 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
               : `wait until everything the ${words.hall} before allows is done.`}
           </>
         )}{" "}
+        {plan.boosts.length > 0 &&
+          "Gold marks under a worker are boosts the plan counts on (potions, helpers, the Clock Tower). "}
         Dates assume every worker starts its next upgrade the moment it's free. The Upgrades tab has
         every number.
       </p>
@@ -328,10 +356,13 @@ function RunItem({ run, when, detail }: { run: Run; when: string; detail: string
 function Legend({
   categories,
   milestones,
+  boosts,
 }: {
   categories: Category[];
   /** The hall whose upgrades are outlined, when there are any. */
   milestones: string | undefined;
+  /** Whether the plan counts on any boosts. */
+  boosts: boolean;
 }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legend">
@@ -356,6 +387,12 @@ function Legend({
             className="inline-block size-2.5 rounded-sm ring-2 ring-fg ring-inset"
           />
           {milestones} upgrade
+        </li>
+      )}
+      {boosts && (
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden className="inline-block h-1 w-3 rounded-full bg-gold" />
+          Boosts
         </li>
       )}
     </ul>
@@ -388,9 +425,9 @@ function Chart({
     (t): t is typeof t & { endSeconds: number } => t.endSeconds !== undefined,
   );
 
-  const show = (event: MouseEvent, run: Run) => {
+  const show = (event: MouseEvent, what: { run: Run } | { boost: PlanBoost }) => {
     const rect = frameRef.current?.getBoundingClientRect();
-    if (rect) setHover({ run, x: event.clientX - rect.left, y: event.clientY - rect.top });
+    if (rect) setHover({ ...what, x: event.clientX - rect.left, y: event.clientY - rect.top });
   };
 
   const gridLines = (
@@ -448,56 +485,76 @@ function Chart({
               ))}
             </div>
           )}
-          {rows.map(({ label, runs, freeAtSeconds }) => (
-            <div
-              key={label}
-              role="img"
-              aria-label={`${label}: ${runs.length} upgrades, free ${dateAt(now, freeAtSeconds)}`}
-              className="relative h-8"
-            >
-              {gridLines}
-              {runs.map((run) => {
-                const px = (run.endSeconds - run.startSeconds) * pxPerSecond;
-                return (
+          {rows.map((r) => {
+            const { label, runs, freeAtSeconds } = r;
+            const boosts = boostsOf(plan.boosts, r);
+            return (
+              <div
+                key={label}
+                role="img"
+                aria-label={`${label}: ${runs.length} upgrades${boosts.length ? `, boosted ${boosts.length === 1 ? "once" : `${boosts.length} times`}` : ""}, free ${dateAt(now, freeAtSeconds)}`}
+                className="relative h-8"
+              >
+                {gridLines}
+                {runs.map((run) => {
+                  const px = (run.endSeconds - run.startSeconds) * pxPerSecond;
+                  return (
+                    <span
+                      key={run.id}
+                      aria-hidden
+                      onMouseMove={(e) => show(e, { run })}
+                      onMouseLeave={() => setHover(null)}
+                      className={cn(
+                        "absolute inset-y-0 flex items-center gap-1 overflow-hidden rounded-[4px] px-0.5 hover:brightness-110",
+                        run.townHall && "ring-2 ring-fg ring-inset",
+                      )}
+                      // A 2px gap in the surface colour separates neighbouring upgrades.
+                      style={{
+                        left: `${pct(run.startSeconds)}%`,
+                        width: `max(1px, calc(${pct(run.endSeconds - run.startSeconds)}% - 2px))`,
+                        background: run.inProgress
+                          ? "var(--color-series-muted)"
+                          : (CATEGORY_COLORS[run.category] ?? "var(--color-series-muted)"),
+                      }}
+                    >
+                      {px >= ICON_MIN && (
+                        <GameIcon artKey={run.key} level={run.toLevel} className="size-6" />
+                      )}
+                      {px >= LEVEL_MIN && (
+                        <span className="truncate font-display text-white text-xs [text-shadow:0_1px_1px_rgb(0_0_0/0.6)]">
+                          {shortLevel(run)}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+                {milestones.map((t) => (
                   <span
-                    key={run.id}
+                    key={t.level}
                     aria-hidden
-                    onMouseMove={(e) => show(e, run)}
+                    className="-inset-y-1 pointer-events-none absolute w-0.5 bg-fg/70"
+                    style={{ left: `${pct(t.endSeconds)}%` }}
+                  />
+                ))}
+                {boosts.map((boost) => (
+                  // A taller hit area than the mark, in the gap below the row.
+                  <span
+                    key={`${boost.source}@${boost.startSeconds}`}
+                    aria-hidden
+                    onMouseMove={(e) => show(e, { boost })}
                     onMouseLeave={() => setHover(null)}
-                    className={cn(
-                      "absolute inset-y-0 flex items-center gap-1 overflow-hidden rounded-[4px] px-0.5 hover:brightness-110",
-                      run.townHall && "ring-2 ring-fg ring-inset",
-                    )}
-                    // A 2px gap in the surface colour separates neighbouring upgrades.
+                    className="-bottom-2 absolute flex h-2 items-center"
                     style={{
-                      left: `${pct(run.startSeconds)}%`,
-                      width: `max(1px, calc(${pct(run.endSeconds - run.startSeconds)}% - 2px))`,
-                      background: run.inProgress
-                        ? "var(--color-series-muted)"
-                        : (CATEGORY_COLORS[run.category] ?? "var(--color-series-muted)"),
+                      left: `${pct(boost.startSeconds)}%`,
+                      width: `max(4px, ${pct(Math.min(boost.durationSeconds, end - boost.startSeconds))}%)`,
                     }}
                   >
-                    {px >= ICON_MIN && (
-                      <GameIcon artKey={run.key} level={run.toLevel} className="size-6" />
-                    )}
-                    {px >= LEVEL_MIN && (
-                      <span className="truncate font-display text-white text-xs [text-shadow:0_1px_1px_rgb(0_0_0/0.6)]">
-                        {shortLevel(run)}
-                      </span>
-                    )}
+                    <span className="h-1 w-full rounded-full bg-gold" />
                   </span>
-                );
-              })}
-              {milestones.map((t) => (
-                <span
-                  key={t.level}
-                  aria-hidden
-                  className="-inset-y-1 pointer-events-none absolute w-0.5 bg-fg/70"
-                  style={{ left: `${pct(t.endSeconds)}%` }}
-                />
-              ))}
-            </div>
-          ))}
+                ))}
+              </div>
+            );
+          })}
           <div aria-hidden className="relative h-5 text-muted text-xs tabular-nums">
             {ticks.map((tick) => (
               <span
@@ -523,21 +580,37 @@ function Chart({
               hover.x > (frameRef.current?.clientWidth ?? 0) / 2 ? "translateX(-100%)" : undefined,
           }}
         >
-          <GameIcon artKey={hover.run.key} level={hover.run.toLevel} className="size-10" />
-          <div className="flex flex-col">
-            <p className="font-medium text-fg">{hover.run.name}</p>
-            <p className="text-muted">
-              {levelText(hover.run)} · {hover.run.worker}
-            </p>
-            <p className="text-muted">
-              {dateAt(now, hover.run.startSeconds)} to {dateAt(now, hover.run.endSeconds)} (
-              {formatDuration(hover.run.endSeconds - hover.run.startSeconds)})
-            </p>
-            {hover.run.workSeconds > hover.run.endSeconds - hover.run.startSeconds + 1 && (
-              <p className="text-muted">{formatDuration(hover.run.workSeconds)} of work, boosted</p>
-            )}
-            {costText(hover.run.cost) && <p className="text-muted">{costText(hover.run.cost)}</p>}
-          </div>
+          {"boost" in hover ? (
+            <div className="flex flex-col">
+              <p className="font-medium text-fg">{boostName(hover.boost)}</p>
+              <p className="text-muted">
+                {hover.boost.factor}× as fast for {formatDuration(hover.boost.durationSeconds)}
+              </p>
+              <p className="text-muted">from {dateAt(now, hover.boost.startSeconds)}</p>
+            </div>
+          ) : (
+            <>
+              <GameIcon artKey={hover.run.key} level={hover.run.toLevel} className="size-10" />
+              <div className="flex flex-col">
+                <p className="font-medium text-fg">{hover.run.name}</p>
+                <p className="text-muted">
+                  {levelText(hover.run)} · {hover.run.worker}
+                </p>
+                <p className="text-muted">
+                  {dateAt(now, hover.run.startSeconds)} to {dateAt(now, hover.run.endSeconds)} (
+                  {formatDuration(hover.run.endSeconds - hover.run.startSeconds)})
+                </p>
+                {hover.run.workSeconds > hover.run.endSeconds - hover.run.startSeconds + 1 && (
+                  <p className="text-muted">
+                    {formatDuration(hover.run.workSeconds)} of work, boosted
+                  </p>
+                )}
+                {costText(hover.run.cost) && (
+                  <p className="text-muted">{costText(hover.run.cost)}</p>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
