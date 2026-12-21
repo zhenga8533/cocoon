@@ -4,6 +4,8 @@ import type { Pool } from "./scheduler";
 import type { VillageExport, VillageExportItem } from "./villageExport";
 import {
   buildersOf,
+  copiesAllowed,
+  copiesOwned,
   EXPORT_LISTS,
   type ExportList,
   hallLevelOf,
@@ -172,22 +174,33 @@ export function startUpgrade(
       : { ...rest, lvl: fromLevel + 1, cnt: 1 };
   };
 
-  const next: VillageExport = { ...village };
+  // A merge takes the buildings it's made from. A new merged building can't be made without
+  // them; a hall level takes what there is.
+  let next: VillageExport = { ...village };
+  for (const merge of supercharge ? [] : (level.merges ?? [])) {
+    const source = bundle.items.find((i) => i.id === merge.id);
+    const { village: rest, missing } = takeCopies(next, merge.id, merge.level, merge.count * count);
+    if (missing > 0 && !isHall(item)) {
+      throw new TrackerError(
+        `${item.name} needs ${merge.count * count} ${source?.name ?? "building"} at level ${merge.level} to merge.`,
+      );
+    }
+    next = rest;
+  }
   if (fromLevel === 0) {
     if (item.kind !== "building" && item.kind !== "trap") {
       throw new TrackerError(`${item.name} isn't built: it can't start from level 0.`);
     }
     const list = PLACED_LISTS[item.village][item.kind === "trap" ? "trap" : "building"];
     const built = Array.from({ length: count }, () => started({ data: item.id }));
-    next[list] = tidy([...village[list], ...built]);
+    next[list] = tidy([...next[list], ...built]);
     return next;
   }
-
   let left = count;
   for (const list of EXPORT_LISTS[item.village]) {
     if (left === 0) break;
     const entries: VillageExportItem[] = [];
-    for (const entry of village[list]) {
+    for (const entry of next[list]) {
       const idle =
         entry.data === item.id &&
         (entry.lvl ?? 0) === fromLevel &&
@@ -335,7 +348,13 @@ export function availableUpgrades(
     const placed = item.kind === "building" || item.kind === "trap";
     if (placed && !isHall(item)) {
       const have = mine.reduce((sum, e) => sum + (e.cnt ?? 1), 0);
-      const allowed = item.countByHall?.[townHall - 1] ?? have;
+      let allowed =
+        copiesAllowed(bundle, item, townHall, (into) => copiesOwned(village, into)) ?? have;
+      // A merged building is made from others: only as many as there are copies ready to merge.
+      for (const merge of item.levels[0]?.merges ?? []) {
+        const ready = Math.floor(mergeable(entries, merge.id, merge.level) / merge.count);
+        allowed = Math.min(allowed, have + ready);
+      }
       if (allowed > have) idle.set(0, (idle.get(0) ?? 0) + allowed - have);
     }
     const category = categoryOf(item);
@@ -376,6 +395,44 @@ export function availableUpgrades(
       (a.supercharge ?? 0) - (b.supercharge ?? 0),
   );
 }
+
+/**
+ * The village with `count` idle copies of building `id` at `level` or above taken away, lowest
+ * first, for a merge; `missing` says how many it couldn't find.
+ */
+function takeCopies(
+  village: VillageExport,
+  id: number,
+  level: number,
+  count: number,
+): { village: VillageExport; missing: number } {
+  const next: VillageExport = { ...village };
+  let left = count;
+  const lists = LISTS.filter((list) => village[list].some((e) => e.data === id));
+  const fits = (e: VillageExportItem) => e.data === id && !e.timer && (e.lvl ?? 0) >= level;
+  const levels = lists
+    .flatMap((list) => village[list].filter(fits).map((e) => e.lvl ?? 0))
+    .sort((a, b) => a - b);
+  for (const at of new Set(levels)) {
+    for (const list of lists) {
+      if (left === 0) break;
+      next[list] = next[list].flatMap((entry) => {
+        if (left === 0 || !fits(entry) || (entry.lvl ?? 0) !== at) return [entry];
+        const have = entry.cnt ?? 1;
+        const take = Math.min(have, left);
+        left -= take;
+        return have > take ? [{ ...entry, cnt: have - take }] : [];
+      });
+    }
+  }
+  return { village: next, missing: left };
+}
+
+/** Idle copies of building `id` at `level` or above, which a merge could take. */
+const mergeable = (entries: readonly VillageExportItem[], id: number, level: number) =>
+  entries
+    .filter((e) => e.data === id && !e.timer && (e.lvl ?? 0) >= level)
+    .reduce((sum, e) => sum + (e.cnt ?? 1), 0);
 
 /**
  * Merges idle entries that differ only in count, so tracked changes don't splinter the export

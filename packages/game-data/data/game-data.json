@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-21T13:59:30.790Z",
+  "extractedAt": "2026-12-21T14:12:05.836Z",
   "items": [
     {
       "id": 1000001,
@@ -410,7 +410,14 @@
             "range": 12,
             "air": true,
             "ground": true
-          }
+          },
+          "merges": [
+            {
+              "id": 1000031,
+              "level": 7,
+              "count": 1
+            }
+          ]
         },
         {
           "level": 18,
@@ -10458,7 +10465,14 @@
             "file": "sc/buildings.sc",
             "name": "merged_archer_tower_lvl1",
             "base": "gold_storage_lvl8_base"
-          }
+          },
+          "merges": [
+            {
+              "id": 1000009,
+              "level": 21,
+              "count": 2
+            }
+          ]
         },
         {
           "level": 2,
@@ -10609,7 +10623,14 @@
             "file": "sc/buildings.sc",
             "name": "merged_cannon_lvl1",
             "base": "basic_cannon_lvl11_base"
-          }
+          },
+          "merges": [
+            {
+              "id": 1000008,
+              "level": 21,
+              "count": 2
+            }
+          ]
         },
         {
           "level": 2,
@@ -10767,7 +10788,19 @@
             "file": "sc/buildings.sc",
             "name": "merged_cat_archer_lvl1",
             "base": "rapidfire_base"
-          }
+          },
+          "merges": [
+            {
+              "id": 1000009,
+              "level": 21,
+              "count": 1
+            },
+            {
+              "id": 1000008,
+              "level": 21,
+              "count": 1
+            }
+          ]
         },
         {
           "level": 2,
@@ -11114,7 +11147,14 @@
             "file": "sc/buildings.sc",
             "name": "merged_wizard_tower_lvl1",
             "base": "merged_wizard_tower_lvl1_base"
-          }
+          },
+          "merges": [
+            {
+              "id": 1000011,
+              "level": 17,
+              "count": 2
+            }
+          ]
         },
         {
           "level": 2,
@@ -17354,7 +17394,19 @@
             "file": "sc/buildings.sc",
             "name": "merged_archer_scattershot_lvl1",
             "base": "defense_tower_turret_base"
-          }
+          },
+          "merges": [
+            {
+              "id": 1000009,
+              "level": 21,
+              "count": 1
+            },
+            {
+              "id": 1000067,
+              "level": 7,
+              "count": 1
+            }
+          ]
         },
         {
           "level": 2,

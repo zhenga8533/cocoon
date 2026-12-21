@@ -69,6 +69,7 @@ export {
   type Layout,
   type LayoutPiece,
   layoutLevel,
+  layoutMerges,
   layoutPieces,
   layoutStages,
   layoutVillage,
@@ -181,6 +182,8 @@ export {
 } from "./villageExport";
 export {
   buildersOf,
+  copiesAllowed,
+  copiesOwned,
   EXPORT_LISTS,
   type ExportList,
   hallLevelOf,
@@ -188,6 +191,9 @@ export {
   isHall,
   isSupercharging,
   isWall,
+  type MergeUse,
+  mergedAtMax,
+  mergeUsesOf,
 } from "./villages";
 export { type WallCost, type WallCounts, wallCountsOf, wallUpgradeCost } from "./walls";
 export {

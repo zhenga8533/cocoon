@@ -14,7 +14,7 @@ import {
   type StageRules,
   stageRules,
 } from "./layout";
-import { isHall, isWall } from "./villages";
+import { isHall, isWall, mergedAtMax } from "./villages";
 
 /** What a building is for, as far as laying out a base goes. Read from the game data. */
 export type LayoutRole =
@@ -121,7 +121,8 @@ function shareOut(
   village: Village,
 ): Map<number, LayoutPiece[]> {
   const stages = layoutStages(bundle, townHall, village);
-  const all = layoutPieces(bundle, townHall, village);
+  // A generated base is a finished one: it has merged what its hall allows.
+  const all = layoutPieces(bundle, townHall, village, mergedAtMax(townHall));
   if (stages.length === 1) return new Map([[stages[0] ?? 1, all]]);
   const rules = new Map<number, StageRules>(
     stages.map((stage) => [stage, stageRules(bundle, townHall, village, stage)]),

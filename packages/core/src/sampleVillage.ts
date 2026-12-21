@@ -1,7 +1,7 @@
 import type { GameDataBundle, Village } from "@cocoon/game-data";
 import { maxLevelAt } from "./planner";
 import type { VillageExport, VillageExportItem } from "./villageExport";
-import { isHall, isWall } from "./villages";
+import { copiesAllowed, isHall, isWall, mergedAtMax } from "./villages";
 
 /** The Builder Hall that goes with a sample's Town Hall: the Builder Base opens at Town Hall 6. */
 const builderHallFor = (townHallLevel: number) => Math.min(10, Math.max(0, townHallLevel - 5));
@@ -77,7 +77,8 @@ export function createSampleVillage(bundle: GameDataBundle, townHallLevel: numbe
       item.kind === "equipment" ? 3 + (i % 5) : (i % 4) + (item.levels.length > 30 ? 8 : 0);
     const level = Math.max(first, max - behind);
     const placed = item.kind === "building" || item.kind === "trap";
-    const allowed = placed ? (item.countByHall?.[hall - 1] ?? 1) : 1;
+    // Samples have merged what their hall allows.
+    const allowed = placed ? (copiesAllowed(bundle, item, hall, mergedAtMax(hall)) ?? 1) : 1;
     // Walls are all placed but lag behind; a few other buildings are missing a copy.
     const count = isWall(item) || allowed === 1 ? allowed : allowed - (i % 7 === 0 ? 1 : 0);
     if (count <= 0) return;
