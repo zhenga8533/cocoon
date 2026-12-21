@@ -33,7 +33,7 @@ import { Tabs } from "../ui/Tabs";
 import { useTitle } from "../useTitle";
 
 /** The clan the form suggests. */
-const EXAMPLE_TAG = "#YCRRYR8V";
+const EXAMPLE_TAG = "#2PP";
 
 /**
  * Clan lookup: the form, then either the clan of the tag in the URL, or the clans whose name
