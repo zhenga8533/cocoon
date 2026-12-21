@@ -20,7 +20,8 @@
    Potions; supercharges go on top of a building's top level at the target Town Hall, after any
    new level (which clears them), and Books and Hammers leave them to the builders; merged buildings
    (Multi-Archer Tower, Ricochet Cannon and so on, and the Town Hall taking the Eagle Artillery)
-   take the copies they're made from, waiting for them to reach the level the merge needs. Next: a real
+   take the copies they're made from, waiting for them to reach the level the merge needs; the
+   timeline marks the boosts a plan counts on (potions, helpers' stints, the Clock Tower's boosts). Next: a real
    village export to test the assumptions against.
 4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
    Hall's room, with super troops (two kinds boosted at most), and shares them by link; a spell

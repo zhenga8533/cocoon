@@ -166,6 +166,8 @@ export interface Plan {
    * before it is built.
    */
   clockTower: PlanClockTower | null;
+  /** The boosts the plan counts on, soonest first, up to when each pool's work is done. */
+  boosts: PlanBoost[];
 }
 
 /** A Builder Base's Clock Tower, and what its free boost does for the plan. */
@@ -178,6 +180,25 @@ export interface PlanClockTower {
   cooldownSeconds: number;
   /** Seconds until the next free boost, from the export. */
   readyInSeconds: number;
+}
+
+/** What makes a pool work faster for a while. */
+export type BoostSource = "potion" | "helper" | "clockTower" | "clockTowerPotion";
+
+/**
+ * A stretch of the plan in which a pool works `factor` times as fast: every worker, or only
+ * `worker` (a helper). Back-to-back stretches from one source are one, with `count` of them.
+ */
+export interface PlanBoost {
+  source: BoostSource;
+  /** The helper's name, for a helper. */
+  name?: string;
+  pool: Pool;
+  worker?: number;
+  startSeconds: number;
+  durationSeconds: number;
+  factor: number;
+  count: number;
 }
 
 /** A helper the village has, and what it does for the plan. */
@@ -652,15 +673,51 @@ export function planVillage(
     petHouse: boosts?.petHouse,
   };
   const speedups: Partial<Record<Pool, Speedup[]>> = {};
+  const boostsUsed: PlanBoost[] = [];
+  const use = (
+    pool: Pool,
+    stints: readonly Speedup[],
+    source: BoostSource,
+    name?: string,
+  ): void => {
+    if (stints.length === 0) return;
+    speedups[pool] = [...(speedups[pool] ?? []), ...stints];
+    for (const stint of stints) {
+      const last = boostsUsed.at(-1);
+      if (
+        last &&
+        last.source === source &&
+        last.pool === pool &&
+        last.worker === stint.worker &&
+        last.factor === stint.factor &&
+        last.startSeconds + last.durationSeconds === stint.startSeconds
+      ) {
+        last.durationSeconds += stint.durationSeconds;
+        last.count += 1;
+        continue;
+      }
+      boostsUsed.push({
+        source,
+        ...(name ? { name } : {}),
+        pool,
+        ...(stint.worker === undefined ? {} : { worker: stint.worker }),
+        startSeconds: stint.startSeconds,
+        durationSeconds: stint.durationSeconds,
+        factor: stint.factor,
+        count: 1,
+      });
+    }
+  };
   for (const pool of POOLS) {
     const boost = boostOf[pool];
     const count = Math.max(0, Math.floor(options.potions?.[pool] ?? 0));
     if (!boost || count === 0) continue;
-    speedups[pool] = Array.from({ length: count }, (_, i) => ({
+    const stints = Array.from({ length: count }, (_, i) => ({
       startSeconds: i * boost.durationSeconds,
       durationSeconds: boost.durationSeconds,
       factor: boost.factor,
     }));
+    use(pool, stints, "potion");
   }
 
   // Helpers work a stint, rest, and work again, from when the export says they can. The Builder's
@@ -686,7 +743,7 @@ export function planVillage(
       factor: 1 + level.multiplier,
       worker: 0,
     }));
-    speedups[pool] = [...(speedups[pool] ?? []), ...stints];
+    use(pool, stints, "helper", helper.name);
   }
 
   // On the Builder Base, the Clock Tower runs the builders and Star Laboratory faster: potions from
@@ -701,7 +758,7 @@ export function planVillage(
     : 0;
   if (tower && towerLevel > 0) {
     const potions = Math.max(0, Math.floor(options.clockTowerPotions ?? 0));
-    const stints: Speedup[] = Array.from({ length: potions }, (_, i) => ({
+    const drunk: Speedup[] = Array.from({ length: potions }, (_, i) => ({
       startSeconds: i * tower.potionSeconds,
       durationSeconds: tower.potionSeconds,
       factor: tower.factor,
@@ -720,6 +777,7 @@ export function planVillage(
       };
       if (options.clockTower !== false) {
         const first = Math.max(readyIn, potions * tower.potionSeconds);
+        const stints: Speedup[] = [];
         const count = Math.floor((BOOST_HORIZON_SECONDS - first) / period);
         for (let i = 0; i < count; i++) {
           stints.push({
@@ -728,11 +786,10 @@ export function planVillage(
             factor: tower.factor,
           });
         }
+        for (const pool of ["builder", "lab"] as const) use(pool, stints, "clockTower");
       }
     }
-    for (const pool of ["builder", "lab"] as const) {
-      if (stints.length > 0) speedups[pool] = [...(speedups[pool] ?? []), ...stints];
-    }
+    for (const pool of ["builder", "lab"] as const) use(pool, drunk, "clockTowerPotion");
   }
 
   // What the storages hold now; upgrades underway add theirs when they finish.
@@ -803,6 +860,9 @@ export function planVillage(
     magicItemsUsed,
     helpers,
     clockTower,
+    boosts: boostsUsed
+      .filter((b) => b.startSeconds < schedule.pools[b.pool].makespanSeconds)
+      .sort((a, b) => a.startSeconds - b.startSeconds),
   };
 }
 

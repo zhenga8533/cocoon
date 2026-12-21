@@ -107,6 +107,7 @@ export {
   type MagicTask,
 } from "./magicItems";
 export {
+  type BoostSource,
   BUILDER_CATEGORIES,
   CATEGORIES,
   type Category,
@@ -115,6 +116,7 @@ export {
   type ItemPlan,
   maxLevelAt,
   type Plan,
+  type PlanBoost,
   type PlanClockTower,
   PlanError,
   type PlannedTask,

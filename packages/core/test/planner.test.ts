@@ -688,3 +688,66 @@ describe("supercharges", () => {
     expect(tasks(p, "monolith").every((t) => t.durationSeconds > 0)).toBe(true);
   });
 });
+
+describe("the plan's boosts", () => {
+  const real = realBundle as GameDataBundle;
+
+  it("lists potions as one stretch, and each helper stint on its worker", () => {
+    const [apprentice] = real.helpers ?? [];
+    const village = {
+      ...createSampleVillage(real, 14),
+      helpers: [{ data: apprentice?.id ?? 0, lvl: 8, helper_cooldown: 7_200 }],
+    };
+    const p = planVillage(real, village, { potions: { builder: 3, lab: 1 } });
+    const potion = real.boosts?.builders;
+    expect(p.boosts.filter((b) => b.source === "potion")).toEqual([
+      {
+        source: "potion",
+        pool: "builder",
+        startSeconds: 0,
+        durationSeconds: 3 * (potion?.durationSeconds ?? 0),
+        factor: potion?.factor,
+        count: 3,
+      },
+      expect.objectContaining({ source: "potion", pool: "lab", count: 1 }),
+    ]);
+    const stints = p.boosts.filter((b) => b.source === "helper");
+    expect(stints.length).toBeGreaterThan(10);
+    expect(stints[0]).toMatchObject({
+      name: "Builder's Apprentice",
+      pool: "builder",
+      worker: 0,
+      startSeconds: 7_200,
+    });
+    // Only while there's work: none after the builders are done.
+    const done = p.schedule.pools.builder.makespanSeconds;
+    expect(stints.every((b) => b.startSeconds < done)).toBe(true);
+    expect(p.boosts.map((b) => b.startSeconds)).toEqual(
+      p.boosts.map((b) => b.startSeconds).toSorted((a, b) => a - b),
+    );
+    // Switched off, helpers are listed but don't boost.
+    expect(planVillage(real, village, { helpers: false }).boosts).toEqual([]);
+  });
+
+  it("lists the Clock Tower's boosts and potions for the builders and Star Laboratory", () => {
+    const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+    const village = VillageExport.parse({
+      buildings: [{ data: id("town-hall"), lvl: 12 }],
+      buildings2: [
+        { data: id("builder-hall-bb"), lvl: 6 },
+        { data: id("star-laboratory-bb"), lvl: 5 },
+        { data: id("clock-tower-bb"), lvl: 5 },
+      ],
+      units2: [{ data: id("raged-barbarian-bb"), lvl: 10 }],
+    });
+    const p = planVillage(real, village, { village: "builderBase", clockTowerPotions: 2 });
+    const potions = p.boosts.filter((b) => b.source === "clockTowerPotion");
+    expect(potions.map((b) => [b.pool, b.count, b.startSeconds])).toEqual([
+      ["builder", 2, 0],
+      ["lab", 2, 0],
+    ]);
+    const free = p.boosts.filter((b) => b.source === "clockTower");
+    expect(free.length).toBeGreaterThan(0);
+    expect(free[0]?.startSeconds).toBe(2 * (real.clockTower?.potionSeconds ?? 0));
+  });
+});
