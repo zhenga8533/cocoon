@@ -224,7 +224,13 @@ describe("the app", () => {
 
     await screen.getByRole("link", { name: "Villages" }).click();
     await expect.element(screen.getByRole("heading", { name: "Your villages" })).toBeVisible();
-    await screen.getByRole("link", { name: /Sample Town Hall 14/ }).click();
+    // The card says what both villages' workers are doing, Clock Tower included.
+    const card = screen.getByRole("link", { name: /Sample Town Hall 14/ });
+    await expect.element(card.getByText(/^3 of 6 builders free/)).toBeVisible();
+    await expect.element(card.getByText("Builder Hall 9:")).toBeVisible();
+    await expect.element(card.getByText(/star lab/)).toBeVisible();
+    await expect.element(card.getByText(/Clock Tower (ready|in )/)).toBeVisible();
+    await card.click();
 
     await screen.getByRole("button", { name: "Remove" }).click();
     await screen.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
