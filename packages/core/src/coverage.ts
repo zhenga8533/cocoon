@@ -3,7 +3,7 @@ import { LAYOUT_SIZE, type Layout, layoutLevel, type Placement } from "./layout"
 
 /** Why coverage leaves a defense out. */
 export type SkipReason =
-  /** It fires in an arc (Air Sweeper, Firespitter), and layouts don't record which way it faces. */
+  /** It fires in an arc, and the game data doesn't say how it turns. */
   | "facesOneWay"
   /** It doesn't target troops itself (Spell Tower). */
   | "noTargets";
@@ -13,7 +13,19 @@ export interface Defense {
   normal: AttackMode;
   /** The mode a player can switch it to; `gearUp` when it takes a geared-up building. */
   alternate?: AttackMode & { gearUp?: boolean };
+  /**
+   * Defenses that fire one way (Air Sweeper, Firespitter): the arc's width, and the step a player
+   * turns it by. A placement's `facing` says where it points.
+   */
+  arc?: { degrees: number; stepDegrees: number };
   skipped?: SkipReason;
+}
+
+/** The arc a defense fires in: its width, and where its middle points. */
+export interface Arc {
+  degrees: number;
+  /** Degrees clockwise from the top of the map. */
+  facing: number;
 }
 
 /**
@@ -25,15 +37,22 @@ export function defenseOf(item: Upgradable, townHall: number): Defense | null {
   const level = item.levels[layoutLevel(item, townHall) - 1];
   if (level?.attack) return { normal: level.attack };
   if (!item.attack || level?.dps === 0) return null;
-  const { alternate, coneDegrees, ...normal } = item.attack;
+  const { alternate, coneDegrees, aimStepDegrees, ...normal } = item.attack;
   const targets = (mode: AttackMode) => mode.air || mode.ground;
   const skipped: SkipReason | undefined =
-    coneDegrees !== undefined
+    coneDegrees !== undefined && aimStepDegrees === undefined
       ? "facesOneWay"
       : !targets(normal) && !(alternate && targets(alternate))
         ? "noTargets"
         : undefined;
-  return { normal, ...(alternate ? { alternate } : {}), ...(skipped ? { skipped } : {}) };
+  return {
+    normal,
+    ...(alternate ? { alternate } : {}),
+    ...(coneDegrees !== undefined && aimStepDegrees !== undefined
+      ? { arc: { degrees: coneDegrees, stepDegrees: aimStepDegrees } }
+      : {}),
+    ...(skipped ? { skipped } : {}),
+  };
 }
 
 /** The mode a placed defense is in. */
@@ -41,7 +60,27 @@ export function modeOf(defense: Defense, placement: Placement): AttackMode {
   return placement.alt && defense.alternate ? defense.alternate : defense.normal;
 }
 
-/** Whether a defense of `size` with its top-left tile at (x, y) reaches the point (px, py). */
+/**
+ * Where a placed one-way defense points, in degrees clockwise from the top of the map: its
+ * `facing` turned to the nearest step it can take, or the top when it has none.
+ */
+export function facingOf(defense: Defense, placement: Placement): number {
+  if (!defense.arc) return 0;
+  const step = defense.arc.stepDegrees;
+  return (((Math.round((placement.facing ?? 0) / step) * step) % 360) + 360) % 360;
+}
+
+/** The arc a placed defense fires in, if it fires one way. */
+export function arcOf(defense: Defense, placement: Placement): Arc | undefined {
+  return defense.arc
+    ? { degrees: defense.arc.degrees, facing: facingOf(defense, placement) }
+    : undefined;
+}
+
+/**
+ * Whether a defense of `size` with its top-left tile at (x, y) reaches the point (px, py): within
+ * its range and, for one that fires one way, inside its arc.
+ */
 export function reaches(
   mode: AttackMode,
   x: number,
@@ -49,9 +88,17 @@ export function reaches(
   size: number,
   px: number,
   py: number,
+  arc?: Arc,
 ): boolean {
-  const distance = Math.hypot(px - (x + size / 2), py - (y + size / 2));
-  return distance <= mode.range && distance >= (mode.minRange ?? 0);
+  const dx = px - (x + size / 2);
+  const dy = py - (y + size / 2);
+  const distance = Math.hypot(dx, dy);
+  if (distance > mode.range || distance < (mode.minRange ?? 0)) return false;
+  if (!arc || distance === 0) return true;
+  // Bearing clockwise from the top of the map, against the arc's middle.
+  const bearing = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  const off = Math.abs(((((bearing - arc.facing) % 360) + 540) % 360) - 180);
+  return off <= arc.degrees / 2;
 }
 
 /** How many defenses reach a spot, against ground troops and against air. */
@@ -81,7 +128,7 @@ export function layoutCoverage(layout: Layout, items: ReadonlyMap<number, Upgrad
   const ground = new Uint8Array(LAYOUT_SIZE * LAYOUT_SIZE);
   const air = new Uint8Array(LAYOUT_SIZE * LAYOUT_SIZE);
   const skipped: Coverage["skipped"] = [];
-  const sources: { mode: AttackMode; x: number; y: number; size: number }[] = [];
+  const sources: { mode: AttackMode; x: number; y: number; size: number; arc?: Arc }[] = [];
   const defenses = new Map<number, Defense | null>();
 
   for (const [index, placement] of layout.placements.entries()) {
@@ -96,7 +143,8 @@ export function layoutCoverage(layout: Layout, items: ReadonlyMap<number, Upgrad
     }
     const mode = modeOf(defense, placement);
     const size = item.size ?? 1;
-    sources.push({ mode, x: placement.x, y: placement.y, size });
+    const arc = arcOf(defense, placement);
+    sources.push({ mode, x: placement.x, y: placement.y, size, ...(arc ? { arc } : {}) });
     // Only tiles inside the range's bounding box can be reached.
     const cx = placement.x + size / 2;
     const cy = placement.y + size / 2;
@@ -104,7 +152,7 @@ export function layoutCoverage(layout: Layout, items: ReadonlyMap<number, Upgrad
     const to = (c: number) => Math.min(LAYOUT_SIZE - 1, Math.ceil(c + mode.range));
     for (let ty = from(cy); ty <= to(cy); ty++) {
       for (let tx = from(cx); tx <= to(cx); tx++) {
-        if (!reaches(mode, placement.x, placement.y, size, tx + 0.5, ty + 0.5)) continue;
+        if (!reaches(mode, placement.x, placement.y, size, tx + 0.5, ty + 0.5, arc)) continue;
         const at = ty * LAYOUT_SIZE + tx;
         if (mode.ground) ground[at] = Math.min(255, (ground[at] ?? 0) + 1);
         if (mode.air) air[at] = Math.min(255, (air[at] ?? 0) + 1);
@@ -125,7 +173,7 @@ export function layoutCoverage(layout: Layout, items: ReadonlyMap<number, Upgrad
     const result: Reach = { ground: 0, air: 0 };
     for (const source of sources) {
       const reached = tilesAround.some(([tx, ty]) =>
-        reaches(source.mode, source.x, source.y, source.size, tx + 0.5, ty + 0.5),
+        reaches(source.mode, source.x, source.y, source.size, tx + 0.5, ty + 0.5, source.arc),
       );
       if (!reached) continue;
       if (source.mode.ground) result.ground++;

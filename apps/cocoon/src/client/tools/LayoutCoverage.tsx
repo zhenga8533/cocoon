@@ -44,7 +44,7 @@ export function HeatLegend({ view }: { view: "ground" | "air" }) {
 }
 
 const SKIP_TEXT: Record<SkipReason, string> = {
-  facesOneWay: "fires one way, and layouts don't record which",
+  facesOneWay: "fires one way, and the game data doesn't say how it turns",
   noTargets: "casts spells rather than attacking",
 };
 

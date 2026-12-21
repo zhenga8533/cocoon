@@ -31,9 +31,12 @@ export {
 } from "./army";
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
 export {
+  type Arc,
+  arcOf,
   type Coverage,
   type Defense,
   defenseOf,
+  facingOf,
   layoutCoverage,
   modeOf,
   type Reach,
@@ -45,6 +48,7 @@ export { type MemberWarStats, memberWarStats, type RecordedWarLike } from "./his
 export {
   decodeLayout,
   encodeLayout,
+  FACING_STEP,
   fits,
   LAYOUT_SIZE,
   type Layout,

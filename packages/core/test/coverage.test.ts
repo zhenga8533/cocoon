@@ -1,7 +1,7 @@
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
 import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
-import { defenseOf, layoutCoverage, modeOf, reaches } from "../src/coverage";
+import { arcOf, defenseOf, facingOf, layoutCoverage, modeOf, reaches } from "../src/coverage";
 import {
   decodeLayout,
   encodeLayout,
@@ -50,7 +50,7 @@ describe("defenseOf", () => {
     expect(defenseOf(home("gold-storage"), 10)).toBeNull();
     expect(defenseOf(home("builders-hut"), 13)).toBeNull();
     expect(defenseOf(home("builders-hut"), 14)?.normal.range).toBe(7);
-    expect(defenseOf(home("air-sweeper"), 12)?.skipped).toBe("facesOneWay");
+    expect(defenseOf(home("air-sweeper"), 12)?.skipped).toBeUndefined();
     expect(defenseOf(home("spell-tower"), 15)?.skipped).toBe("noTargets");
   });
 });
@@ -68,6 +68,59 @@ const maxCannonAt = (townHall: number) =>
       .levels.filter((l) => l.hallLevel <= townHall)
       .map((l) => l.level),
   );
+
+describe("one-way defenses", () => {
+  it("turn in the game's steps", () => {
+    const sweeper = defenseOf(home("air-sweeper"), 12);
+    const spitter = defenseOf(home("firespitter"), 17);
+    expect(sweeper?.arc).toEqual({ degrees: 105, stepDegrees: 45 });
+    expect(spitter?.arc).toEqual({ degrees: 150, stepDegrees: 90 });
+    const at = (facing?: number) => ({
+      id: 0,
+      x: 0,
+      y: 0,
+      ...(facing === undefined ? {} : { facing }),
+    });
+    expect(sweeper && facingOf(sweeper, at())).toBe(0);
+    expect(sweeper && facingOf(sweeper, at(315))).toBe(315);
+    // A Firespitter can't point at 45 degrees; it takes the nearest step.
+    expect(spitter && facingOf(spitter, at(135))).toBe(180);
+    expect(spitter && facingOf(spitter, at(315))).toBe(0);
+    const cannon = defenseOf(home("cannon"), 10);
+    expect(cannon && arcOf(cannon, at(90))).toBeUndefined();
+  });
+
+  it("reach only inside their arc", () => {
+    const mode = { range: 10, air: true, ground: false };
+    // A 2 by 2 defense at (10, 10) has its centre at (11, 11). Facing right (90), 90 degrees wide.
+    const arc = { degrees: 90, facing: 90 };
+    expect(reaches(mode, 10, 10, 2, 16, 11, arc)).toBe(true);
+    expect(reaches(mode, 10, 10, 2, 16, 15.9, arc)).toBe(true);
+    expect(reaches(mode, 10, 10, 2, 16, 16.1, arc)).toBe(false);
+    expect(reaches(mode, 10, 10, 2, 6, 11, arc)).toBe(false);
+    expect(reaches(mode, 10, 10, 2, 11, 5, arc)).toBe(false);
+    // Facing up-left (315) wraps past 0.
+    expect(reaches(mode, 10, 10, 2, 7, 7, { degrees: 90, facing: 315 })).toBe(true);
+    expect(reaches(mode, 10, 10, 2, 14, 7, { degrees: 90, facing: 315 })).toBe(false);
+  });
+
+  it("cover only the way they face", () => {
+    const sweeper = home("air-sweeper");
+    const at = (x: number, y: number) => y * LAYOUT_SIZE + x;
+    const up = layoutCoverage(
+      { townHall: 12, placements: [{ id: sweeper.id, x: 20, y: 20 }] },
+      items,
+    );
+    expect(up.air[at(20, 12)]).toBe(1);
+    expect(up.air[at(20, 30)]).toBe(0);
+    const down = layoutCoverage(
+      { townHall: 12, placements: [{ id: sweeper.id, x: 20, y: 20, facing: 180 }] },
+      items,
+    );
+    expect(down.air[at(20, 12)]).toBe(0);
+    expect(down.air[at(20, 30)]).toBe(1);
+  });
+});
 
 describe("reaches", () => {
   const mortar = { range: 11, minRange: 4, air: false, ground: true };
@@ -91,7 +144,7 @@ describe("layoutCoverage", () => {
       { id: airDefense.id, x: 30, y: 30 },
       { id: storage.id, x: 14, y: 10 },
       { id: home("wall").id, x: 0, y: 0 },
-      { id: home("air-sweeper").id, x: 40, y: 40 },
+      { id: home("air-sweeper").id, x: 40, y: 40, facing: 135 },
     ],
   };
   const coverage = layoutCoverage(layout, items);
@@ -109,7 +162,13 @@ describe("layoutCoverage", () => {
     expect(coverage.reach[0]).toEqual({ ground: 1, air: 0 });
     expect(coverage.reach[2]).toEqual({ ground: 1, air: 0 });
     expect(coverage.reach[3]).toBeNull();
-    expect(coverage.skipped).toEqual([{ index: 4, reason: "facesOneWay" }]);
+    expect(coverage.skipped).toEqual([]);
+    expect(
+      layoutCoverage(
+        { townHall: 15, placements: [{ id: home("spell-tower").id, x: 1, y: 1 }] },
+        items,
+      ).skipped,
+    ).toEqual([{ index: 0, reason: "noTargets" }]);
   });
 
   it("uses a defense's other mode when it's switched", () => {
@@ -122,8 +181,35 @@ describe("layoutCoverage", () => {
   });
 });
 
-describe("switched modes in layout codes", () => {
-  it("survive a round trip and tidying", () => {
+describe("defense settings in layout codes", () => {
+  it("keep facings through a round trip, and drop ones a piece can't take", () => {
+    const sweeper = home("air-sweeper");
+    const spitter = home("firespitter");
+    const layout = {
+      townHall: 17,
+      placements: [
+        { id: sweeper.id, x: 43 - 1, y: 43 - 1, facing: 315 },
+        { id: sweeper.id, x: 0, y: 0, facing: 45 },
+        { id: spitter.id, x: 10, y: 10, facing: 270 },
+        { id: home("cannon").id, x: 20, y: 20, alt: true as const },
+      ],
+    };
+    const decoded = decodeLayout(encodeLayout(layout));
+    expect(decoded).toEqual(layout);
+    const odd = {
+      townHall: 17,
+      placements: [
+        { id: spitter.id, x: 10, y: 10, facing: 45 },
+        { id: home("cannon").id, x: 20, y: 20, facing: 90 },
+      ],
+    };
+    expect(tidyLayout(odd, layoutPieces(bundle, 17)).placements).toEqual([
+      { id: spitter.id, x: 10, y: 10 },
+      { id: home("cannon").id, x: 20, y: 20 },
+    ]);
+  });
+
+  it("keep switched modes through a round trip and tidying", () => {
     const xbow = home("x-bow");
     const layout = {
       townHall: 13,

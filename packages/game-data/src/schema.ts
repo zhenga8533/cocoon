@@ -57,6 +57,8 @@ export type AttackMode = z.infer<typeof AttackMode>;
 export const Attack = AttackMode.extend({
   /** Defenses that face one way (the Air Sweeper): the width of the arc they reach, in degrees. */
   coneDegrees: z.number().positive().max(360).optional(),
+  /** How far a player turns a one-way defense with each step, in degrees (45 gives 8 ways). */
+  aimStepDegrees: z.number().int().positive().max(360).optional(),
   alternate: AttackMode.extend({
     /** The mode needs the building geared up, which only one of its kind can be. */
     gearUp: z.boolean().optional(),

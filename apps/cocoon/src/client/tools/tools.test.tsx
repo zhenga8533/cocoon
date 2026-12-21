@@ -3,6 +3,7 @@ import type { GameDataBundle } from "@cocoon/game-data";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useLayouts } from "../layouts";
 import { createAppRouter } from "../router";
@@ -269,6 +270,45 @@ describe("the layout editor", () => {
       .toBe("Ground & Air Targeting X-Bow");
     await screen.getByRole("button", { name: "Air cover" }).click();
     await expect.element(screen.getByText("Least covered, by air defenses")).toBeVisible();
+  });
+
+  it("turns a one-way defense and saves where it points", async () => {
+    const bundle = (await import("@cocoon/game-data/data/game-data.json"))
+      .default as GameDataBundle;
+    const id = (key: string) =>
+      bundle.items.find((i) => i.key === key && i.village === "home")?.id ?? 0;
+    const code = encodeLayout({
+      townHall: 12,
+      placements: [
+        { id: id("town-hall"), x: 20, y: 20 },
+        { id: id("air-sweeper"), x: 10, y: 10 },
+      ],
+    });
+    const { screen } = await renderTools(`/tools?view=layouts&share=${code}`);
+    const facing = () => screen.getByTestId("facing").element().getAttribute("transform") ?? "";
+    await expect.poll(facing).toMatch(/^rotate\(0 /);
+
+    const map = screen.getByRole("application", { name: "Village map" });
+    const box = map.element().getBoundingClientRect();
+    await map.click({ position: { x: (box.width * 11) / 44, y: (box.height * 11) / 44 } });
+    await screen.getByRole("button", { name: "Turn right (R)" }).click();
+    await expect.poll(facing).toMatch(/^rotate\(45 /);
+    // The range shows as an arc, not a circle.
+    await expect.element(screen.getByTestId("range-ring")).toBeInTheDocument();
+    expect(screen.getByTestId("range-ring").element().querySelector("path")).not.toBeNull();
+
+    // R on the map turns it too; Shift+R turns it back.
+    (map.element() as SVGSVGElement).focus();
+    await userEvent.keyboard("r");
+    await expect.poll(facing).toMatch(/^rotate\(90 /);
+    await userEvent.keyboard("{Shift>}R{/Shift}");
+    await expect.poll(facing).toMatch(/^rotate\(45 /);
+
+    await screen.getByRole("button", { name: "Save a copy" }).click();
+    await expect.poll(() => Object.keys(useLayouts.getState().layouts)).toHaveLength(1);
+    expect(Object.values(useLayouts.getState().layouts)[0]?.placements[1]).toMatchObject({
+      facing: 45,
+    });
   });
 
   it("says when a shared link can't be read", async () => {
