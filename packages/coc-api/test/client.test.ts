@@ -62,7 +62,7 @@ describe("createCocClient", () => {
 
   it("fetches a clan with its members", async () => {
     const fetch = respond(200, {
-      tag: "#YCRRYR8V",
+      tag: "#2PP",
       name: "Rocks",
       clanLevel: 23,
       members: 1,
@@ -85,9 +85,9 @@ describe("createCocClient", () => {
     });
     const client = createCocClient({ baseUrl: "https://example.test/v1", token: "t", fetch });
 
-    const clan = await client.getClan("ycrryr8v");
+    const clan = await client.getClan("2pp");
 
-    expect(fetch.mock.calls[0]?.[0]).toBe("https://example.test/v1/clans/%23YCRRYR8V");
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://example.test/v1/clans/%232PP");
     expect(clan.memberList[0]?.townHallLevel).toBe(14);
     expect(clan.memberList[0]).not.toHaveProperty("playerHouse");
     expect(clan.labels).toEqual([]);

@@ -325,7 +325,7 @@ describe("the app", () => {
         donations: 1234,
         donationsReceived: 456,
         attackWins: 12,
-        clan: { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23 },
+        clan: { tag: "#2PP", name: "Rocks", clanLevel: 23 },
         heroes: [],
         troops: [],
         spells: [],
@@ -333,14 +333,14 @@ describe("the app", () => {
         labels: [],
         achievements: [],
       },
-      "/api/clans/%23YCRRYR8V/war": {
+      "/api/clans/%232PP/war": {
         state: "inWar",
         teamSize: 15,
         attacksPerMember: 2,
         startTime: soon(-3),
         endTime: soon(5),
         clan: {
-          tag: "#YCRRYR8V",
+          tag: "#2PP",
           name: "Rocks",
           stars: 20,
           attacks: 10,
@@ -356,7 +356,7 @@ describe("the app", () => {
           members: [],
         },
       },
-      "/api/clans/%23YCRRYR8V/raids": [
+      "/api/clans/%232PP/raids": [
         {
           state: "ongoing",
           startTime: soon(-24),
@@ -406,7 +406,7 @@ describe("the app", () => {
           townHallLevel: 16,
           trophies: 5100,
           bestTrophies: 5500,
-          clan: { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23 },
+          clan: { tag: "#2PP", name: "Rocks", clanLevel: 23 },
           heroes: [],
           troops: [],
           spells: [],
@@ -415,8 +415,8 @@ describe("the app", () => {
           achievements: [],
         },
       ],
-      "/api/clans/%23YCRRYR8V/war": [403, { error: "forbidden", message: "Private war log." }],
-      "/api/clans/%23YCRRYR8V/cwl": [
+      "/api/clans/%232PP/war": [403, { error: "forbidden", message: "Private war log." }],
+      "/api/clans/%232PP/cwl": [
         200,
         {
           state: "inWar",
@@ -431,7 +431,7 @@ describe("the app", () => {
                 teamSize: 15,
                 attacksPerMember: 1,
                 clan: {
-                  tag: "#YCRRYR8V",
+                  tag: "#2PP",
                   name: "Rocks",
                   stars: 3,
                   attacks: 1,
@@ -451,7 +451,7 @@ describe("the app", () => {
           ],
         },
       ],
-      "/api/clans/%23YCRRYR8V/raids": [200, []],
+      "/api/clans/%232PP/raids": [200, []],
       "/api/villages/sync": [200, { villages: [], removed: {} }],
     };
     const fetchSpy = vi.spyOn(window, "fetch").mockImplementation(async (input) => {
@@ -482,7 +482,7 @@ describe("the app", () => {
       heroEquipment: [],
       labels: [],
       achievements: [],
-      clan: { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23 },
+      clan: { tag: "#2PP", name: "Rocks", clanLevel: 23 },
     };
     const fetchSpy = vi
       .spyOn(window, "fetch")
@@ -494,7 +494,7 @@ describe("the app", () => {
       expect(router.state.location.pathname).toBe("/players/899QVV9");
       await expect
         .element(screen.getByRole("link", { name: /Rocks/ }))
-        .toHaveAttribute("href", "/clans/YCRRYR8V");
+        .toHaveAttribute("href", "/clans/2PP");
       const heroes = screen.getByRole("region", { name: "Heroes" });
       await expect.element(heroes.getByText("Barbarian King")).toBeVisible();
       const barracks = screen.getByRole("region", { name: "Barracks" });
@@ -545,7 +545,7 @@ describe("the app", () => {
       donationsReceived: 5,
     });
     const clan = {
-      tag: "#YCRRYR8V",
+      tag: "#2PP",
       name: "Rocks",
       clanLevel: 23,
       members: 3,
@@ -580,7 +580,7 @@ describe("the app", () => {
       attacksPerMember: 2,
       endTime: "20991231T000000.000Z",
       clan: {
-        tag: "#YCRRYR8V",
+        tag: "#2PP",
         name: "Rocks",
         stars: 5,
         destructionPercentage: 90,
@@ -624,7 +624,7 @@ describe("the app", () => {
       state: "inWar",
       season: "2026-12",
       clans: [
-        { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23, members: 15 },
+        { tag: "#2PP", name: "Rocks", clanLevel: 23, members: 15 },
         { tag: "#9QQ", name: "Pebbles", clanLevel: 10, members: 15 },
       ],
       rounds: [
@@ -635,7 +635,7 @@ describe("the app", () => {
               warTag: "#W1",
               state: "warEnded",
               clan: score("#9QQ", "Pebbles", 20, 60),
-              opponent: score("#YCRRYR8V", "Rocks", 25, 70),
+              opponent: score("#2PP", "Rocks", 25, 70),
             },
           ],
           ours: {
@@ -652,7 +652,7 @@ describe("the app", () => {
             {
               warTag: "#W2",
               state: "inWar",
-              clan: score("#YCRRYR8V", "Rocks", 5, 90),
+              clan: score("#2PP", "Rocks", 5, 90),
               opponent: score("#9QQ", "Pebbles", 3, 50.5),
             },
           ],
@@ -901,7 +901,7 @@ describe("the app", () => {
         if (url.endsWith("/warlog")) return Response.json(warLog);
         if (url.startsWith("/api/clans?")) {
           return Response.json([
-            { tag: "#YCRRYR8V", name: "Rocks", clanLevel: 23, members: 3, labels: [] },
+            { tag: "#2PP", name: "Rocks", clanLevel: 23, members: 3, labels: [] },
           ]);
         }
         return Response.json(clanData);
@@ -913,11 +913,11 @@ describe("the app", () => {
       const fetchSpy = mockApi();
       try {
         const { screen, router } = await renderApp("/clans");
-        await screen.getByRole("button", { name: "#YCRRYR8V" }).click();
+        await screen.getByRole("button", { name: "#2PP" }).click();
         await expect
           .element(screen.getByRole("heading", { name: /Rocks/, level: 2 }))
           .toBeVisible();
-        expect(router.state.location.pathname).toBe("/clans/YCRRYR8V");
+        expect(router.state.location.pathname).toBe("/clans/2PP");
         await expect.element(screen.getByText("3 drawn · 40 lost")).toBeVisible();
 
         const charlie = screen.getByRole("link", { name: /Charlie/ });
@@ -935,7 +935,7 @@ describe("the app", () => {
 
         await router.navigate({ to: "/clans" });
         await expect.element(screen.getByRole("link", { name: /Rocks/ })).toBeVisible();
-        expect(useRecentClans.getState().items[0]?.tag).toBe("#YCRRYR8V");
+        expect(useRecentClans.getState().items[0]?.tag).toBe("#2PP");
       } finally {
         fetchSpy.mockRestore();
       }
@@ -944,7 +944,7 @@ describe("the app", () => {
     it("shows the current war and the war log", async () => {
       const fetchSpy = mockApi();
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=wars");
+        const { screen } = await renderApp("/clans/2PP?view=wars");
         const current = screen.getByRole("region", { name: "Battle day" });
         await expect.element(current.getByText(/2 v 2 · 2 attacks each · Ends in/)).toBeVisible();
         await expect.element(current.getByText("2/4 · 1/4 attacks")).toBeVisible();
@@ -984,12 +984,12 @@ describe("the app", () => {
         warLosses: undefined,
       });
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=wars");
+        const { screen } = await renderApp("/clans/2PP?view=wars");
         await expect.element(screen.getByText(/keeps its war log private/)).toBeVisible();
         const api = fetchSpy.mock.calls
           .map(([url]) => String(url))
           .filter((u) => u.startsWith("/api") && !u.startsWith("/api/auth"));
-        expect(api).toEqual(["/api/clans/%23YCRRYR8V"]);
+        expect(api).toEqual(["/api/clans/%232PP"]);
       } finally {
         fetchSpy.mockRestore();
       }
@@ -998,7 +998,7 @@ describe("the app", () => {
     it("opens the league tab with the standings and each day's war", async () => {
       const fetchSpy = mockApi();
       try {
-        const { screen, router } = await renderApp("/clans/YCRRYR8V");
+        const { screen, router } = await renderApp("/clans/2PP");
         await screen.getByRole("tab", { name: "League" }).click();
         expect(router.state.location.search).toEqual({ view: "league" });
 
@@ -1026,7 +1026,7 @@ describe("the app", () => {
       await page.viewport(1280, 500);
       const fetchSpy = mockApi();
       try {
-        const { screen, router } = await renderApp("/clans/YCRRYR8V");
+        const { screen, router } = await renderApp("/clans/2PP");
         const tab = screen.getByRole("tab", { name: "Wars" });
         await expect.element(tab).toBeVisible();
         window.scrollTo(0, 200);
@@ -1043,7 +1043,7 @@ describe("the app", () => {
     it("says when the clan isn't in a league group", async () => {
       const fetchSpy = mockApi(clan, { state: "notInWar", clans: [], rounds: [] });
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=league");
+        const { screen } = await renderApp("/clans/2PP?view=league");
         await expect.element(screen.getByText(/isn't in a league group right now/)).toBeVisible();
       } finally {
         fetchSpy.mockRestore();
@@ -1053,7 +1053,7 @@ describe("the app", () => {
     it("shows this raid weekend and the ones before it", async () => {
       const fetchSpy = mockApi();
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=raids");
+        const { screen } = await renderApp("/clans/2PP?view=raids");
         const weekend = screen.getByRole("region", { name: "Raid weekend" });
         await expect.element(weekend.getByText("26K")).toBeVisible();
         await expect.element(weekend.getByText("Haven't raided: Alpha")).toBeVisible();
@@ -1088,7 +1088,7 @@ describe("the app", () => {
     it("explains how to start recording a clan's history", async () => {
       const fetchSpy = mockApi();
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=history");
+        const { screen } = await renderApp("/clans/2PP?view=history");
         await expect.element(screen.getByText(/isn't recording Rocks yet/)).toBeVisible();
         await expect.element(screen.getByText(/Sign in with the button/)).toBeVisible();
       } finally {
@@ -1099,7 +1099,7 @@ describe("the app", () => {
     it("starts recording for a signed-in member and shows what's recorded", async () => {
       const fetchSpy = mockApi(clan, league, { signedIn: true });
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=history");
+        const { screen } = await renderApp("/clans/2PP?view=history");
         await screen.getByRole("button", { name: "Start recording" }).click();
         await expect.element(screen.getByText(/Recording since/)).toBeVisible();
         expect(
@@ -1143,7 +1143,7 @@ describe("the app", () => {
     it("shows who's active and who's gone quiet", async () => {
       const fetchSpy = mockApi(clan, league, { tracked: true });
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=activity");
+        const { screen } = await renderApp("/clans/2PP?view=activity");
         const table = screen.getByRole("table", { name: "Members' activity" });
         const first = table.getByRole("row").nth(1);
         await expect.poll(() => first.element().textContent).toMatch(/^Alpha.*2h ago/);
@@ -1167,7 +1167,7 @@ describe("the app", () => {
     it("offers to start recording on the activity tab", async () => {
       const fetchSpy = mockApi();
       try {
-        const { screen } = await renderApp("/clans/YCRRYR8V?view=activity");
+        const { screen } = await renderApp("/clans/2PP?view=activity");
         await expect.element(screen.getByText(/isn't recording Rocks yet/)).toBeVisible();
         await expect.element(screen.getByRole("heading", { name: "Clan activity" })).toBeVisible();
       } finally {
