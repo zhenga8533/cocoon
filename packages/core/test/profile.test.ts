@@ -79,4 +79,21 @@ describe("profileProgress", () => {
     expect(builderBase).toMatchObject({ village: "builderBase", hallLevel: 5 });
     expect(builderBase?.groups.map((g) => g.title)).toEqual(["Heroes", "Builder Barracks"]);
   });
+
+  it("measures Builder Base units that start above level 1 by the game's numbers", () => {
+    const [, bb] = profileProgress(bundle, {
+      townHallLevel: 9,
+      builderHallLevel: 8,
+      heroes: [unit("Battle Copter", 15, "builderBase")],
+      heroEquipment: [],
+      troops: [unit("Power P.E.K.K.A", 16, "builderBase")],
+      spells: [],
+    });
+    const units = bb?.groups.flatMap((g) => g.units) ?? [];
+    // Builder Hall 8 allows the P.E.K.K.A levels 13 to 16 and the Copter 15 to 25.
+    expect(units.map((u) => [u.name, u.level, u.maxLevel])).toEqual([
+      ["Battle Copter", 15, 25],
+      ["Power P.E.K.K.A", 16, 16],
+    ]);
+  });
 });

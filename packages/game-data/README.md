@@ -58,8 +58,12 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   it is taken to be the one its first upgrade needs.
 - **Every level holds the cost and time of reaching it.** Buildings and traps already work that
   way in the source; research items (troops, spells, heroes, pets, equipment, guardians) store the cost of
-  the _next_ level on each row, so the pipeline shifts them. Level 1 of a research item is its
-  unlock and costs nothing.
+  the _next_ level on each row, so the pipeline shifts them. The first level of a research item
+  is its unlock and costs nothing.
+- **Levels are numbered as the game numbers them.** Rows count up from 1, except where a
+  `VisualLevel` column says otherwise: Builder Base troops unlocked later start higher (the Power
+  P.E.K.K.A at 13), and so does the Battle Copter (15). Code that looks a level up by number
+  should find it by `level`, not by its place in `levels`.
 - **`hallLevel`** is the Town Hall (Builder Hall for builder base items) needed for that level.
   For research it is derived from the Laboratory, Star Laboratory, Blacksmith or Pet House level
   the row requires, and never goes down from one level to the next.

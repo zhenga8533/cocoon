@@ -383,9 +383,10 @@ export function planVillage(
       }
     } else if (!isPlaced(item) && entries.length === 0) {
       // Not unlocked: plan it only if a higher Town Hall in range unlocks it.
-      const unlock = item.levels[0]?.hallLevel ?? Number.POSITIVE_INFINITY;
-      if (unlock > townHallLevel && unlock <= targetTownHall) {
-        copies.push({ level: 1, count: 1, townHall: unlock });
+      const first = item.levels[0];
+      const unlock = first?.hallLevel ?? Number.POSITIVE_INFINITY;
+      if (first && unlock > townHallLevel && unlock <= targetTownHall) {
+        copies.push({ level: first.level, count: 1, townHall: unlock });
       }
     }
     if (copies.length === 0 || (maxLevel === 0 && copies.every((c) => c.level === 0))) continue;
