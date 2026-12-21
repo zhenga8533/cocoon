@@ -1,4 +1,10 @@
-import type { GameDataBundle, Resource, Upgradable, UpgradeLevel } from "@cocoon/game-data";
+import type {
+  GameDataBundle,
+  Resource,
+  Upgradable,
+  UpgradeLevel,
+  Village,
+} from "@cocoon/game-data";
 import { applyMagicItems, type MagicItem, type MagicTask } from "./magicItems";
 import {
   POOLS,
@@ -9,6 +15,7 @@ import {
   scheduleUpgrades,
 } from "./scheduler";
 import type { VillageExport, VillageExportItem } from "./villageExport";
+import { buildersOf, EXPORT_LISTS, hallLevelOf, hallOf, isHall, isWall } from "./villages";
 
 /** How the planner groups items; each group is worked on by one kind of worker. */
 export type Category =
@@ -110,6 +117,9 @@ export interface RushCheck {
 }
 
 export interface Plan {
+  /** The village planned: the home village or the Builder Base, whose hall is the Builder Hall. */
+  village: Village;
+  /** The village's hall level: its Town Hall, or on the Builder Base its Builder Hall. */
   townHallLevel: number;
   targetTownHall: number;
   /** Lowest target: the current Town Hall, or the next one when its upgrade is underway. */
@@ -146,7 +156,13 @@ export interface PlanHelper {
 }
 
 export interface PlanOptions {
-  /** Number of builders; defaults to the village's Builder's Huts plus B.O.B's Hut. */
+  /**
+   * The village to plan; the home village unless set. The Builder Base is planned the same way,
+   * with its Builder Hall for the Town Hall and the Star Laboratory for the Laboratory. Potions,
+   * helpers, Books and Hammers work at home only, so they're left out of its plan.
+   */
+  village?: Village;
+  /** Number of builders; defaults to the village's (see `buildersOf`). */
   builders?: number;
   /** Plan up to this Town Hall; defaults to the current one. */
   targetTownHall?: number;
@@ -170,33 +186,18 @@ export class PlanError extends Error {
   }
 }
 
-const TOWN_HALL = "town-hall";
-const WALL = "wall";
 const BUILDERS_HUT = "builders-hut";
-const BOBS_HUT = "bobs-hut";
 const DAY = 86_400;
 /** How far ahead helpers are scheduled: longer than any plan. */
 const HELPER_HORIZON_SECONDS = 25 * 365 * DAY;
 /** Town Hall upgrades go first whenever they can start. */
 const TOWN_HALL_PRIORITY = Number.MAX_SAFE_INTEGER;
 
-const EXPORT_LISTS = [
-  "buildings",
-  "traps",
-  "units",
-  "siege_machines",
-  "spells",
-  "heroes",
-  "pets",
-  "equipment",
-  "guardians",
-] as const satisfies readonly (keyof VillageExport)[];
-
 /** The planner group an item belongs to. */
 export function categoryOf(item: Upgradable): Category {
   switch (item.kind) {
     case "building":
-      return item.key === WALL ? "walls" : "buildings";
+      return isWall(item) ? "walls" : "buildings";
     case "trap":
       return "traps";
     case "hero":
@@ -221,6 +222,12 @@ export const poolOf = (category: Category): Pool =>
 const isScheduled = (category: Category) => category !== "walls" && category !== "equipment";
 
 const isPlaced = (item: Upgradable) => item.kind === "building" || item.kind === "trap";
+
+/** Buildings bought with gems alone, such as Boto's Shack: players buy them if they choose to. */
+const boughtWithGems = (item: Upgradable) => {
+  const cost = item.levels[0]?.cost ?? [];
+  return cost.length > 0 && cost.every((c) => c.resource === "gems");
+};
 
 const emptyTotals = (): Totals => ({
   cost: {},
@@ -272,14 +279,8 @@ export function maxLevelAt(item: Upgradable, townHallLevel: number): number {
 }
 
 /** The village's Town Hall level, or 0 when the export has none. */
-export function townHallLevelOf(bundle: GameDataBundle, village: VillageExport): number {
-  const townHall = bundle.items.find((i) => i.key === TOWN_HALL && i.village === "home");
-  if (!townHall) return 0;
-  return Math.max(
-    0,
-    ...village.buildings.filter((b) => b.data === townHall.id).map((b) => b.lvl ?? 0),
-  );
-}
+export const townHallLevelOf = (bundle: GameDataBundle, village: VillageExport): number =>
+  hallLevelOf(bundle, village, "home");
 
 /** Copies of a placed item allowed at a Town Hall. */
 const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
@@ -304,33 +305,40 @@ const countAt = (item: Upgradable, townHallLevel: number, fallback: number) =>
  * - Potions are drunk from now, when every worker is busy. Budgeted savings stop at what the
  *   storages and Town Hall hold, which grows as their upgrades finish; loot kept in the Clan
  *   Castle treasury isn't counted.
+ * - On the Builder Base (`village: "builderBase"`) the Builder Hall stands in for the Town Hall
+ *   and the Star Laboratory for the Laboratory. O.T.T.O's Outpost, which comes with the second
+ *   stage, is planned from the Builder Hall that unlocks it; the builder count still stays as the
+ *   export has it (O.T.T.O joins the Master Builder once his Outpost stands).
  */
 export function planVillage(
   bundle: GameDataBundle,
   village: VillageExport,
   options: PlanOptions = {},
 ): Plan {
+  const which = options.village ?? "home";
+  const home = which === "home";
   const byId = new Map(bundle.items.map((item) => [item.id, item]));
   const owned = new Map<number, VillageExportItem[]>();
   const unknownIds = new Set<number>();
-  for (const list of EXPORT_LISTS) {
+  for (const list of EXPORT_LISTS[which]) {
     for (const entry of village[list]) {
       const item = byId.get(entry.data);
       if (!item) unknownIds.add(entry.data);
-      else if (item.village === "home") owned.set(item.id, [...(owned.get(item.id) ?? []), entry]);
+      else if (item.village === which) owned.set(item.id, [...(owned.get(item.id) ?? []), entry]);
     }
   }
 
-  const homeItem = (key: string) => bundle.items.find((i) => i.key === key && i.village === "home");
-  const ownedOf = (key: string) => {
-    const item = homeItem(key);
-    return (item && owned.get(item.id)) ?? [];
-  };
-
-  const townHallItem = homeItem(TOWN_HALL);
-  const townHallEntry = ownedOf(TOWN_HALL).toSorted((a, b) => (b.lvl ?? 0) - (a.lvl ?? 0))[0];
+  const townHallItem = hallOf(bundle, which);
+  const townHallEntry = ((townHallItem && owned.get(townHallItem.id)) ?? []).toSorted(
+    (a, b) => (b.lvl ?? 0) - (a.lvl ?? 0),
+  )[0];
   const townHallLevel = townHallEntry?.lvl ?? 0;
-  if (!townHallItem || townHallLevel < 1) throw new PlanError("The export has no Town Hall.");
+  if (!townHallItem || townHallLevel < 1) {
+    throw new PlanError(
+      home ? "The export has no Town Hall." : "The export has no Builder Base: unlock it first.",
+    );
+  }
+  const hallKey = townHallItem.key;
   const maxTownHall = Math.max(...townHallItem.levels.map((l) => l.level));
   // A Town Hall upgrade underway is paid for, so the plan reaches at least the next one.
   const townHallUpgrading = Boolean(townHallEntry?.timer) && townHallLevel < maxTownHall;
@@ -345,7 +353,7 @@ export function planVillage(
   const reduction = (pool: Pool) => clamp(options.timeReduction?.[pool] ?? 0, 0, 0.9);
   const workTime = (level: UpgradeLevel, pool: Pool) =>
     Math.round(level.durationSeconds * (1 - reduction(pool)));
-  const townHallTaskId = (level: number) => `${TOWN_HALL}:${level}`;
+  const townHallTaskId = (level: number) => `${hallKey}:${level}`;
 
   const categories = Object.fromEntries(CATEGORIES.map((c) => [c, emptyTotals()])) as Record<
     Category,
@@ -370,8 +378,8 @@ export function planVillage(
   };
 
   for (const item of bundle.items) {
-    if (item.village !== "home") continue;
-    const isTownHall = item.key === TOWN_HALL;
+    if (item.village !== which) continue;
+    const isTownHall = item.id === townHallItem.id;
     if (isTownHall && targetTownHall === townHallLevel) continue;
 
     const entries = isTownHall && townHallEntry ? [townHallEntry] : (owned.get(item.id) ?? []);
@@ -382,7 +390,18 @@ export function planVillage(
       ...(e.timer ? { inProgressSeconds: e.timer } : {}),
     }));
 
-    if (isPlaced(item) && !isTownHall) {
+    if (isPlaced(item) && !isTownHall && !item.countByHall && item.stage && copies.length === 0) {
+      // A stage's own building, such as O.T.T.O's Outpost, stands once its hall unlocks the stage.
+      const first = item.levels[0];
+      const unlock = first?.hallLevel ?? Number.POSITIVE_INFINITY;
+      if (first && unlock <= targetTownHall) {
+        copies.push({
+          level: first.level,
+          count: 1,
+          ...(unlock > townHallLevel ? { townHall: unlock } : {}),
+        });
+      }
+    } else if (isPlaced(item) && !isTownHall && !boughtWithGems(item)) {
       // New copies, each from the Town Hall that allows it.
       let have = copies.reduce((sum, c) => sum + c.count, 0);
       for (let hall = townHallLevel; hall <= targetTownHall; hall++) {
@@ -426,7 +445,7 @@ export function planVillage(
       if (!isScheduled(category)) return;
 
       for (let n = 0; n < copy.count; n++) {
-        const copyId = isTownHall ? TOWN_HALL : `${item.key}:${index}:${n}`;
+        const copyId = isTownHall ? hallKey : `${item.key}:${index}:${n}`;
         const idOf = (level: number) => (isTownHall ? townHallTaskId(level) : `${copyId}:${level}`);
         const base = {
           key: item.key,
@@ -500,20 +519,15 @@ export function planVillage(
   if (strategy === "max") {
     // Each Town Hall upgrade waits for every builder upgrade the Town Hall before it allows.
     for (const task of tasks) {
-      if (task.key !== TOWN_HALL || task.inProgress) continue;
+      if (task.key !== hallKey || task.inProgress) continue;
       task.after = [...(task.after ?? []), ...(builderTasksByHall.get(task.level - 1) ?? [])];
     }
   }
 
-  const builders =
-    options.builders ??
-    Math.max(
-      1,
-      ownedOf(BUILDERS_HUT).reduce((sum, e) => sum + (e.cnt ?? 1), 0) +
-        (ownedOf(BOBS_HUT).length > 0 ? 1 : 0),
-    );
+  const builders = options.builders ?? buildersOf(bundle, village, which);
 
-  const boosts = bundle.boosts;
+  // Potions are the home village's; the Builder Base's Clock Tower isn't planned yet.
+  const boosts = home ? bundle.boosts : undefined;
   const boostOf = {
     builder: boosts?.builders,
     lab: boosts?.laboratory,
@@ -534,7 +548,7 @@ export function planVillage(
   // Helpers work a stint, rest, and work again, from when the export says they can. The Builder's
   // Apprentice is put on the first builder: any busy builder gains as much.
   const helpers: PlanHelper[] = [];
-  for (const helper of bundle.helpers ?? []) {
+  for (const helper of home ? (bundle.helpers ?? []) : []) {
     const entry = village.helpers.find((h) => h.data === helper.id);
     const level = helper.levels.findLast((l) => l.level <= (entry?.lvl ?? 0));
     if (!entry || !level) continue;
@@ -583,7 +597,7 @@ export function planVillage(
     };
   }
 
-  const magicItemsUsed = applyMagicItems(tasks, options.magicItems ?? {});
+  const magicItemsUsed = applyMagicItems(tasks, home ? (options.magicItems ?? {}) : {});
   const schedule = scheduleUpgrades(tasks, {
     workers: { builder: builders, lab: 1, petHouse: 1 },
     speedups,
@@ -593,7 +607,7 @@ export function planVillage(
   const scheduledTownHalls = new Map(
     schedule.pools.builder.workers
       .flatMap((w) => w.upgrades)
-      .filter((u) => u.key === TOWN_HALL)
+      .filter((u) => u.key === hallKey)
       .map((u) => [u.level, u]),
   );
   const townHalls: TownHallStep[] = [];
@@ -607,6 +621,7 @@ export function planVillage(
   }
 
   return {
+    village: which,
     townHallLevel,
     targetTownHall,
     minTargetTownHall: minTarget,
@@ -617,7 +632,7 @@ export function planVillage(
     builders,
     schedule,
     townHalls,
-    rush: rushCheck(bundle, owned, townHallLevel),
+    rush: home ? rushCheck(bundle, owned, townHallLevel) : null,
     potionsKnown: Boolean(boosts),
     unknownIds: [...unknownIds].sort((a, b) => a - b),
     storageCapacity,
@@ -644,7 +659,7 @@ function rushCheck(
 
   for (const item of bundle.items) {
     // Builder's Huts are bought with gems, so missing ones don't make a base rushed.
-    if (item.village !== "home" || item.key === TOWN_HALL || item.key === BUILDERS_HUT) continue;
+    if (item.village !== "home" || isHall(item) || item.key === BUILDERS_HUT) continue;
     const entries = owned.get(item.id) ?? [];
     if (!isPlaced(item) && entries.length === 0) continue;
     const maxLevel = maxLevelAt(item, hall);

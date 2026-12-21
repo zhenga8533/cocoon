@@ -17,6 +17,10 @@ const exportOf = (tag: string): VillageExport => ({
   pets: [],
   equipment: [],
   guardians: [],
+  buildings2: [],
+  traps2: [],
+  units2: [],
+  heroes2: [],
   helpers: [],
 });
 

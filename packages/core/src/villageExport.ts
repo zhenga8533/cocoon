@@ -39,6 +39,11 @@ export const VillageExport = z.looseObject({
   pets: items,
   equipment: items,
   guardians: items,
+  /** The Builder Base's buildings, traps, troops and heroes. */
+  buildings2: items,
+  traps2: items,
+  units2: items,
+  heroes2: items,
   helpers: VillageExportHelper.array().default([]),
 });
 export type VillageExport = z.infer<typeof VillageExport>;
@@ -83,6 +88,10 @@ export function summarizeVillageExport(village: VillageExport): VillageExportSum
     village.pets,
     village.equipment,
     village.guardians,
+    village.buildings2,
+    village.traps2,
+    village.units2,
+    village.heroes2,
   ].flat();
   return {
     tag: village.tag,

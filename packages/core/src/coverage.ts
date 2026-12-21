@@ -1,5 +1,6 @@
 import type { AttackMode, Upgradable } from "@cocoon/game-data";
-import { isWall, LAYOUT_SIZE, type Layout, layoutLevel, type Placement } from "./layout";
+import { LAYOUT_SIZE, type Layout, layoutLevel, type Placement } from "./layout";
+import { isWall } from "./villages";
 
 /** Why coverage leaves a defense out. */
 export type SkipReason =

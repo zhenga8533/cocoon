@@ -8,6 +8,7 @@ import { RadioGroup } from "../ui/RadioGroup";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
 import { BUDGETED, GOLD_PASS_STEPS, type PlanSettings } from "./settings";
+import { VILLAGE_WORDS } from "./village";
 
 interface Props {
   plan: Plan;
@@ -20,10 +21,11 @@ const GOLD_PASS_OPTIONS = GOLD_PASS_STEPS.map((step) => ({
   label: step === 0 ? "None" : `${step}% faster`,
 }));
 
-const STRATEGIES = [
-  { value: "max", label: "After maxing the Town Hall before" },
-  { value: "rush", label: "As soon as a builder is free" },
-] as const;
+const strategies = (hall: string) =>
+  [
+    { value: "max", label: `After maxing the ${hall} before` },
+    { value: "rush", label: "As soon as a builder is free" },
+  ] as const;
 
 const POTIONS = [
   ["builder", "Builder Potions"],
@@ -42,14 +44,19 @@ const MAGIC_ROWS = [
 /** Upgrades listed under the magic items before the rest are summed up. */
 const MAGIC_SHOWN = 5;
 
-/** The plan's settings, in four groups: one column in the sidebar, two across below it. */
+/**
+ * The plan's settings, in four groups: one column in the sidebar, two across below it. The
+ * Builder Base has only the first: the boosts, magic items and income are the home village's.
+ */
 export function PlanSettingsForm({ plan, settings, onChange }: Props) {
+  const home = plan.village === "home";
+  const { hall } = VILLAGE_WORDS[plan.village];
   const townHalls = Array.from(
     { length: plan.maxTownHall - plan.minTargetTownHall + 1 },
     (_, i) => plan.minTargetTownHall + i,
   ).map((level) => ({
     value: level,
-    label: `Town Hall ${level}${level === plan.townHallLevel ? " (current)" : ""}`,
+    label: `${hall} ${level}${level === plan.townHallLevel ? " (current)" : ""}`,
   }));
   const budgetOn = settings.budgetOn ?? false;
   const held = BUDGETED.filter((resource) => plan.storageCapacity[resource])
@@ -71,10 +78,10 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
         </Field>
         {plan.targetTownHall > plan.townHallLevel && (
           <RadioGroup
-            label="Upgrade the Town Hall"
+            label={`Upgrade the ${hall}`}
             value={plan.strategy}
             onValueChange={(strategy) => onChange({ strategy })}
-            options={STRATEGIES}
+            options={strategies(hall)}
           />
         )}
         <Field
@@ -82,7 +89,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
           description={
             settings.builders !== undefined && (
               <Button variant="link" size="sm" onClick={() => onChange({ builders: undefined })}>
-                Use my huts
+                {home ? "Use my huts" : "Use my village's"}
               </Button>
             )
           }
@@ -94,186 +101,203 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
             onValueChange={(builders) => onChange({ builders })}
           />
         </Field>
-      </Group>
-
-      <Group title="Boosts">
-        <Field label="Gold Pass builders">
-          <Select
-            value={settings.goldPass?.builder ?? 0}
-            onValueChange={(builder) => onChange({ goldPass: { ...settings.goldPass, builder } })}
-            options={GOLD_PASS_OPTIONS}
-          />
-        </Field>
-        <Field label="Gold Pass research">
-          <Select
-            value={settings.goldPass?.research ?? 0}
-            onValueChange={(research) => onChange({ goldPass: { ...settings.goldPass, research } })}
-            options={GOLD_PASS_OPTIONS}
-          />
-        </Field>
-        {POTIONS.map(([pool, label]) => (
-          <Field key={pool} label={label}>
-            <NumberInput
-              min={0}
-              max={999}
-              value={settings.potions?.[pool] ?? 0}
-              disabled={!plan.potionsKnown}
-              onValueChange={(n) => onChange({ potions: { ...settings.potions, [pool]: n } })}
-            />
-          </Field>
-        ))}
-        {!plan.potionsKnown && (
-          <p className="text-muted text-xs">This game data has no potion strengths.</p>
-        )}
-        {plan.helpers.length > 0 && (
-          <>
-            <Switch
-              checked={settings.helpers ?? true}
-              onCheckedChange={(on) => onChange({ helpers: on })}
-            >
-              Put my helpers to work every day
-            </Switch>
-            <ul className="text-muted text-xs">
-              {plan.helpers.map((helper) => (
-                <li key={helper.name}>
-                  {helper.name} level {helper.level}: {formatDuration(helper.secondsPerDay)} off{" "}
-                  {helper.pool === "builder" ? "a builder's upgrade" : "research"} each day
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Group>
-
-      <Group title="Books and Hammers">
-        <table className="text-sm">
-          <thead className="text-muted">
-            <tr>
-              <th className="pb-1 text-left font-normal">
-                <span className="sr-only">Works on</span>
-              </th>
-              <th className="pb-1 text-left font-normal">Books</th>
-              <th className="pb-1 text-left font-normal">Hammers</th>
-            </tr>
-          </thead>
-          <tbody>
-            {MAGIC_ROWS.map(([label, ...pair]) => (
-              <tr key={label}>
-                <th scope="row" className="pr-2 text-left font-normal">
-                  {label}
-                </th>
-                {pair.map((magicItem) => (
-                  <td key={magicItem} className="py-0.5 pr-2 last:pr-0">
-                    <MagicCount
-                      magicItem={magicItem}
-                      settings={settings}
-                      onChange={onChange}
-                      steppers={false}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <Field label="Book of Everything">
-          <MagicCount magicItem="bookOfEverything" settings={settings} onChange={onChange} />
-        </Field>
-        {plan.magicItemsUsed.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-xs">
-            {plan.magicItemsUsed.slice(0, MAGIC_SHOWN).map((task) => (
-              <li key={task.id}>
-                <span className="text-muted">
-                  {task.magicItem && MAGIC_ITEMS[task.magicItem].name}:
-                </span>{" "}
-                {task.name} {task.level}, saves {formatDuration(task.savedSeconds ?? 0)}
-              </li>
-            ))}
-            {plan.magicItemsUsed.length > MAGIC_SHOWN && (
-              <li className="text-muted">
-                and {plan.magicItemsUsed.length - MAGIC_SHOWN} more, saving{" "}
-                {formatDuration(
-                  plan.magicItemsUsed
-                    .slice(MAGIC_SHOWN)
-                    .reduce((sum, task) => sum + (task.savedSeconds ?? 0), 0),
-                )}
-              </li>
-            )}
-          </ul>
-        ) : (
+        {!home && (
           <p className="text-muted text-xs">
-            Each one does the longest upgrade it can: books finish one, hammers do one from the
-            start for free.
+            The Master Builder works alone until O.T.T.O's Outpost stands, then O.T.T.O lends a
+            hand. Potions, the Gold Pass, helpers, Books and Hammers work in the home village only,
+            and the Clock Tower isn't planned yet.
           </p>
         )}
       </Group>
 
-      <Group title="Income">
-        <Switch checked={budgetOn} onCheckedChange={(on) => onChange({ budgetOn: on })}>
-          Wait until I can afford each upgrade
-        </Switch>
-        <table className="text-sm">
-          <thead className="text-muted">
-            <tr>
-              <th className="pb-1 text-left font-normal">
-                <span className="sr-only">Resource</span>
-              </th>
-              <th className="pb-1 text-left font-normal">In storage</th>
-              <th className="pb-1 text-left font-normal">Per day</th>
-            </tr>
-          </thead>
-          <tbody>
-            {BUDGETED.map((resource) => {
-              const account = settings.budget?.[resource] ?? { stored: 0, perDay: 0 };
-              const set = (changes: Partial<typeof account>) =>
-                onChange({
-                  budget: { ...settings.budget, [resource]: { ...account, ...changes } },
-                });
-              return (
-                <tr key={resource}>
-                  <th scope="row" className="pr-2 text-left font-normal">
-                    {RESOURCE_LABELS[resource]}
+      {home && (
+        <>
+          <Group title="Boosts">
+            <Field label="Gold Pass builders">
+              <Select
+                value={settings.goldPass?.builder ?? 0}
+                onValueChange={(builder) =>
+                  onChange({ goldPass: { ...settings.goldPass, builder } })
+                }
+                options={GOLD_PASS_OPTIONS}
+              />
+            </Field>
+            <Field label="Gold Pass research">
+              <Select
+                value={settings.goldPass?.research ?? 0}
+                onValueChange={(research) =>
+                  onChange({ goldPass: { ...settings.goldPass, research } })
+                }
+                options={GOLD_PASS_OPTIONS}
+              />
+            </Field>
+            {POTIONS.map(([pool, label]) => (
+              <Field key={pool} label={label}>
+                <NumberInput
+                  min={0}
+                  max={999}
+                  value={settings.potions?.[pool] ?? 0}
+                  disabled={!plan.potionsKnown}
+                  onValueChange={(n) => onChange({ potions: { ...settings.potions, [pool]: n } })}
+                />
+              </Field>
+            ))}
+            {!plan.potionsKnown && (
+              <p className="text-muted text-xs">This game data has no potion strengths.</p>
+            )}
+            {plan.helpers.length > 0 && (
+              <>
+                <Switch
+                  checked={settings.helpers ?? true}
+                  onCheckedChange={(on) => onChange({ helpers: on })}
+                >
+                  Put my helpers to work every day
+                </Switch>
+                <ul className="text-muted text-xs">
+                  {plan.helpers.map((helper) => (
+                    <li key={helper.name}>
+                      {helper.name} level {helper.level}: {formatDuration(helper.secondsPerDay)} off{" "}
+                      {helper.pool === "builder" ? "a builder's upgrade" : "research"} each day
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Group>
+
+          <Group title="Books and Hammers">
+            <table className="text-sm">
+              <thead className="text-muted">
+                <tr>
+                  <th className="pb-1 text-left font-normal">
+                    <span className="sr-only">Works on</span>
                   </th>
-                  <td className="py-0.5 pr-2">
-                    <NumberInput
-                      aria-label={`${RESOURCE_LABELS[resource]} in storage`}
-                      value={account.stored}
-                      disabled={!budgetOn}
-                      steppers={false}
-                      onValueChange={(stored) => set({ stored })}
-                    />
-                  </td>
-                  <td className="py-0.5">
-                    <NumberInput
-                      aria-label={`${RESOURCE_LABELS[resource]} per day`}
-                      value={account.perDay}
-                      disabled={!budgetOn}
-                      steppers={false}
-                      onValueChange={(perDay) => set({ perDay })}
-                    />
-                  </td>
+                  <th className="pb-1 text-left font-normal">Books</th>
+                  <th className="pb-1 text-left font-normal">Hammers</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p className="text-muted text-xs">
-          Upgrades are paid when they start. Savings stop at what your storages and Town Hall hold
-          {held && ` (now ${held})`}, which grows as you upgrade them. Loot from wars, raids and
-          events isn't modelled: put an average in "Per day".
-        </p>
-      </Group>
+              </thead>
+              <tbody>
+                {MAGIC_ROWS.map(([label, ...pair]) => (
+                  <tr key={label}>
+                    <th scope="row" className="pr-2 text-left font-normal">
+                      {label}
+                    </th>
+                    {pair.map((magicItem) => (
+                      <td key={magicItem} className="py-0.5 pr-2 last:pr-0">
+                        <MagicCount
+                          magicItem={magicItem}
+                          settings={settings}
+                          onChange={onChange}
+                          steppers={false}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Field label="Book of Everything">
+              <MagicCount magicItem="bookOfEverything" settings={settings} onChange={onChange} />
+            </Field>
+            {plan.magicItemsUsed.length > 0 ? (
+              <ul className="flex flex-col gap-1 text-xs">
+                {plan.magicItemsUsed.slice(0, MAGIC_SHOWN).map((task) => (
+                  <li key={task.id}>
+                    <span className="text-muted">
+                      {task.magicItem && MAGIC_ITEMS[task.magicItem].name}:
+                    </span>{" "}
+                    {task.name} {task.level}, saves {formatDuration(task.savedSeconds ?? 0)}
+                  </li>
+                ))}
+                {plan.magicItemsUsed.length > MAGIC_SHOWN && (
+                  <li className="text-muted">
+                    and {plan.magicItemsUsed.length - MAGIC_SHOWN} more, saving{" "}
+                    {formatDuration(
+                      plan.magicItemsUsed
+                        .slice(MAGIC_SHOWN)
+                        .reduce((sum, task) => sum + (task.savedSeconds ?? 0), 0),
+                    )}
+                  </li>
+                )}
+              </ul>
+            ) : (
+              <p className="text-muted text-xs">
+                Each one does the longest upgrade it can: books finish one, hammers do one from the
+                start for free.
+              </p>
+            )}
+          </Group>
+
+          <Group title="Income">
+            <Switch checked={budgetOn} onCheckedChange={(on) => onChange({ budgetOn: on })}>
+              Wait until I can afford each upgrade
+            </Switch>
+            <table className="text-sm">
+              <thead className="text-muted">
+                <tr>
+                  <th className="pb-1 text-left font-normal">
+                    <span className="sr-only">Resource</span>
+                  </th>
+                  <th className="pb-1 text-left font-normal">In storage</th>
+                  <th className="pb-1 text-left font-normal">Per day</th>
+                </tr>
+              </thead>
+              <tbody>
+                {BUDGETED.map((resource) => {
+                  const account = settings.budget?.[resource] ?? { stored: 0, perDay: 0 };
+                  const set = (changes: Partial<typeof account>) =>
+                    onChange({
+                      budget: { ...settings.budget, [resource]: { ...account, ...changes } },
+                    });
+                  return (
+                    <tr key={resource}>
+                      <th scope="row" className="pr-2 text-left font-normal">
+                        {RESOURCE_LABELS[resource]}
+                      </th>
+                      <td className="py-0.5 pr-2">
+                        <NumberInput
+                          aria-label={`${RESOURCE_LABELS[resource]} in storage`}
+                          value={account.stored}
+                          disabled={!budgetOn}
+                          steppers={false}
+                          onValueChange={(stored) => set({ stored })}
+                        />
+                      </td>
+                      <td className="py-0.5">
+                        <NumberInput
+                          aria-label={`${RESOURCE_LABELS[resource]} per day`}
+                          value={account.perDay}
+                          disabled={!budgetOn}
+                          steppers={false}
+                          onValueChange={(perDay) => set({ perDay })}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="text-muted text-xs">
+              Upgrades are paid when they start. Savings stop at what your storages and Town Hall
+              hold
+              {held && ` (now ${held})`}, which grows as you upgrade them. Loot from wars, raids and
+              events isn't modelled: put an average in "Per day".
+            </p>
+          </Group>
+        </>
+      )}
     </div>
   );
 }
 
 /** One line describing the settings, shown while they're folded away. */
 export function settingsSummary(plan: Plan, settings: PlanSettings): string {
+  const { hall } = VILLAGE_WORDS[plan.village];
   const parts = [
     plan.targetTownHall > plan.townHallLevel
-      ? `Up to Town Hall ${plan.targetTownHall}`
-      : `Town Hall ${plan.townHallLevel}`,
-    `${plan.builders} builders`,
+      ? `Up to ${hall} ${plan.targetTownHall}`
+      : `${hall} ${plan.townHallLevel}`,
+    `${plan.builders} ${plan.builders === 1 ? "builder" : "builders"}`,
   ];
   const goldPass = Math.max(settings.goldPass?.builder ?? 0, settings.goldPass?.research ?? 0);
   if (goldPass > 0) parts.push("Gold Pass");

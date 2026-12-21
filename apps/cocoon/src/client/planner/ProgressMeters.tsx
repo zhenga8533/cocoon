@@ -3,13 +3,14 @@ import { TrendingUp } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Meter } from "../ui/Meter";
 import { CATEGORY_LABELS } from "./categories";
+import { VILLAGE_WORDS } from "./village";
 
-/** A meter list: one row per category, its share of the way to max at the target Town Hall. */
+/** A meter list: one row per category, its share of the way to max at the target hall. */
 export function ProgressMeters({ plan }: { plan: Plan }) {
   const rows = CATEGORIES.filter((c) => plan.categories[c].total > 0);
   return (
     <Card
-      title={`Progress to max Town Hall ${plan.targetTownHall}`}
+      title={`Progress to max ${VILLAGE_WORDS[plan.village].hall} ${plan.targetTownHall}`}
       icon={<TrendingUp />}
       tone="accent"
     >
@@ -24,7 +25,8 @@ export function ProgressMeters({ plan }: { plan: Plan }) {
         })}
       </ul>
       <p className="text-muted text-xs">
-        Weighted by upgrade time; walls and equipment, which upgrade instantly, by cost.
+        Weighted by upgrade time; {plan.village === "home" ? "walls and equipment" : "walls"}, which
+        upgrade instantly, by cost.
       </p>
     </Card>
   );

@@ -1,7 +1,15 @@
-import type { GameDataBundle, Upgradable, UpgradeLevel } from "@cocoon/game-data";
-import { CATEGORIES, type Category, categoryOf, poolOf, townHallLevelOf } from "./planner";
+import type { GameDataBundle, Upgradable, UpgradeLevel, Village } from "@cocoon/game-data";
+import { CATEGORIES, type Category, categoryOf, poolOf } from "./planner";
 import type { Pool } from "./scheduler";
 import type { VillageExport, VillageExportItem } from "./villageExport";
+import {
+  buildersOf,
+  EXPORT_LISTS,
+  type ExportList,
+  hallLevelOf,
+  isHall,
+  PLACED_LISTS,
+} from "./villages";
 
 /**
  * Keeping a saved village up to date between exports: running its upgrade timers forward to now,
@@ -11,18 +19,8 @@ import type { VillageExport, VillageExportItem } from "./villageExport";
  * expects the village to have been advanced to now first, so one timestamp holds for every timer.
  */
 
-const LISTS = [
-  "buildings",
-  "traps",
-  "units",
-  "siege_machines",
-  "spells",
-  "heroes",
-  "pets",
-  "equipment",
-  "guardians",
-] as const satisfies readonly (keyof VillageExport)[];
-type ListName = (typeof LISTS)[number];
+/** Every list with timers, in both villages. */
+const LISTS: readonly ExportList[] = [...EXPORT_LISTS.home, ...EXPORT_LISTS.builderBase];
 
 export class TrackerError extends Error {
   constructor(message: string) {
@@ -115,7 +113,7 @@ export function startUpgrade(
   village: VillageExport,
   { key, fromLevel, count = 1, timeReduction = {} }: StartOptions,
 ): VillageExport {
-  const item = bundle.items.find((i) => i.key === key && i.village === "home");
+  const item = bundle.items.find((i) => i.key === key);
   if (!item) throw new TrackerError(`Unknown item: ${key}`);
   const level = item.levels.find((l) => l.level === fromLevel + 1);
   if (!level) throw new TrackerError(`${item.name} has no level ${fromLevel + 1}.`);
@@ -136,14 +134,14 @@ export function startUpgrade(
     if (item.kind !== "building" && item.kind !== "trap") {
       throw new TrackerError(`${item.name} isn't built: it can't start from level 0.`);
     }
-    const list: ListName = item.kind === "trap" ? "traps" : "buildings";
+    const list = PLACED_LISTS[item.village][item.kind === "trap" ? "trap" : "building"];
     const built = Array.from({ length: count }, () => started({ data: item.id }));
     next[list] = tidy([...village[list], ...built]);
     return next;
   }
 
   let left = count;
-  for (const list of LISTS) {
+  for (const list of EXPORT_LISTS[item.village]) {
     if (left === 0) break;
     const entries: VillageExportItem[] = [];
     for (const entry of village[list]) {
@@ -174,10 +172,10 @@ export function finishUpgrade(
   village: VillageExport,
   { key, fromLevel }: { key: string; fromLevel: number },
 ): VillageExport {
-  const item = bundle.items.find((i) => i.key === key && i.village === "home");
+  const item = bundle.items.find((i) => i.key === key);
   if (!item) throw new TrackerError(`Unknown item: ${key}`);
   const next: VillageExport = { ...village };
-  for (const list of LISTS) {
+  for (const list of EXPORT_LISTS[item.village]) {
     const index = village[list].findIndex(
       (e) => e.data === item.id && (e.lvl ?? 0) === fromLevel && e.timer,
     );
@@ -191,27 +189,30 @@ export function finishUpgrade(
   throw new TrackerError(`No ${item.name} upgrade to level ${fromLevel + 1} is underway.`);
 }
 
-/** Upgrades underway in a village, by item, from the timers in its entries. */
+/** Upgrades underway in a village (home unless `which` says), from the timers in its entries. */
 export function upgradesUnderway(
   bundle: GameDataBundle,
   village: VillageExport,
+  which: Village = "home",
 ): { item: Upgradable; fromLevel: number; count: number; secondsLeft: number; pool: Pool }[] {
   const byId = new Map(bundle.items.map((item) => [item.id, item]));
-  return LISTS.flatMap((list) =>
-    village[list].flatMap((entry) => {
-      const item = byId.get(entry.data);
-      if (!entry.timer || !item || item.village !== "home") return [];
-      return [
-        {
-          item,
-          fromLevel: entry.lvl ?? 0,
-          count: entry.cnt ?? 1,
-          secondsLeft: entry.timer,
-          pool: poolOf(categoryOf(item)),
-        },
-      ];
-    }),
-  ).sort((a, b) => a.secondsLeft - b.secondsLeft);
+  return EXPORT_LISTS[which]
+    .flatMap((list) =>
+      village[list].flatMap((entry) => {
+        const item = byId.get(entry.data);
+        if (!entry.timer || !item || item.village !== which) return [];
+        return [
+          {
+            item,
+            fromLevel: entry.lvl ?? 0,
+            count: entry.cnt ?? 1,
+            secondsLeft: entry.timer,
+            pool: poolOf(categoryOf(item)),
+          },
+        ];
+      }),
+    )
+    .sort((a, b) => a.secondsLeft - b.secondsLeft);
 }
 
 export interface AvailableUpgrade {
@@ -229,15 +230,17 @@ export interface AvailableUpgrade {
 /**
  * Upgrades that could start now: idle copies whose next level the Town Hall allows and whose
  * Laboratory, Pet House, Blacksmith or Hero Hall is high enough, and buildings the Town Hall allows
- * more of. Grouped by category, then by name and level.
+ * more of. Grouped by category, then by name and level. On the Builder Base (`which`), the Builder
+ * Hall stands in for the Town Hall.
  */
 export function availableUpgrades(
   bundle: GameDataBundle,
   village: VillageExport,
+  which: Village = "home",
 ): AvailableUpgrade[] {
-  const townHall = townHallLevelOf(bundle, village);
-  const home = bundle.items.filter((item) => item.village === "home");
-  const entries = LISTS.flatMap((list) => village[list]);
+  const townHall = hallLevelOf(bundle, village, which);
+  const home = bundle.items.filter((item) => item.village === which);
+  const entries = EXPORT_LISTS[which].flatMap((list) => village[list]);
   /** Highest finished level of each item, for the building levels upgrades need. */
   const built = new Map<number, number>();
   for (const e of entries) built.set(e.data, Math.max(built.get(e.data) ?? 0, e.lvl ?? 0));
@@ -250,7 +253,7 @@ export function availableUpgrades(
       if (!e.timer) idle.set(e.lvl ?? 0, (idle.get(e.lvl ?? 0) ?? 0) + (e.cnt ?? 1));
     }
     const placed = item.kind === "building" || item.kind === "trap";
-    if (placed && item.key !== "town-hall") {
+    if (placed && !isHall(item)) {
       const have = mine.reduce((sum, e) => sum + (e.cnt ?? 1), 0);
       const allowed = item.countByHall?.[townHall - 1] ?? have;
       if (allowed > have) idle.set(0, (idle.get(0) ?? 0) + allowed - have);
@@ -300,28 +303,24 @@ function tidy(entries: readonly VillageExportItem[]): VillageExportItem[] {
 
 /** How a village's workers are doing right now. */
 export interface WorkerStatus {
-  /** Builders the village has: its Builder's Huts and B.O.B's Hut. */
+  /** Builders the village has (see `buildersOf`). */
   builders: number;
   /** Builders on an upgrade. */
   busy: number;
   /** Seconds until the next builder frees up, or null when none is busy. */
   nextBuilderSeconds: number | null;
-  /** Seconds left on the research, or null when the Laboratory is idle. */
+  /** Seconds left on the research, or null when the Laboratory (or Star Laboratory) is idle. */
   labSeconds: number | null;
 }
 
 /** What a village's builders and Laboratory are doing, from the timers in its entries. */
-export function workerStatus(bundle: GameDataBundle, village: VillageExport): WorkerStatus {
-  const idOf = (key: string) =>
-    bundle.items.find((item) => item.key === key && item.village === "home")?.id;
-  const copies = (key: string) => {
-    const id = idOf(key);
-    return village.buildings
-      .filter((entry) => entry.data === id)
-      .reduce((sum, entry) => sum + (entry.cnt ?? 1), 0);
-  };
-  const builders = Math.max(1, copies("builders-hut") + (copies("bobs-hut") > 0 ? 1 : 0));
-  const underway = upgradesUnderway(bundle, village);
+export function workerStatus(
+  bundle: GameDataBundle,
+  village: VillageExport,
+  which: Village = "home",
+): WorkerStatus {
+  const builders = buildersOf(bundle, village, which);
+  const underway = upgradesUnderway(bundle, village, which);
   const building = underway.filter((u) => u.pool === "builder");
   return {
     builders,

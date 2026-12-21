@@ -99,6 +99,39 @@ describe("the app", () => {
     expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.helpers).toBe(false);
   });
 
+  it("plans the Builder Base apart, with its own settings", async () => {
+    const { screen, router } = await trySample();
+    await screen.getByRole("tab", { name: "Builder Base" }).click();
+    expect(router.state.location.search).toMatchObject({ village: "builder-base" });
+    // A Town Hall 14 sample has Builder Hall 9.
+    await expect.element(screen.getByText(/^Builder Hall 9 · #SAMPLE/)).toBeVisible();
+    const times = screen.getByRole("region", { name: "Time to max" });
+    await expect.element(times.getByText("Star Lab done in")).toBeVisible();
+    await expect.element(times.getByText("Pets done in")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("tab", { name: /Rush check/ })).not.toBeInTheDocument();
+
+    // Its settings are its own: the Master Builder and O.T.T.O, no boosts.
+    await screen.getByRole("button", { name: /Plan settings/ }).click();
+    await expect.element(screen.getByText("Builder Hall 9 · 2 builders")).toBeInTheDocument();
+    await expect.element(screen.getByText("Gold Pass builders")).not.toBeInTheDocument();
+    await screen.getByLabelText("Plan up to").click();
+    await screen.getByRole("option", { name: "Builder Hall 10" }).click();
+    const settings = useVillages.getState().villages["#SAMPLE-TH14"]?.settings;
+    expect(settings?.builderBase).toEqual({ targetTownHall: 10 });
+    expect(settings?.targetTownHall).toBeUndefined();
+    await expect.element(times.getByText("9 → 10")).toBeVisible();
+
+    // The Tracker follows the Builder Base too.
+    await screen.getByRole("tab", { name: /Tracker/ }).click();
+    const underway = screen.getByRole("region", { name: "Underway" });
+    await expect.element(underway.getByText(/^Star Laboratory /)).toBeVisible();
+
+    // Home is as it was.
+    await screen.getByRole("tab", { name: "Home village" }).click();
+    expect(router.state.location.search).toEqual({ view: "track" });
+    await expect.element(underway.getByText(/^Laboratory /)).toBeVisible();
+  });
+
   it("tracks upgrades started and finished, with undo", async () => {
     const { screen } = await trySample();
     await screen.getByRole("tab", { name: /Tracker/ }).click();
@@ -128,7 +161,8 @@ describe("the app", () => {
 
   it("runs a saved village's timers forward to now", async () => {
     const { screen } = await trySample();
-    // Pretend the village was saved three days ago: its three upgrades have finished since.
+    // Pretend the village was saved three days ago: its three upgrades at home have finished
+    // since, and the one on its Builder Base.
     const saved = useVillages.getState().villages["#SAMPLE-TH14"];
     if (!saved) throw new Error("no sample");
     useVillages.setState({
@@ -140,7 +174,7 @@ describe("the app", () => {
       },
     });
     const notice = screen.getByRole("region", { name: "Finished since you saved" });
-    await expect.element(notice.getByText(/3 upgrades finished/)).toBeVisible();
+    await expect.element(notice.getByText(/4 upgrades finished/)).toBeVisible();
     await notice.getByRole("button", { name: "Got it" }).click();
     await expect.element(notice).not.toBeInTheDocument();
   });

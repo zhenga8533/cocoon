@@ -5,6 +5,7 @@ import { GameIcon } from "../components/GameIcon";
 import { type Tone, toneText } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { monthAt } from "./timeAxis";
+import { VILLAGE_WORDS } from "./village";
 
 const tileTint: Record<Tone, string> = {
   accent: "from-accent/14",
@@ -71,24 +72,31 @@ const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 function townHallDetail(plan: Plan, now: Date) {
+  const { hall } = VILLAGE_WORDS[plan.village];
   const last = plan.townHalls.at(-1);
   if (!last) return `Planning to max this level`;
-  if (last.endSeconds === undefined) return `Town Hall ${last.level} can't be afforded yet`;
-  return `Town Hall ${last.level} in ${formatDuration(last.endSeconds)}${by(now, last.endSeconds)}`;
+  if (last.endSeconds === undefined) return `${hall} ${last.level} can't be afforded yet`;
+  return `${hall} ${last.level} in ${formatDuration(last.endSeconds)}${by(now, last.endSeconds)}`;
 }
 
 export function TimeTiles({ plan }: { plan: Plan }) {
   const now = new Date();
   const builder = sumTotals(plan, BUILDER_CATEGORIES);
   const { pools } = plan.schedule;
+  const words = VILLAGE_WORDS[plan.village];
+  // The Builder Base has no pets.
+  const pets = plan.village === "home";
   return (
-    <section aria-label="Time to max" className="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <section
+      aria-label="Time to max"
+      className={cn("grid grid-cols-2 gap-4", pets ? "md:grid-cols-4" : "md:grid-cols-3")}
+    >
       <Tile
-        label="Town Hall"
+        label={words.hall}
         tone="gold"
         icon={
           <GameIcon
-            artKey="town-hall"
+            artKey={words.hallArt}
             level={plan.targetTownHall}
             fallback={<Castle aria-hidden />}
           />
@@ -105,8 +113,8 @@ export function TimeTiles({ plan }: { plan: Plan }) {
         tone="accent"
         icon={
           <GameIcon
-            artKey="builders-hut"
-            level={levelOf(plan, "builders-hut")}
+            artKey={words.builderArt}
+            level={levelOf(plan, words.builderArt)}
             fallback={<Hammer aria-hidden />}
           />
         }
@@ -114,31 +122,33 @@ export function TimeTiles({ plan }: { plan: Plan }) {
         detail={`${plural(plan.builders, "builder", "builders")} · ${plural(builder.upgrades, "upgrade", "upgrades")}${by(now, pools.builder.makespanSeconds)}`}
       />
       <Tile
-        label="Lab done in"
+        label={pets ? "Lab done in" : "Star Lab done in"}
         tone="elixir"
         icon={
           <GameIcon
-            artKey="laboratory"
-            level={levelOf(plan, "laboratory")}
+            artKey={words.labArt}
+            level={levelOf(plan, words.labArt)}
             fallback={<FlaskConical aria-hidden />}
           />
         }
         value={done(pools.lab.makespanSeconds)}
         detail={`${plural(plan.categories.research.upgrades, "research level", "research levels")}${by(now, pools.lab.makespanSeconds)}`}
       />
-      <Tile
-        label="Pets done in"
-        tone="sky"
-        icon={
-          <GameIcon
-            artKey="pet-house"
-            level={levelOf(plan, "pet-house")}
-            fallback={<PawPrint aria-hidden />}
-          />
-        }
-        value={done(pools.petHouse.makespanSeconds)}
-        detail={`${plural(plan.categories.pets.upgrades, "pet level", "pet levels")}${by(now, pools.petHouse.makespanSeconds)}`}
-      />
+      {pets && (
+        <Tile
+          label="Pets done in"
+          tone="sky"
+          icon={
+            <GameIcon
+              artKey="pet-house"
+              level={levelOf(plan, "pet-house")}
+              fallback={<PawPrint aria-hidden />}
+            />
+          }
+          value={done(pools.petHouse.makespanSeconds)}
+          detail={`${plural(plan.categories.pets.upgrades, "pet level", "pet levels")}${by(now, pools.petHouse.makespanSeconds)}`}
+        />
+      )}
     </section>
   );
 }

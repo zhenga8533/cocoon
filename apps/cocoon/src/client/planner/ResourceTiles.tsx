@@ -5,6 +5,7 @@ import { Coins, PartyPopper } from "lucide-react";
 import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
 import { ResourceIcon } from "./ResourceIcon";
+import { VILLAGE_WORDS } from "./village";
 
 /** Daily income per budgeted resource, when the player turned budgeting on. */
 type Income = Partial<Record<Resource, number>>;
@@ -15,7 +16,10 @@ const daysOf = (amount: number, perDay: number) =>
 
 export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Income }) {
   const total = sumTotals(plan).cost;
-  const walls = plan.categories.walls.cost.gold ?? 0;
+  const home = plan.village === "home";
+  // Walls are priced in the village's gold, though elixir pays for them too.
+  const wallResource = home ? "gold" : "builderGold";
+  const walls = plan.categories.walls.cost[wallResource] ?? 0;
   const resources = RESOURCE_ORDER.filter((r) => (total[r] ?? 0) > 0);
 
   return (
@@ -23,7 +27,7 @@ export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Inco
       {resources.length === 0 ? (
         <p className="flex items-center gap-2 text-muted">
           <PartyPopper aria-hidden className="size-5 text-gold" />
-          Nothing left to spend: this village is maxed for its Town Hall!
+          Nothing left to spend: this village is maxed for its {VILLAGE_WORDS[plan.village].hall}!
         </p>
       ) : (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -37,9 +41,9 @@ export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Inco
                 {RESOURCE_LABELS[resource]}
               </dt>
               <dd className="text-2xl text-game">{formatAmount(total[resource] ?? 0)}</dd>
-              {resource === "gold" && walls > 0 && (
+              {resource === wallResource && walls > 0 && (
                 <dd className="text-muted text-xs">
-                  incl. {formatAmount(walls)} on walls (gold or elixir)
+                  incl. {formatAmount(walls)} on walls{home && " (gold or elixir)"}
                 </dd>
               )}
               {(income[resource] ?? 0) > 0 && (

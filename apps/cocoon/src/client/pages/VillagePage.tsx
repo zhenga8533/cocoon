@@ -1,4 +1,5 @@
-import { townHallLevelOf } from "@cocoon/core";
+import { hallLevelOf } from "@cocoon/core";
+import type { Village } from "@cocoon/game-data";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Plus, RotateCw, Trash2 } from "lucide-react";
 import { useEffect } from "react";
@@ -8,15 +9,20 @@ import { PlayerLink } from "../components/TagLink";
 import { useGameData } from "../gameData";
 import { Planner } from "../planner/Planner";
 import { PlannerSkeleton } from "../planner/PlannerSkeleton";
+import { BUILDER_BASE_PARAM } from "../planner/views";
+import { VILLAGE_LABELS, VILLAGE_WORDS } from "../planner/village";
 import { Button, buttonVariants } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Select } from "../ui/Select";
+import { Tabs } from "../ui/Tabs";
 import { useTitle } from "../useTitle";
 import { useVillages, villageIdFromSlug, villageSlug } from "../villages";
 
 export function VillagePage() {
   const { villageSlug: slug } = useParams({ from: "/villages/$villageSlug" });
-  const { view = "overview" } = useSearch({ from: "/villages/$villageSlug" });
+  const { view = "overview", village: villageParam } = useSearch({
+    from: "/villages/$villageSlug",
+  });
   const id = villageIdFromSlug(slug);
   const villages = useVillages((state) => state.villages);
   const select = useVillages((state) => state.select);
@@ -55,19 +61,46 @@ export function VillagePage() {
   }
 
   const others = Object.values(villages);
-  const townHall = gameData.data ? townHallLevelOf(gameData.data, saved.village) : 0;
+  const builderHall = gameData.data ? hallLevelOf(gameData.data, saved.village, "builderBase") : 0;
+  // The Builder Base's plan, when asked for and the village has one.
+  const village: Village =
+    villageParam === BUILDER_BASE_PARAM && builderHall > 0 ? "builderBase" : "home";
+  const words = VILLAGE_WORDS[village];
+  const townHall = gameData.data ? hallLevelOf(gameData.data, saved.village, village) : 0;
+  const planner = gameData.data && (
+    <Planner
+      // Each village's plan keeps its own tab state.
+      key={village}
+      bundle={gameData.data}
+      saved={saved}
+      village={village}
+      view={view}
+      onViewChange={(next) =>
+        navigate({
+          search: (prev) => ({ ...prev, view: next === "overview" ? undefined : next }),
+          replace: true,
+          // A section switch stays where the tabs are, rather than jumping to the top.
+          resetScroll: false,
+        })
+      }
+    />
+  );
 
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          {townHall > 0 && <GameIcon artKey="town-hall" level={townHall} className="size-16" />}
+          {townHall > 0 && <GameIcon artKey={words.hallArt} level={townHall} className="size-16" />}
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="line-clamp-2 break-words text-3xl text-game sm:text-4xl">
               {saved.label}
             </h1>
             <p className="text-muted text-sm">
-              {townHall > 0 && <>Town Hall {townHall} · </>}
+              {townHall > 0 && (
+                <>
+                  {words.hall} {townHall} ·{" "}
+                </>
+              )}
               <PlayerLink tag={saved.id}>{saved.id}</PlayerLink> · saved{" "}
               {new Date(saved.savedAt).toLocaleDateString()}
             </p>
@@ -118,21 +151,31 @@ export function VillagePage() {
         </p>
       )}
       {gameData.isPending && <PlannerSkeleton />}
-      {gameData.data && (
-        <Planner
-          bundle={gameData.data}
-          saved={saved}
-          view={view}
-          onViewChange={(next) =>
-            navigate({
-              search: next === "overview" ? {} : { view: next },
-              replace: true,
-              // A section switch stays where the tabs are, rather than jumping to the top.
-              resetScroll: false,
-            })
-          }
-        />
-      )}
+      {planner &&
+        (builderHall > 0 ? (
+          <Tabs
+            label="Village"
+            value={village}
+            onValueChange={(next) =>
+              navigate({
+                search: (prev) => ({
+                  ...prev,
+                  village: next === "builderBase" ? BUILDER_BASE_PARAM : undefined,
+                }),
+                replace: true,
+                resetScroll: false,
+              })
+            }
+            tabs={(["home", "builderBase"] as const).map((value) => ({
+              value,
+              label: VILLAGE_LABELS[value],
+            }))}
+          >
+            {planner}
+          </Tabs>
+        ) : (
+          planner
+        ))}
     </>
   );
 }

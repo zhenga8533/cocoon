@@ -1,4 +1,5 @@
 import type { GameDataBundle, Upgradable, UpgradeLevel } from "@cocoon/game-data";
+import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import {
   advanceVillage,
@@ -59,6 +60,10 @@ const village = (changes: Partial<VillageExport> = {}): VillageExport => ({
   pets: [{ data: 30, lvl: 1, timer: 300 }],
   equipment: [],
   guardians: [],
+  buildings2: [],
+  traps2: [],
+  units2: [],
+  heroes2: [],
   helpers: [],
   ...changes,
 });
@@ -273,5 +278,60 @@ describe("workerStatus", () => {
       nextBuilderSeconds: null,
       labSeconds: null,
     });
+  });
+});
+
+describe("the Builder Base", () => {
+  const real = realBundle as GameDataBundle;
+  const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+  const builderBase = (changes: Partial<VillageExport> = {}) =>
+    village({
+      buildings: [{ data: id("town-hall"), lvl: 12 }],
+      units: [],
+      pets: [],
+      buildings2: [
+        { data: id("builder-hall-bb"), lvl: 6 },
+        { data: id("ottos-outpost-bb"), lvl: 1 },
+        { data: id("cannon-bb"), lvl: 3, cnt: 2 },
+        { data: id("star-laboratory-bb"), lvl: 5 },
+      ],
+      units2: [{ data: id("raged-barbarian-bb"), lvl: 4, timer: 600 }],
+      ...changes,
+    });
+
+  it("lists the Builder Base's upgrades and workers apart from the home village's", () => {
+    const v = builderBase();
+    const available = availableUpgrades(real, v, "builderBase");
+    expect(available.length).toBeGreaterThan(0);
+    expect(available.every((u) => u.item.village === "builderBase")).toBe(true);
+    expect(available.some((u) => u.item.key === "cannon-bb" && u.fromLevel === 3)).toBe(true);
+    expect(availableUpgrades(real, v).every((u) => u.item.village === "home")).toBe(true);
+    expect(upgradesUnderway(real, v, "builderBase").map((u) => [u.item.key, u.pool])).toEqual([
+      ["raged-barbarian-bb", "lab"],
+    ]);
+    expect(upgradesUnderway(real, v)).toEqual([]);
+    expect(workerStatus(real, v, "builderBase")).toEqual({
+      builders: 2,
+      busy: 0,
+      nextBuilderSeconds: null,
+      labSeconds: 600,
+    });
+  });
+
+  it("starts, finishes and runs down Builder Base upgrades in its own lists", () => {
+    const started = startUpgrade(real, builderBase(), { key: "cannon-bb", fromLevel: 3 });
+    expect(started.buildings).toEqual(builderBase().buildings);
+    const timer = started.buildings2.find((e) => e.data === id("cannon-bb") && e.timer)?.timer;
+    expect(timer).toBeGreaterThan(0);
+    const built = startUpgrade(real, builderBase(), { key: "mine-bb", fromLevel: 0 });
+    expect(built.traps2.some((e) => e.data === id("mine-bb"))).toBe(true);
+    expect(built.traps).toEqual([]);
+
+    const finished = finishUpgrade(real, started, { key: "cannon-bb", fromLevel: 3 });
+    expect(finished.buildings2).toContainEqual({ data: id("cannon-bb"), lvl: 4, cnt: 1 });
+
+    const { village: later, finished: done } = advanceVillage(real, builderBase(), 1_000, 2_000);
+    expect(later.units2).toEqual([{ data: id("raged-barbarian-bb"), lvl: 5 }]);
+    expect(done.map((f) => f.key)).toEqual(["raged-barbarian-bb"]);
   });
 });

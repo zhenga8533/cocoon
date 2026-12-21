@@ -11,7 +11,7 @@ import { AppShell } from "./pages/AppShell";
 import { ErrorPage } from "./pages/ErrorPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { type PlanView, parsePlanView } from "./planner/views";
+import { BUILDER_BASE_PARAM, type PlanView, parsePlanView } from "./planner/views";
 import { parseToolsSearch, type ToolsSearch } from "./tools/views";
 
 const rootRoute = createRootRoute({ component: AppShell, notFoundComponent: NotFoundPage });
@@ -22,10 +22,16 @@ const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", comp
 const villageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/villages/$villageSlug",
-  // `?view=` picks the plan's section; the overview needs none.
-  validateSearch: (search: { view?: unknown }): { view?: PlanView } => {
+  // `?view=` picks the plan's section, the overview needing none; `?village=` the Builder Base.
+  validateSearch: (search: {
+    view?: unknown;
+    village?: unknown;
+  }): { view?: PlanView; village?: typeof BUILDER_BASE_PARAM } => {
     const view = parsePlanView(search.view);
-    return view && view !== "overview" ? { view } : {};
+    return {
+      ...(view && view !== "overview" ? { view } : {}),
+      ...(search.village === BUILDER_BASE_PARAM ? { village: BUILDER_BASE_PARAM } : {}),
+    };
   },
   // The planner and its controls load with the first visit to a village.
   component: lazyRouteComponent(() => import("./pages/VillagePage"), "VillagePage"),
