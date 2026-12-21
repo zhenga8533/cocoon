@@ -522,6 +522,40 @@ describe("buildBundle", () => {
     });
   });
 
+  it("reads supercharges onto their buildings, skipping ones not in the game yet", () => {
+    const cannon = bundle.items.find((i) => i.key === "cannon");
+    expect(cannon?.supercharges).toEqual([
+      {
+        level: 1,
+        hallLevel: 2,
+        durationSeconds: 86_400,
+        cost: [{ resource: "gold", amount: 1_500 }],
+      },
+      {
+        level: 2,
+        hallLevel: 2,
+        durationSeconds: 172_800,
+        cost: [{ resource: "gold", amount: 1_200 }],
+      },
+    ]);
+    const later = buildBundle({
+      tables: {
+        ...tables,
+        miniLevels: parseSupercellCsv(
+          "Name,Level,TargetBuilding,RequiredTownHallLevel,BuildResource,BuildCost\nString,int,String,int,String,int\nX,1,Spell Forge,100,Elixir,100\nY,1,Nothing,2,Gold,5\n",
+        ),
+      },
+      texts,
+      fingerprint: "abc123",
+      extractedAt: "2026-12-17T00:00:00.000Z",
+    });
+    expect(later.bundle.items.find((i) => i.key === "spell-forge")?.supercharges).toBeUndefined();
+    expect(later.warnings).toEqual([
+      "miniLevels/X: needs hall 100, skipped",
+      'miniLevels/Y: no building "Nothing", skipped',
+    ]);
+  });
+
   it("reads the Clock Tower's boost and potion from the globals", () => {
     expect(bundle.clockTower).toEqual({
       factor: 10,

@@ -777,6 +777,8 @@ export function buildBundle(input: BundleInput): BundleResult {
     });
   }
 
+  readSupercharges(tables.miniLevels, buildingsByName, items, resource, maxHall, warnings);
+
   const bundle = GameDataBundle.parse({
     fingerprint: input.fingerprint,
     ...(input.gameVersion ? { gameVersion: input.gameVersion } : {}),
@@ -987,6 +989,59 @@ export function readBoosts(table: CsvTable): Boosts {
     laboratory: boost("BOOSTER_LABORATORY"),
     petHouse: boost("BOOSTER_PET_SHOP"),
   };
+}
+
+/**
+ * Supercharges, from `logic/mini_levels.csv`: one entry per building (`TargetBuilding`, by its row
+ * name in `logic/buildings.csv`), one row per supercharge. The Town Hall and resource are stated
+ * on the first row; blank cells below repeat them. A Town Hall above the last real one (such as
+ * 100) means the supercharges aren't in the game yet: they are skipped, with a warning.
+ */
+export function readSupercharges(
+  table: CsvTable,
+  buildingsByName: ReadonlyMap<string, CsvEntry>,
+  items: Upgradable[],
+  resource: (name: Cell | undefined, context: string) => Resource,
+  maxHall: number,
+  warnings: string[],
+): void {
+  for (const entry of table.entries) {
+    const context = `miniLevels/${entry.name}`;
+    const target = text(entryValue(entry, "TargetBuilding"));
+    const building = target === undefined ? undefined : buildingsByName.get(target);
+    const item =
+      building &&
+      items.find(
+        (i) => i.village === "home" && i.id === globalIdOf(ID_BASE.buildings, building, "building"),
+      );
+    if (!item) {
+      warnings.push(`${context}: no building "${target}", skipped`);
+      continue;
+    }
+    let hall: number | undefined;
+    let resourceName: Cell | undefined;
+    const levels = entry.rows.map((row, i): UpgradeLevel => {
+      hall = int(row, "RequiredTownHallLevel") ?? hall;
+      resourceName = row.BuildResource ?? resourceName;
+      const level = int(row, "Level") ?? i + 1;
+      if (level !== i + 1)
+        throw new PipelineError(context, `row ${i + 1} says it is level ${level}`);
+      const amount = int(row, "BuildCost");
+      return {
+        level,
+        hallLevel: hall ?? 0,
+        durationSeconds: durationOf(row),
+        cost: amount ? [{ resource: resource(resourceName, context), amount }] : [],
+      };
+    });
+    if (hall === undefined || hall < 1)
+      throw new PipelineError(context, "no RequiredTownHallLevel");
+    if (levels.some((l) => l.hallLevel > maxHall)) {
+      warnings.push(`${context}: needs hall ${hall}, skipped`);
+      continue;
+    }
+    item.supercharges = levels;
+  }
 }
 
 /** The Clock Tower's boost and potion, from `logic/globals.csv`. */

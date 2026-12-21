@@ -347,3 +347,78 @@ describe("the Clock Tower's cooldown", () => {
     });
   });
 });
+
+describe("supercharges", () => {
+  const real = realBundle as GameDataBundle;
+  const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+  // At Town Hall 17, level 4 is the Monolith's top level, and it has two supercharges.
+  const charged = (monolith: Partial<VillageExport["buildings"][number]>) =>
+    village({
+      buildings: [
+        { data: id("town-hall"), lvl: 17 },
+        { data: id("monolith"), lvl: 4, ...monolith },
+      ],
+      units: [],
+      pets: [],
+    });
+  const monolith = (v: VillageExport) => v.buildings.filter((e) => e.data === id("monolith"));
+
+  it("offers the next supercharge for a building at its top level", () => {
+    const offers = availableUpgrades(real, charged({ supercharge: 1 })).filter(
+      (u) => u.item.key === "monolith",
+    );
+    expect(offers).toHaveLength(1);
+    expect(offers[0]).toMatchObject({ fromLevel: 4, supercharge: 2, count: 1 });
+    expect(offers[0]?.next.durationSeconds).toBe(604_800);
+    // Both done: nothing left.
+    const done = availableUpgrades(real, charged({ supercharge: 2 }));
+    expect(done.some((u) => u.item.key === "monolith")).toBe(false);
+    // Below its top level, only the level is on offer.
+    const low = availableUpgrades(real, charged({ lvl: 3 })).filter(
+      (u) => u.item.key === "monolith",
+    );
+    expect(low.map((u) => [u.fromLevel, u.supercharge])).toEqual([[3, undefined]]);
+  });
+
+  it("starts, finishes and runs down a supercharge without changing the level", () => {
+    const started = startUpgrade(real, charged({}), {
+      key: "monolith",
+      fromLevel: 4,
+      supercharge: 1,
+    });
+    expect(monolith(started)).toEqual([{ data: id("monolith"), lvl: 4, cnt: 1, timer: 432_000 }]);
+    expect(upgradesUnderway(real, started)).toMatchObject([
+      { fromLevel: 4, supercharge: 1, secondsLeft: 432_000, pool: "builder" },
+    ]);
+    expect(() =>
+      startUpgrade(real, charged({}), { key: "monolith", fromLevel: 4, supercharge: 2 }),
+    ).toThrow(TrackerError);
+
+    const finished = finishUpgrade(real, started, {
+      key: "monolith",
+      fromLevel: 4,
+      supercharge: 1,
+    });
+    expect(monolith(finished)).toEqual([{ data: id("monolith"), lvl: 4, cnt: 1, supercharge: 1 }]);
+    expect(() => finishUpgrade(real, started, { key: "monolith", fromLevel: 4 })).toThrow(
+      TrackerError,
+    );
+
+    const { village: later, finished: done } = advanceVillage(real, started, 1_000, 500_000);
+    expect(monolith(later)).toEqual([{ data: id("monolith"), lvl: 4, cnt: 1, supercharge: 1 }]);
+    expect(done).toMatchObject([{ key: "monolith", level: 4, supercharge: 1 }]);
+  });
+
+  it("clears supercharges when a building gets a new level", () => {
+    const th18 = charged({ supercharge: 2 });
+    th18.buildings = th18.buildings.map((e) =>
+      e.data === id("town-hall") ? { ...e, lvl: 18 } : e,
+    );
+    const offers = availableUpgrades(real, th18).filter((u) => u.item.key === "monolith");
+    expect(offers.map((u) => [u.fromLevel, u.supercharge])).toEqual([[4, undefined]]);
+    const started = startUpgrade(real, th18, { key: "monolith", fromLevel: 4 });
+    expect(monolith(started)[0]?.supercharge).toBeUndefined();
+    const { village: later } = advanceVillage(real, started, 1_000, 10_000_000);
+    expect(monolith(later)).toEqual([{ data: id("monolith"), lvl: 5, cnt: 1 }]);
+  });
+});

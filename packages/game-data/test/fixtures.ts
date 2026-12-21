@@ -166,6 +166,12 @@ export const rawFiles: Record<keyof Tables, string> = {
     ",2,,2,0,0,0,,2000,4",
     "GuardianSmasher,1,Building,0,0,30,0,Gold,500,4",
   ),
+  miniLevels: csv(
+    "Name,Level,TargetBuilding,RequiredTownHallLevel,BuildTimeD,BuildTimeH,BuildTimeM,BuildTimeS,BuildResource,BuildCost",
+    "String,int,String,int,int,int,int,int,String,int",
+    "Cannon Mini Levels,1,Cannon,2,1,0,0,0,Gold,1500",
+    ",2,,,2,0,0,0,,1200",
+  ),
   helpers: csv(
     "Name,TID,RequiredTownHallLevel,Type,BoostMultiplier,BoostTimeSeconds",
     "String,String,int,String,int,int",

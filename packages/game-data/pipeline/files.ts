@@ -17,6 +17,7 @@ export const DATA_FILES = {
   guardians: "logic/guardians.csv",
   upgradeData: "logic/upgrade_data.csv",
   helpers: "logic/villager_apprentices.csv",
+  miniLevels: "logic/mini_levels.csv",
   texts: "localization/texts.csv",
 } as const;
 

@@ -215,7 +215,11 @@ function FinishedNotice({ live, onUpdate }: { live: LiveVillage; onUpdate: () =>
             : `${live.finished.length} upgrades finished`}{" "}
           since you saved this village:
         </span>{" "}
-        {shown.map((f) => `${f.name} ${f.level}`).join(", ")}
+        {shown
+          .map((f) =>
+            f.supercharge ? `${f.name} supercharge ${f.supercharge}` : `${f.name} ${f.level}`,
+          )
+          .join(", ")}
         {more > 0 && `, and ${more} more`}. The plan counts them done.
       </p>
       <Button variant="secondary" size="sm" onClick={onUpdate}>

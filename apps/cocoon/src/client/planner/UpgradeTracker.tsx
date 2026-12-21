@@ -85,13 +85,16 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
   const start = (u: AvailableUpgrade, count = 1) => {
     const instant = seconds(u.next, u.pool, timeReduction) === 0;
     change(
-      `${instant ? "Upgraded" : "Started"} ${count > 1 ? `${count} × ` : ""}${u.item.name} to level ${u.next.level}.`,
+      u.supercharge
+        ? `${instant ? "Did" : "Started"} supercharge ${u.supercharge} on ${count > 1 ? `${count} × ` : ""}${u.item.name}.`
+        : `${instant ? "Upgraded" : "Started"} ${count > 1 ? `${count} × ` : ""}${u.item.name} to level ${u.next.level}.`,
       (village) =>
         startUpgrade(bundle, village, {
           key: u.item.key,
           fromLevel: u.fromLevel,
           count,
           timeReduction,
+          ...(u.supercharge ? { supercharge: u.supercharge } : {}),
         }),
     );
   };
@@ -150,19 +153,31 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
           <ul className="flex flex-col divide-y divide-line">
             {underway.map((u) => (
               <Row
-                key={`${u.item.key}:${u.fromLevel}:${u.secondsLeft}`}
+                key={`${u.item.key}:${u.fromLevel}:${u.supercharge ?? 0}:${u.secondsLeft}`}
                 artKey={u.item.key}
-                level={u.fromLevel + 1}
+                level={u.supercharge ? u.fromLevel : u.fromLevel + 1}
                 name={u.item.name}
-                levels={`${u.fromLevel} → ${u.fromLevel + 1}`}
+                levels={
+                  u.supercharge
+                    ? `${u.fromLevel} · supercharge ${u.supercharge}`
+                    : `${u.fromLevel} → ${u.fromLevel + 1}`
+                }
                 detail={`${formatDuration(u.secondsLeft)} left · ends ${endsAt(live.now + u.secondsLeft)}`}
                 action={
                   <Button
                     variant="secondary"
                     size="sm"
                     onClick={() =>
-                      change(`Finished ${u.item.name} level ${u.fromLevel + 1}.`, (village) =>
-                        finishUpgrade(bundle, village, { key: u.item.key, fromLevel: u.fromLevel }),
+                      change(
+                        u.supercharge
+                          ? `Finished ${u.item.name} supercharge ${u.supercharge}.`
+                          : `Finished ${u.item.name} level ${u.fromLevel + 1}.`,
+                        (village) =>
+                          finishUpgrade(bundle, village, {
+                            key: u.item.key,
+                            fromLevel: u.fromLevel,
+                            ...(u.supercharge ? { supercharge: u.supercharge } : {}),
+                          }),
                       )
                     }
                   >
@@ -190,11 +205,11 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
           <ul className="flex flex-col divide-y divide-line">
             {next.map(({ upgrade: u, startSeconds }) => (
               <Row
-                key={`${u.item.key}:${u.fromLevel}`}
+                key={stepOf(u)}
                 artKey={u.item.key}
                 level={Math.max(1, u.fromLevel)}
                 name={u.item.name}
-                levels={u.fromLevel === 0 ? "build new" : `${u.fromLevel} → ${u.next.level}`}
+                levels={levelsText(u)}
                 detail={
                   <>
                     <Cost level={u.next} />
@@ -314,11 +329,11 @@ function UpgradeList({
     <ul className="flex flex-col divide-y divide-line">
       {rows.map((u) => (
         <Row
-          key={`${u.item.key}:${u.fromLevel}`}
+          key={stepOf(u)}
           artKey={u.item.key}
           level={Math.max(1, u.fromLevel)}
           name={u.item.name}
-          levels={`${u.fromLevel === 0 ? "build new" : `${u.fromLevel} → ${u.next.level}`}${u.count > 1 ? ` · ${u.count} ${u.fromLevel === 0 ? "to build" : "copies"}` : ""}`}
+          levels={`${levelsText(u)}${u.count > 1 ? ` · ${u.count} ${u.fromLevel === 0 ? "to build" : "copies"}` : ""}`}
           detail={
             <>
               <Cost level={u.next} />
@@ -388,7 +403,7 @@ function StartButton({
   onStart: (u: AvailableUpgrade, count?: number) => void;
 }) {
   const [count, setCount] = useState(1);
-  const label = `${upgrade.item.name} ${upgrade.fromLevel} → ${upgrade.next.level}`;
+  const label = `${upgrade.item.name} ${levelsText(upgrade)}`;
   return (
     <>
       {several && (
@@ -440,6 +455,17 @@ const timeText = (u: AvailableUpgrade, reduction: Partial<Record<Pool, number>>)
   return s ? formatDuration(s) : "Instant";
 };
 
+/** One upgrade step of an item: a level, or a supercharge on top of `fromLevel`. */
+const stepOf = (u: AvailableUpgrade) =>
+  `${u.item.key}:${u.fromLevel}${u.supercharge ? `:s${u.supercharge}` : ""}`;
+
+const levelsText = (u: AvailableUpgrade) =>
+  u.supercharge
+    ? `${u.fromLevel} · supercharge ${u.supercharge}`
+    : u.fromLevel === 0
+      ? "build new"
+      : `${u.fromLevel} → ${u.next.level}`;
+
 const endsAt = (unixSeconds: number) =>
   new Date(unixSeconds * 1000).toLocaleString(undefined, {
     weekday: "short",
@@ -452,7 +478,7 @@ const endsAt = (unixSeconds: number) =>
  * nothing waits on another upgrade first.
  */
 function suggestions(plan: Plan, available: AvailableUpgrade[]) {
-  const byStep = new Map(available.map((u) => [`${u.item.key}:${u.fromLevel}`, u]));
+  const byStep = new Map(available.map((u) => [stepOf(u), u]));
   const seen = new Set<string>();
   const out: { upgrade: AvailableUpgrade; startSeconds: number }[] = [];
   const tasks = Object.values(plan.schedule.pools)
@@ -460,7 +486,9 @@ function suggestions(plan: Plan, available: AvailableUpgrade[]) {
     .filter((t) => !t.inProgress)
     .sort((a, b) => a.startSeconds - b.startSeconds);
   for (const task of tasks) {
-    const step = `${task.key}:${task.level - 1}`;
+    const step = task.supercharge
+      ? `${task.key}:${task.level}:s${task.supercharge}`
+      : `${task.key}:${task.level - 1}`;
     const upgrade = byStep.get(step);
     if (!upgrade || seen.has(step)) continue;
     seen.add(step);

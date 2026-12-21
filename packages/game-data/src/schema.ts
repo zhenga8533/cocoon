@@ -162,6 +162,12 @@ export const Upgradable = z.object({
    * (stage 1) or O.T.T.O's Outpost (stage 2).
    */
   stage: z.number().int().positive().optional(),
+  /**
+   * Buildings: supercharges, the "mini levels" a building at the top level its Town Hall allows
+   * can take on top of it, in order. A supercharge's `level` is its number (1, 2…) and its
+   * `hallLevel` the Town Hall it needs. From `logic/mini_levels.csv`.
+   */
+  supercharges: UpgradeLevel.array().optional(),
   /** Equipment: the id of the hero that wears it. */
   hero: z.number().int().nonnegative().optional(),
   /** Equipment: how rare it is, which sets how far it upgrades. */

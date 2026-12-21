@@ -1,5 +1,6 @@
 import type { GameDataBundle, Upgradable, Village } from "@cocoon/game-data";
-import type { VillageExport } from "./villageExport";
+import { maxLevelAt } from "./planner";
+import type { VillageExport, VillageExportItem } from "./villageExport";
 
 /** Each village's hall, whose level the village is known by, and its walls. */
 const HALLS: Record<Village, string> = { home: "town-hall", builderBase: "builder-hall-bb" };
@@ -84,3 +85,13 @@ export function buildersOf(
   if (which === "builderBase") return 1 + (copies("ottos-outpost-bb") > 0 ? 1 : 0);
   return Math.max(1, copies("builders-hut") + (copies("bobs-hut") > 0 ? 1 : 0));
 }
+
+/**
+ * Whether an entry's timer is for a supercharge rather than a level: a building can't go past the
+ * top level its Town Hall allows, so a timer there is the next supercharge.
+ */
+export const isSupercharging = (item: Upgradable, entry: VillageExportItem, hallLevel: number) =>
+  Boolean(entry.timer) &&
+  Boolean(item.supercharges?.length) &&
+  (entry.lvl ?? 0) > 0 &&
+  (entry.lvl ?? 0) >= maxLevelAt(item, hallLevel);

@@ -1,5 +1,5 @@
 import type { GameDataBundle, Upgradable, UpgradeLevel, Village } from "@cocoon/game-data";
-import { CATEGORIES, type Category, categoryOf, poolOf } from "./planner";
+import { CATEGORIES, type Category, categoryOf, maxLevelAt, poolOf } from "./planner";
 import type { Pool } from "./scheduler";
 import type { VillageExport, VillageExportItem } from "./villageExport";
 import {
@@ -8,6 +8,7 @@ import {
   type ExportList,
   hallLevelOf,
   isHall,
+  isSupercharging,
   PLACED_LISTS,
 } from "./villages";
 
@@ -32,8 +33,10 @@ export class TrackerError extends Error {
 export interface FinishedUpgrade {
   key: string;
   name: string;
-  /** The level reached. */
+  /** The level reached (for a supercharge, the level the building stays at). */
   level: number;
+  /** The supercharge reached, when the upgrade was a supercharge. */
+  supercharge?: number;
   count: number;
   /** When it finished, in Unix seconds. */
   finishedAt: number;
@@ -59,6 +62,11 @@ export function advanceVillage(
 ): { village: VillageExport; finished: FinishedUpgrade[] } {
   const elapsed = Math.max(0, now - from);
   const byId = new Map(bundle.items.map((item) => [item.id, item]));
+  // Whether a timer is a supercharge rests on the hall the upgrade started under.
+  const halls: Record<Village, number> = {
+    home: hallLevelOf(bundle, village, "home"),
+    builderBase: hallLevelOf(bundle, village, "builderBase"),
+  };
   const finished: FinishedUpgrade[] = [];
   const next: VillageExport = { ...village, timestamp: now };
   for (const list of LISTS) {
@@ -67,18 +75,23 @@ export function advanceVillage(
         if (!entry.timer) return entry;
         if (entry.timer > elapsed) return { ...entry, timer: entry.timer - elapsed };
         const { timer, ...rest } = entry;
-        const level = (entry.lvl ?? 0) + 1;
         const item = byId.get(entry.data);
+        const charged =
+          item && isSupercharging(item, entry, halls[item.village])
+            ? (entry.supercharge ?? 0) + 1
+            : undefined;
+        const level = charged ? (entry.lvl ?? 0) : (entry.lvl ?? 0) + 1;
         if (item) {
           finished.push({
             key: item.key,
             name: item.name,
             level,
+            ...(charged ? { supercharge: charged } : {}),
             count: entry.cnt ?? 1,
             finishedAt: from + timer,
           });
         }
-        return { ...rest, lvl: level };
+        return charged ? { ...rest, supercharge: charged } : { ...rest, lvl: level };
       }),
     );
   }
@@ -106,29 +119,54 @@ export interface StartOptions {
   count?: number;
   /** Share of upgrade time taken off by Gold Pass boosts, per worker. */
   timeReduction?: Partial<Record<Pool, number>>;
+  /** Start this supercharge instead of a level: the copies stay at `fromLevel`. */
+  supercharge?: number;
 }
 
 /**
  * The village with an upgrade started now: a copy at `fromLevel` begins its upgrade to the next
- * level, on a timer for that level's time (less any boost). Upgrades with no time, such as walls
- * and hero equipment, are done at once.
+ * level (or its next supercharge), on a timer for that upgrade's time (less any boost). Upgrades
+ * with no time, such as walls and hero equipment, are done at once. A new level clears the copy's
+ * supercharges.
  */
 export function startUpgrade(
   bundle: GameDataBundle,
   village: VillageExport,
-  { key, fromLevel, count = 1, timeReduction = {} }: StartOptions,
+  { key, fromLevel, count = 1, timeReduction = {}, supercharge }: StartOptions,
 ): VillageExport {
   const item = bundle.items.find((i) => i.key === key);
   if (!item) throw new TrackerError(`Unknown item: ${key}`);
-  const level = item.levels.find((l) => l.level === fromLevel + 1);
-  if (!level) throw new TrackerError(`${item.name} has no level ${fromLevel + 1}.`);
+  const level = supercharge
+    ? item.supercharges?.find((s) => s.level === supercharge)
+    : item.levels.find((l) => l.level === fromLevel + 1);
+  if (!level) {
+    throw new TrackerError(
+      supercharge
+        ? `${item.name} has no supercharge ${supercharge}.`
+        : `${item.name} has no level ${fromLevel + 1}.`,
+    );
+  }
+  if (supercharge && fromLevel === 0) {
+    throw new TrackerError(`${item.name} isn't built: it can't be supercharged.`);
+  }
   const reduction = Math.min(0.9, Math.max(0, timeReduction[poolOf(categoryOf(item))] ?? 0));
   const seconds = Math.round(level.durationSeconds * (1 - reduction));
   if (seconds > 0 && count > 1) {
     throw new TrackerError("Only upgrades that finish at once can be started several at a time.");
   }
   const started = (entry: VillageExportItem): VillageExportItem => {
-    const { timer: _idle, ...rest } = entry;
+    const { timer: _idle, supercharge: charged, ...rest } = entry;
+    if (supercharge) {
+      return seconds > 0
+        ? {
+            ...rest,
+            lvl: fromLevel,
+            ...(charged ? { supercharge: charged } : {}),
+            cnt: 1,
+            timer: seconds,
+          }
+        : { ...rest, lvl: fromLevel, supercharge, cnt: 1 };
+    }
     return seconds > 0
       ? { ...rest, lvl: fromLevel, cnt: 1, timer: seconds }
       : { ...rest, lvl: fromLevel + 1, cnt: 1 };
@@ -150,7 +188,11 @@ export function startUpgrade(
     if (left === 0) break;
     const entries: VillageExportItem[] = [];
     for (const entry of village[list]) {
-      const idle = entry.data === item.id && (entry.lvl ?? 0) === fromLevel && !entry.timer;
+      const idle =
+        entry.data === item.id &&
+        (entry.lvl ?? 0) === fromLevel &&
+        !entry.timer &&
+        (!supercharge || (entry.supercharge ?? 0) === supercharge - 1);
       if (!idle || left === 0) {
         entries.push(entry);
         continue;
@@ -165,33 +207,61 @@ export function startUpgrade(
   }
   if (left > 0) {
     throw new TrackerError(
-      `There ${count === 1 ? "isn't a" : `aren't ${count}`} ${item.name} at level ${fromLevel} to upgrade.`,
+      supercharge
+        ? `There ${count === 1 ? "isn't a" : `aren't ${count}`} ${item.name} at level ${fromLevel} ready for supercharge ${supercharge}.`
+        : `There ${count === 1 ? "isn't a" : `aren't ${count}`} ${item.name} at level ${fromLevel} to upgrade.`,
     );
   }
   return next;
 }
 
-/** The village with an upgrade underway finished now (with gems, a Book or a Hammer, say). */
+/**
+ * The village with an upgrade underway finished now (with gems, a Book or a Hammer, say); with
+ * `supercharge`, the supercharge of a copy at `fromLevel` instead.
+ */
 export function finishUpgrade(
   bundle: GameDataBundle,
   village: VillageExport,
-  { key, fromLevel }: { key: string; fromLevel: number },
+  { key, fromLevel, supercharge }: { key: string; fromLevel: number; supercharge?: number },
 ): VillageExport {
   const item = bundle.items.find((i) => i.key === key);
   if (!item) throw new TrackerError(`Unknown item: ${key}`);
+  const hall = hallLevelOf(bundle, village, item.village);
   const next: VillageExport = { ...village };
   for (const list of EXPORT_LISTS[item.village]) {
     const index = village[list].findIndex(
-      (e) => e.data === item.id && (e.lvl ?? 0) === fromLevel && e.timer,
+      (e) =>
+        e.data === item.id &&
+        (e.lvl ?? 0) === fromLevel &&
+        e.timer &&
+        (supercharge
+          ? isSupercharging(item, e, hall) && (e.supercharge ?? 0) === supercharge - 1
+          : !isSupercharging(item, e, hall)),
     );
     if (index < 0) continue;
     const { timer: _done, ...rest } = village[list][index] as VillageExportItem;
     const entries = village[list].slice();
-    entries[index] = { ...rest, lvl: fromLevel + 1 };
+    entries[index] = supercharge ? { ...rest, supercharge } : { ...rest, lvl: fromLevel + 1 };
     next[list] = tidy(entries);
     return next;
   }
-  throw new TrackerError(`No ${item.name} upgrade to level ${fromLevel + 1} is underway.`);
+  throw new TrackerError(
+    supercharge
+      ? `No ${item.name} supercharge ${supercharge} is underway.`
+      : `No ${item.name} upgrade to level ${fromLevel + 1} is underway.`,
+  );
+}
+
+/** An upgrade underway in a village. */
+export interface UnderwayUpgrade {
+  item: Upgradable;
+  /** The level the copies are at. */
+  fromLevel: number;
+  /** The supercharge it reaches, when it's a supercharge rather than a level. */
+  supercharge?: number;
+  count: number;
+  secondsLeft: number;
+  pool: Pool;
 }
 
 /** Upgrades underway in a village (home unless `which` says), from the timers in its entries. */
@@ -199,17 +269,20 @@ export function upgradesUnderway(
   bundle: GameDataBundle,
   village: VillageExport,
   which: Village = "home",
-): { item: Upgradable; fromLevel: number; count: number; secondsLeft: number; pool: Pool }[] {
+): UnderwayUpgrade[] {
   const byId = new Map(bundle.items.map((item) => [item.id, item]));
+  const hall = hallLevelOf(bundle, village, which);
   return EXPORT_LISTS[which]
     .flatMap((list) =>
-      village[list].flatMap((entry) => {
+      village[list].flatMap((entry): UnderwayUpgrade[] => {
         const item = byId.get(entry.data);
         if (!entry.timer || !item || item.village !== which) return [];
+        const charging = isSupercharging(item, entry, hall);
         return [
           {
             item,
             fromLevel: entry.lvl ?? 0,
+            ...(charging ? { supercharge: (entry.supercharge ?? 0) + 1 } : {}),
             count: entry.cnt ?? 1,
             secondsLeft: entry.timer,
             pool: poolOf(categoryOf(item)),
@@ -228,8 +301,10 @@ export interface AvailableUpgrade {
   fromLevel: number;
   /** Idle copies at that level (or copies the Town Hall allows that aren't built). */
   count: number;
-  /** The level they'd reach: its cost and time. */
+  /** The level they'd reach (or, for a supercharge, the supercharge): its cost and time. */
   next: UpgradeLevel;
+  /** The supercharge they'd reach, when this is a supercharge rather than a level. */
+  supercharge?: number;
 }
 
 /**
@@ -270,13 +345,35 @@ export function availableUpgrades(
       if (next.requires && (built.get(next.requires.id) ?? 0) < next.requires.level) continue;
       out.push({ item, category, pool: poolOf(category), fromLevel, count, next });
     }
+    // Copies at the top level the hall allows can take their next supercharge.
+    const top = maxLevelAt(item, townHall);
+    const charges = new Map<number, number>();
+    for (const e of mine) {
+      if (e.timer || top === 0 || (e.lvl ?? 0) < top) continue;
+      const supercharge = (e.supercharge ?? 0) + 1;
+      charges.set(supercharge, (charges.get(supercharge) ?? 0) + (e.cnt ?? 1));
+    }
+    for (const [supercharge, count] of charges) {
+      const next = item.supercharges?.find((s) => s.level === supercharge);
+      if (!next || next.hallLevel > townHall) continue;
+      out.push({
+        item,
+        category,
+        pool: poolOf(category),
+        fromLevel: top,
+        count,
+        next,
+        supercharge,
+      });
+    }
   }
   const order = (c: Category) => CATEGORIES.indexOf(c);
   return out.sort(
     (a, b) =>
       order(a.category) - order(b.category) ||
       a.item.name.localeCompare(b.item.name) ||
-      a.fromLevel - b.fromLevel,
+      a.fromLevel - b.fromLevel ||
+      (a.supercharge ?? 0) - (b.supercharge ?? 0),
   );
 }
 

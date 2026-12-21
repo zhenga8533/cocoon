@@ -33,6 +33,8 @@ export interface MagicTask extends UpgradeTask {
   magicItem?: MagicItem;
   /** Work time the book or hammer saves. */
   savedSeconds?: number;
+  /** No book or hammer does this upgrade (supercharges, which they aren't known to do). */
+  noMagicItems?: boolean;
 }
 
 /**
@@ -55,7 +57,8 @@ export function applyMagicItems<T extends MagicTask>(
     let left = Math.max(0, Math.floor(counts[magicItem] ?? 0));
     for (const task of open) {
       if (left === 0) break;
-      if (task.magicItem || !(kinds as readonly Kind[]).includes(task.kind)) continue;
+      if (task.magicItem || task.noMagicItems) continue;
+      if (!(kinds as readonly Kind[]).includes(task.kind)) continue;
       if (hammer && task.inProgress) continue;
       task.magicItem = magicItem;
       task.savedSeconds = task.durationSeconds;

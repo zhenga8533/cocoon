@@ -1,3 +1,4 @@
+import { VillageExport } from "@cocoon/core";
 import bundleJson from "@cocoon/game-data/data/game-data.json";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
@@ -169,6 +170,33 @@ describe("the app", () => {
     await underway.getByRole("button", { name: "Done" }).first().click();
     await expect.element(screen.getByText(/^Finished .* level \d+\.$/)).toBeVisible();
     await expect.element(underway.getByText("Builders 4 of 6 free")).toBeVisible();
+  });
+
+  it("plans and tracks supercharges on top of a building's top level", async () => {
+    const id = (key: string) => bundleJson.items.find((item) => item.key === key)?.id ?? 0;
+    useVillages.getState().save(
+      VillageExport.parse({
+        tag: "#SUPER",
+        buildings: [
+          { data: id("town-hall"), lvl: 17 },
+          { data: id("monolith"), lvl: 4, supercharge: 1 },
+        ],
+      }),
+    );
+    const { screen } = await renderApp("/villages/SUPER");
+    await screen.getByRole("tab", { name: /Upgrades/ }).click();
+    const monolith = screen.getByRole("row", { name: /Monolith/ });
+    await expect.element(monolith.getByText("4 · supercharge 1 → 2")).toBeVisible();
+
+    await screen.getByRole("tab", { name: /Tracker/ }).click();
+    await screen.getByRole("button", { name: "Start Monolith 4 · supercharge 2" }).first().click();
+    await expect.element(screen.getByText("Started supercharge 2 on Monolith.")).toBeVisible();
+    const underway = screen.getByRole("region", { name: "Underway" });
+    await expect.element(underway.getByText("4 · supercharge 2")).toBeVisible();
+    await underway.getByRole("button", { name: "Done" }).click();
+    await expect.element(screen.getByText("Finished Monolith supercharge 2.")).toBeVisible();
+    const saved = useVillages.getState().villages["#SUPER"]?.village.buildings;
+    expect(saved?.find((e) => e.data === id("monolith"))).toMatchObject({ lvl: 4, supercharge: 2 });
   });
 
   it("runs a saved village's timers forward to now", async () => {
