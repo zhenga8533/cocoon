@@ -19,6 +19,7 @@ export function createSampleVillage(bundle: GameDataBundle, townHallLevel: numbe
     pets: [],
     equipment: [],
     guardians: [],
+    helpers: [],
   };
   const listFor = {
     building: village.buildings,
@@ -62,5 +63,10 @@ export function createSampleVillage(bundle: GameDataBundle, townHallLevel: numbe
     }
     listFor[item.kind].push(entry);
   });
+  // Helpers at the best level the Town Hall allows, ready to work.
+  for (const helper of bundle.helpers ?? []) {
+    const level = helper.levels.findLast((l) => l.hallLevel <= townHallLevel);
+    if (level) village.helpers.push({ data: helper.id, lvl: level.level });
+  }
   return village;
 }

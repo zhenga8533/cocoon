@@ -125,6 +125,24 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
         {!plan.potionsKnown && (
           <p className="text-muted text-xs">This game data has no potion strengths.</p>
         )}
+        {plan.helpers.length > 0 && (
+          <>
+            <Switch
+              checked={settings.helpers ?? true}
+              onCheckedChange={(on) => onChange({ helpers: on })}
+            >
+              Put my helpers to work every day
+            </Switch>
+            <ul className="text-muted text-xs">
+              {plan.helpers.map((helper) => (
+                <li key={helper.name}>
+                  {helper.name} level {helper.level}: {formatDuration(helper.secondsPerDay)} off{" "}
+                  {helper.pool === "builder" ? "a builder's upgrade" : "research"} each day
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Group>
 
       <Group title="Books and Hammers">
@@ -262,6 +280,7 @@ export function settingsSummary(plan: Plan, settings: PlanSettings): string {
   const magic = Object.values(settings.magicItems ?? {}).reduce((sum, n) => sum + n, 0);
   if (magic > 0) parts.push(`${magic} ${magic === 1 ? "book or hammer" : "books and hammers"}`);
   if (settings.budgetOn) parts.push("income on");
+  if (plan.helpers.length > 0 && settings.helpers !== false) parts.push("helpers");
   return parts.join(" · ");
 }
 

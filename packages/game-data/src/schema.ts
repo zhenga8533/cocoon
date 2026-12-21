@@ -293,6 +293,38 @@ export const BuilderBaseStages = z.object({
 });
 export type BuilderBaseStages = z.infer<typeof BuilderBaseStages>;
 
+/**
+ * A helper hired with gems: once a day it speeds up one builder's upgrade (the Builder's
+ * Apprentice) or the Laboratory's research (the Lab Assistant) for a while. From
+ * `logic/villager_apprentices.csv`.
+ */
+export const Helper = z.object({
+  /** Global id, matching the `data` field of the export's `helpers` list. */
+  id: z.number().int().nonnegative(),
+  name: z.string().min(1),
+  tid: z.string().optional(),
+  /** What it speeds up. */
+  helps: z.enum(["builder", "laboratory"]),
+  /** How long it rests after working before it can work again, in seconds. */
+  cooldownSeconds: z.number().int().positive(),
+  levels: z
+    .object({
+      level: z.number().int().positive(),
+      /** The Town Hall needed for this level. */
+      hallLevel: z.number().int().positive(),
+      /** How long one stint of work lasts, in seconds. */
+      workSeconds: z.number().int().positive(),
+      /**
+       * Extra time it does per second of work: the upgrade runs `1 + multiplier` times as fast
+       * while it helps, so a stint takes `multiplier × workSeconds` off the timer.
+       */
+      multiplier: z.number().positive(),
+    })
+    .array()
+    .min(1),
+});
+export type Helper = z.infer<typeof Helper>;
+
 export const GameDataBundle = z.object({
   /** Content fingerprint (sha) of the game files the bundle was extracted from. */
   fingerprint: z.string().min(1),
@@ -319,5 +351,7 @@ export const GameDataBundle = z.object({
   builderBaseStages: BuilderBaseStages.optional(),
   /** The ore clan wars pay; absent from bundles made before it was extracted. */
   warOre: WarOre.optional(),
+  /** Helpers that speed up builders or research; absent from bundles made before they were. */
+  helpers: Helper.array().optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

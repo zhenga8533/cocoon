@@ -432,6 +432,7 @@ describe("the equipment ore planner", () => {
       heroes: [],
       pets: [],
       guardians: [],
+      helpers: [],
       equipment: [
         { data: id("rage-vial"), lvl: 9 },
         { data: id("giant-gauntlet"), lvl: 5 },

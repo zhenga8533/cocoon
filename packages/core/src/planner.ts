@@ -132,6 +132,17 @@ export interface Plan {
   storageCapacity: ResourceTotals;
   /** Upgrades a Book or Hammer does, longest first. */
   magicItemsUsed: PlannedTask[];
+  /** The village's helpers that speed up builders or research, whether or not the plan uses them. */
+  helpers: PlanHelper[];
+}
+
+/** A helper the village has, and what it does for the plan. */
+export interface PlanHelper {
+  name: string;
+  level: number;
+  pool: Pool;
+  /** Upgrade time it takes off each day it works. */
+  secondsPerDay: number;
 }
 
 export interface PlanOptions {
@@ -148,6 +159,8 @@ export interface PlanOptions {
   budget?: Partial<Record<Resource, { stored: number; perDay: number }>>;
   /** Books and Hammers to spend; each goes to the longest upgrade it can do. */
   magicItems?: Partial<Record<MagicItem, number>>;
+  /** Put the village's helpers to work every day they can; on unless set to false. */
+  helpers?: boolean;
 }
 
 export class PlanError extends Error {
@@ -162,6 +175,8 @@ const WALL = "wall";
 const BUILDERS_HUT = "builders-hut";
 const BOBS_HUT = "bobs-hut";
 const DAY = 86_400;
+/** How far ahead helpers are scheduled: longer than any plan. */
+const HELPER_HORIZON_SECONDS = 25 * 365 * DAY;
 /** Town Hall upgrades go first whenever they can start. */
 const TOWN_HALL_PRIORITY = Number.MAX_SAFE_INTEGER;
 
@@ -516,6 +531,32 @@ export function planVillage(
     }));
   }
 
+  // Helpers work a stint, rest, and work again, from when the export says they can. The Builder's
+  // Apprentice is put on the first builder: any busy builder gains as much.
+  const helpers: PlanHelper[] = [];
+  for (const helper of bundle.helpers ?? []) {
+    const entry = village.helpers.find((h) => h.data === helper.id);
+    const level = helper.levels.findLast((l) => l.level <= (entry?.lvl ?? 0));
+    if (!entry || !level) continue;
+    const pool: Pool = helper.helps === "builder" ? "builder" : "lab";
+    helpers.push({
+      name: helper.name,
+      level: level.level,
+      pool,
+      secondsPerDay: level.multiplier * level.workSeconds,
+    });
+    if (options.helpers === false) continue;
+    const period = level.workSeconds + helper.cooldownSeconds;
+    const first = clamp(entry.helper_cooldown ?? 0, 0, period);
+    const stints = Array.from({ length: Math.floor(HELPER_HORIZON_SECONDS / period) }, (_, i) => ({
+      startSeconds: first + i * period,
+      durationSeconds: level.workSeconds,
+      factor: 1 + level.multiplier,
+      worker: 0,
+    }));
+    speedups[pool] = [...(speedups[pool] ?? []), ...stints];
+  }
+
   // What the storages hold now; upgrades underway add theirs when they finish.
   const storageCapacity: ResourceTotals = {};
   for (const [id, entries] of owned) {
@@ -581,6 +622,7 @@ export function planVillage(
     unknownIds: [...unknownIds].sort((a, b) => a - b),
     storageCapacity,
     magicItemsUsed,
+    helpers,
   };
 }
 

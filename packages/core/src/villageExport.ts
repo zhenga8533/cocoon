@@ -20,6 +20,13 @@ export type VillageExportItem = z.infer<typeof VillageExportItem>;
 
 const items = VillageExportItem.array().default([]);
 
+/** A helper (Builder's Apprentice, Lab Assistant…): its level, and how long until it can work. */
+export const VillageExportHelper = VillageExportItem.extend({
+  /** Seconds until it can work again; absent or 0 when it can work now. */
+  helper_cooldown: z.number().nonnegative().optional(),
+});
+export type VillageExportHelper = z.infer<typeof VillageExportHelper>;
+
 export const VillageExport = z.looseObject({
   tag: z.string().optional(),
   timestamp: z.number().optional(),
@@ -32,6 +39,7 @@ export const VillageExport = z.looseObject({
   pets: items,
   equipment: items,
   guardians: items,
+  helpers: VillageExportHelper.array().default([]),
 });
 export type VillageExport = z.infer<typeof VillageExport>;
 

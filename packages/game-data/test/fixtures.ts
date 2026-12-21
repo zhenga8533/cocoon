@@ -121,6 +121,7 @@ export const rawFiles: Record<keyof Tables, string> = {
     "ALLIANCE_WAR_ORE_LOOT_BONUS_PERCENT_WIN,100,",
     "ALLIANCE_WAR_ORE_LOOT_BONUS_PERCENT_DRAW,75,",
     "ALLIANCE_WAR_ORE_LOOT_BONUS_PERCENT_LOSE,50,",
+    "VILLAGERS_COOLDOWN_TIME,82800,",
     "LOOT_MULTIPLIER_BY_TH_DIFF,,,150",
     ",,,100",
     ",,,50",
@@ -159,6 +160,14 @@ export const rawFiles: Record<keyof Tables, string> = {
     "GuardianGeneral,1,Building,1,2,0,0,Elixir,1000,3",
     ",2,,2,0,0,0,,2000,4",
     "GuardianSmasher,1,Building,0,0,30,0,Gold,500,4",
+  ),
+  helpers: csv(
+    "Name,TID,RequiredTownHallLevel,Type,BoostMultiplier,BoostTimeSeconds",
+    "String,String,int,String,int,int",
+    "BuilderApprentice,TID_APPRENTICE,3,BUILDER,1,3600",
+    ",,4,,2,",
+    "ResearchApprentice,TID_LAB_ASSISTANT,2,RESEARCHER,1,3600",
+    "Alchemist,TID_ALCHEMIST,5,ALCHEMIST,0,4",
   ),
   resources: csv(
     "Name,IconSWF,IconExportName",
@@ -199,4 +208,6 @@ export const texts = new Map([
   ["TID_LONGSHOT", "Longshot"],
   ["TID_OLD_GUARDIAN", "Old Guardian"],
   ["TID_SMASHER", "Smasher"],
+  ["TID_APPRENTICE", "Builder's Apprentice"],
+  ["TID_LAB_ASSISTANT", "Lab Assistant"],
 ]);

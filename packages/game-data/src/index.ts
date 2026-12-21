@@ -14,6 +14,7 @@ export {
   Cost,
   GameDataBundle,
   HallLoot,
+  Helper,
   Kind,
   LevelArt,
   LootRules,

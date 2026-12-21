@@ -25,6 +25,7 @@ const village = (id: string, updatedAt: number, label = id): SyncedVillage => ({
     pets: [],
     equipment: [],
     guardians: [],
+    helpers: [],
   },
 });
 

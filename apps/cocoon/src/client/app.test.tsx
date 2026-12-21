@@ -85,6 +85,20 @@ describe("the app", () => {
     });
   });
 
+  it("puts the village's helpers to work, and can stop", async () => {
+    const { screen } = await trySample();
+    await screen.getByRole("button", { name: /Plan settings/ }).click();
+    await expect
+      .element(screen.getByText(/^Builder's Apprentice level 8: 8h off a builder's upgrade/))
+      .toBeVisible();
+    await expect.element(screen.getByText(/helpers$/)).toBeInTheDocument();
+    const helpers = screen.getByRole("switch", { name: "Put my helpers to work every day" });
+    await expect.element(helpers).toBeChecked();
+    await helpers.click();
+    await expect.element(helpers).not.toBeChecked();
+    expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.helpers).toBe(false);
+  });
+
   it("tracks upgrades started and finished, with undo", async () => {
     const { screen } = await trySample();
     await screen.getByRole("tab", { name: /Tracker/ }).click();
