@@ -1,32 +1,38 @@
-import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
+import type { GameDataBundle, Upgradable, Village } from "@cocoon/game-data";
 import { defenseOf } from "./coverage";
 import {
   FACING_STEP,
   fits,
+  isHall,
+  isWall,
   LAYOUT_SIZE,
   type Layout,
   type LayoutPiece,
   layoutLevel,
   layoutPieces,
+  layoutStages,
   occupancy,
   type Placement,
+  type StageRules,
+  stageRules,
 } from "./layout";
 
 /** What a building is for, as far as laying out a base goes. Read from the game data. */
 export type LayoutRole =
   "townHall" | "clanCastle" | "storage" | "defense" | "wall" | "trap" | "support";
 
-const LOOT = ["gold", "elixir", "darkElixir"] as const;
+const LOOT = ["gold", "elixir", "darkElixir", "builderGold", "builderElixir"] as const;
 
 /**
- * A piece's role in a village of `townHall`: defenses attack; storages hold loot; the Clan Castle
- * is the building that houses both troops and spells, whose troops come out to defend. Everything
- * else supports the village and can stand outside the walls.
+ * A piece's role in a village of `townHall`: the hall goes in the middle, and so does a stage's own
+ * hall (O.T.T.O's Outpost, which belongs to a stage and has no count); defenses attack; storages
+ * hold loot; the Clan Castle is the building that houses both troops and spells, whose troops come
+ * out to defend. Everything else supports the village and can stand outside the walls.
  */
 export function layoutRole(item: Upgradable, townHall: number): LayoutRole {
   if (item.kind === "trap") return "trap";
-  if (item.key === "wall") return "wall";
-  if (item.key === "town-hall") return "townHall";
+  if (isWall(item)) return "wall";
+  if (isHall(item) || (item.stage !== undefined && !item.countByHall)) return "townHall";
   const defense = defenseOf(item, townHall);
   if (defense && !defense.skipped) return "defense";
   const level = item.levels[layoutLevel(item, townHall) - 1];
@@ -40,6 +46,8 @@ export interface GenerateOptions {
   seed?: number;
   /** How many swaps to try while evening out the defenses' coverage. */
   rounds?: number;
+  /** Which village; the home village when left out. */
+  village?: Village;
 }
 
 /** Side of a compartment's buildable square, and the step from one compartment to the next. */
@@ -76,19 +84,120 @@ interface Room {
 }
 
 /**
- * A starting base for a Town Hall level, built from the game data: the Town Hall in the middle of a
- * grid of walled compartments, the Clan Castle and storages around it, defenses spread evenly
- * through the compartments, support buildings outside the walls and traps spaced apart. Defenses
- * are then swapped about to even out what they cover. Everything the Town Hall allows is placed
- * where it fits; walls go round the outside first, then the core, then the dividers between.
+ * A starting base for a hall level, built from the game data: the hall in the middle of a grid of
+ * walled compartments, the Clan Castle and storages around it, defenses spread evenly through the
+ * compartments, support buildings outside the walls and traps spaced apart. Defenses are then
+ * swapped about to even out what they cover. Everything the hall allows is placed where it fits;
+ * walls go round the outside first, then the core, then the dividers between. A Builder Base with
+ * stages gets a base in each, its pieces shared out between them.
  */
 export function generateLayout(
   bundle: GameDataBundle,
   townHall: number,
   options: GenerateOptions = {},
 ): Layout {
+  const village = options.village ?? "home";
   const rand = random(options.seed ?? 1);
-  const pieces = layoutPieces(bundle, townHall);
+  const placements: Placement[] = [];
+  for (const [stage, pieces] of shareOut(bundle, townHall, village)) {
+    for (const placement of generateStage(bundle, townHall, pieces, rand, options.rounds ?? 500)) {
+      placements.push(stage > 1 ? { ...placement, stage } : placement);
+    }
+  }
+  return {
+    townHall,
+    ...(village === "builderBase" ? { village } : {}),
+    placements,
+  };
+}
+
+/**
+ * Shares a village's pieces out between its stages. Pieces with a stage of their own, or limits per
+ * stage, fill the first stage first. Defenses and traps, which stages cap together, go one at a
+ * time to the stage with the most of its cap free, so each stage gets a mix.
+ */
+function shareOut(
+  bundle: GameDataBundle,
+  townHall: number,
+  village: Village,
+): Map<number, LayoutPiece[]> {
+  const stages = layoutStages(bundle, townHall, village);
+  const all = layoutPieces(bundle, townHall, village);
+  if (stages.length === 1) return new Map([[stages[0] ?? 1, all]]);
+  const rules = new Map<number, StageRules>(
+    stages.map((stage) => [stage, stageRules(bundle, townHall, village, stage)]),
+  );
+  const given = new Map(stages.map((stage) => [stage, new Map<number, number>()]));
+  const used = new Map(stages.map((stage) => [stage, new Map<string, number>()]));
+  const capsOf = (stage: number, id: number) =>
+    rules.get(stage)?.caps.filter((cap) => cap.ids.has(id)) ?? [];
+  /** How many more of `id` the stage can take. */
+  const room = (stage: number, id: number) => {
+    const piece = rules.get(stage)?.pieces.find((p) => p.item.id === id);
+    if (!piece) return 0;
+    const left = piece.allowed - (given.get(stage)?.get(id) ?? 0);
+    const capLeft = capsOf(stage, id).map(
+      (cap) => cap.max - (used.get(stage)?.get(cap.group) ?? 0),
+    );
+    return Math.max(0, Math.min(left, ...capLeft));
+  };
+  const give = (stage: number, id: number, count: number) => {
+    const counts = given.get(stage);
+    counts?.set(id, (counts.get(id) ?? 0) + count);
+    const caps = used.get(stage);
+    for (const cap of capsOf(stage, id)) caps?.set(cap.group, (caps.get(cap.group) ?? 0) + count);
+  };
+  const capped = (id: number) => stages.some((stage) => capsOf(stage, id).length > 0);
+
+  for (const piece of all.filter((p) => !capped(p.item.id))) {
+    let left = piece.allowed;
+    for (const stage of stages) {
+      const count = Math.min(left, room(stage, piece.item.id));
+      give(stage, piece.item.id, count);
+      left -= count;
+    }
+  }
+  const grouped = all.filter((p) => capped(p.item.id)).sort((a, b) => b.size - a.size);
+  const most = Math.max(0, ...grouped.map((p) => p.allowed));
+  for (let round = 0; round < most; round++) {
+    for (const piece of grouped) {
+      if (round >= piece.allowed) continue;
+      const id = piece.item.id;
+      const free = (stage: number) =>
+        Math.min(
+          ...capsOf(stage, id).map(
+            (cap) => (cap.max - (used.get(stage)?.get(cap.group) ?? 0)) / Math.max(1, cap.max),
+          ),
+        );
+      const stage = stages
+        .filter((s) => room(s, id) > 0)
+        .sort(
+          (a, b) =>
+            free(b) - free(a) || (given.get(a)?.get(id) ?? 0) - (given.get(b)?.get(id) ?? 0),
+        )[0];
+      if (stage !== undefined) give(stage, id, 1);
+    }
+  }
+
+  return new Map(
+    stages.map((stage) => [
+      stage,
+      all.flatMap((piece) => {
+        const allowed = given.get(stage)?.get(piece.item.id) ?? 0;
+        return allowed > 0 ? [{ ...piece, allowed }] : [];
+      }),
+    ]),
+  );
+}
+
+/** One stage's base, from the pieces it holds. */
+function generateStage(
+  bundle: GameDataBundle,
+  townHall: number,
+  pieces: readonly LayoutPiece[],
+  rand: () => number,
+  rounds: number,
+): Placement[] {
   const all: Piece[] = pieces.flatMap((piece) => {
     const role = layoutRole(piece.item, townHall);
     return Array.from({ length: piece.allowed }, () => ({ piece, role }));
@@ -211,7 +320,7 @@ export function generateLayout(
 
   // With everything but walls and traps down, even out what the defenses cover by moving what's
   // inside the walls.
-  improveCoverage(placements, inside, roleOf, bundle, townHall, rand, options.rounds ?? 500);
+  improveCoverage(placements, inside, roleOf, bundle, townHall, rand, rounds);
 
   // Walls along the compartments' edges: the outer ring first, then around the middle room, then
   // the dividers from the middle out, as far as the Town Hall's walls go.
@@ -299,7 +408,7 @@ export function generateLayout(
     if (facing % FACING_STEP === 0 && facing > 0) placement.facing = facing;
   }
 
-  return { townHall, placements };
+  return placements;
 }
 
 /**

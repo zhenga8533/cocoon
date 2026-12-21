@@ -1,6 +1,13 @@
-import { type Coverage, defenseOf, type Layout, type SkipReason } from "@cocoon/core";
+import {
+  type Coverage,
+  defenseOf,
+  type Layout,
+  layoutVillage,
+  type SkipReason,
+} from "@cocoon/core";
 import type { Upgradable } from "@cocoon/game-data";
 import { Radar } from "lucide-react";
+import { hallName } from "../layouts";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 
@@ -92,7 +99,7 @@ export function CoverageCard({
     <Card
       title="Coverage"
       icon={<Radar />}
-      description={`How many defenses reach each building, at the highest levels Town Hall ${layout.townHall} allows.`}
+      description={`How many defenses reach each building, at the highest levels ${hallName(layoutVillage(layout))} ${layout.townHall} allows.`}
     >
       {defenses === 0 || buildings.length === 0 ? (
         <p className="text-muted text-sm">

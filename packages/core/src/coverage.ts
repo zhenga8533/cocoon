@@ -1,5 +1,5 @@
 import type { AttackMode, Upgradable } from "@cocoon/game-data";
-import { LAYOUT_SIZE, type Layout, layoutLevel, type Placement } from "./layout";
+import { isWall, LAYOUT_SIZE, type Layout, layoutLevel, type Placement } from "./layout";
 
 /** Why coverage leaves a defense out. */
 export type SkipReason =
@@ -162,7 +162,7 @@ export function layoutCoverage(layout: Layout, items: ReadonlyMap<number, Upgrad
 
   const reach = layout.placements.map((placement): Reach | null => {
     const item = items.get(placement.id);
-    if (item?.kind !== "building" || item.key === "wall") return null;
+    if (item?.kind !== "building" || isWall(item)) return null;
     const size = item.size ?? 1;
     const tilesAround: [number, number][] = [];
     for (let ty = placement.y - 1; ty <= placement.y + size; ty++) {

@@ -6,16 +6,20 @@ import {
   facingOf,
   fits,
   generateLayout,
+  isWall,
   LAYOUT_SIZE,
   type Layout,
   type LayoutPiece,
   layoutCoverage,
   layoutLevel,
-  layoutPieces,
+  layoutStages,
+  layoutVillage,
   modeOf,
   occupancy,
   type Placement,
   placedCounts,
+  stageOf,
+  stagePieces,
   tidyLayout,
 } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
@@ -39,7 +43,7 @@ import {
 } from "react";
 import { useArt } from "../art";
 import { GameIcon } from "../components/GameIcon";
-import { newSeed } from "../layouts";
+import { hallName, newSeed } from "../layouts";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -48,7 +52,6 @@ import { Select } from "../ui/Select";
 import { CoverageCard, type CoverageView, HeatLegend, heatOpacity } from "./LayoutCoverage";
 
 const ZOOMS = [1, 1.5, 2, 3] as const;
-const WALL = "wall";
 
 interface Drag {
   index: number;
@@ -63,26 +66,67 @@ interface Drag {
 /**
  * Draws a base on the 44 by 44 village map: pick a building, trap or wall and tap the map to place
  * it (drag to lay a line of walls); drag a placed piece to move it, or tap it to select, then
- * remove it or nudge it with the arrow keys.
+ * remove it or nudge it with the arrow keys. A Builder Base with stages is drawn a stage at a time.
  */
 export function LayoutEditor({
   bundle,
-  layout,
-  onChange,
+  layout: whole,
+  onChange: onWholeChange,
 }: {
   bundle: GameDataBundle;
   layout: Layout;
   onChange: (layout: Layout) => void;
 }) {
   const art = useArt();
-  const pieces = useMemo(() => layoutPieces(bundle, layout.townHall), [bundle, layout.townHall]);
+  const village = layoutVillage(whole);
+  const hall = hallName(village);
+  const stages = useMemo(
+    () => layoutStages(bundle, whole.townHall, village),
+    [bundle, whole.townHall, village],
+  );
+  const [chosenStage, setChosenStage] = useState(1);
+  const stage = stages.includes(chosenStage) ? chosenStage : 1;
+  // The editor works on the stage on show; changes go back into the whole layout.
+  const layout = useMemo(
+    () => ({ ...whole, placements: whole.placements.filter((p) => stageOf(p) === stage) }),
+    [whole, stage],
+  );
+  const onChange = (next: Layout) => {
+    onWholeChange({
+      ...whole,
+      placements: [
+        ...whole.placements.filter((p) => stageOf(p) !== stage),
+        ...next.placements.map((p): Placement => {
+          const { stage: _, ...rest } = p;
+          return stage > 1 ? { ...rest, stage } : rest;
+        }),
+      ],
+    });
+  };
+  const rules = useMemo(() => stagePieces(bundle, whole, stage), [bundle, whole, stage]);
+  const pieces = rules.pieces;
   const items = useMemo(() => new Map(bundle.items.map((item) => [item.id, item])), [bundle]);
   const sizeOf = (id: number) => items.get(id)?.size ?? 1;
   // biome-ignore lint/correctness/useExhaustiveDependencies: sizeOf only reads `items`.
   const grid = useMemo(() => occupancy(layout.placements, sizeOf), [layout.placements, items]);
   const counts = placedCounts(layout.placements);
   const allowed = new Map(pieces.map((piece) => [piece.item.id, piece.allowed]));
-  const over = layout.placements.length - tidyLayout(layout, pieces).placements.length;
+  const capsUsed = rules.caps.map((cap) => ({
+    ...cap,
+    used: layout.placements.filter((p) => cap.ids.has(p.id)).length,
+  }));
+  /** How many more of `id` the stage's caps on defenses and traps leave room for. */
+  const capRoom = (id: number, placements: readonly Placement[] = layout.placements) =>
+    Math.min(
+      Number.POSITIVE_INFINITY,
+      ...rules.caps
+        .filter((cap) => cap.ids.has(id))
+        .map((cap) => cap.max - placements.filter((p) => cap.ids.has(p.id)).length),
+    );
+  const over = whole.placements.length - tidyLayout(bundle, whole).placements.length;
+  /** The other stage holding a piece this stage has no room for, if any. */
+  const heldIn = (id: number) =>
+    whole.placements.find((p) => p.id === id && stageOf(p) !== stage)?.stage ?? 1;
   const coverage = useMemo(() => layoutCoverage(layout, items), [layout, items]);
   const defenses = useMemo(
     () =>
@@ -115,7 +159,8 @@ export function LayoutEditor({
   latest.current = layout;
   const lastPainted = useRef<{ x: number; y: number } | null>(null);
 
-  const left = (id: number) => (allowed.get(id) ?? 0) - (counts.get(id) ?? 0);
+  const left = (id: number) =>
+    Math.min((allowed.get(id) ?? 0) - (counts.get(id) ?? 0), capRoom(id));
   const toolPiece = tool === null ? undefined : pieces.find((p) => p.item.id === tool);
   const selectedPlacement = selected === null ? undefined : layout.placements[selected];
 
@@ -136,7 +181,10 @@ export function LayoutEditor({
   const place = (id: number, x: number, y: number, facing = 0) => {
     const current = latest.current;
     const size = sizeOf(id);
-    const remaining = (allowed.get(id) ?? 0) - (placedCounts(current.placements).get(id) ?? 0);
+    const remaining = Math.min(
+      (allowed.get(id) ?? 0) - (placedCounts(current.placements).get(id) ?? 0),
+      capRoom(id, current.placements),
+    );
     if (remaining <= 0 || !fits(occupancy(current.placements, sizeOf), size, x, y)) return false;
     const placement: Placement = { id, x, y, ...(facing ? { facing } : {}) };
     const next = { ...current, placements: [...current.placements, placement] };
@@ -208,7 +256,7 @@ export function LayoutEditor({
     if (toolPiece) {
       const at = ghostAt(tile, toolPiece.size);
       place(toolPiece.item.id, at.x, at.y, defenses.get(toolPiece.item.id)?.arc ? toolFacing : 0);
-      if (toolPiece.item.key === WALL) {
+      if (isWall(toolPiece.item)) {
         setPainting(true);
         lastPainted.current = at;
         svg.current?.setPointerCapture(event.pointerId);
@@ -331,16 +379,40 @@ export function LayoutEditor({
   const groups: { label: string; pieces: LayoutPiece[] }[] = [
     {
       label: "Buildings",
-      pieces: pieces.filter((p) => p.item.kind === "building" && p.item.key !== WALL),
+      pieces: pieces.filter((p) => p.item.kind === "building" && !isWall(p.item)),
     },
     { label: "Traps", pieces: pieces.filter((p) => p.item.kind === "trap") },
-    { label: "Walls", pieces: pieces.filter((p) => p.item.key === WALL) },
+    { label: "Walls", pieces: pieces.filter((p) => isWall(p.item)) },
   ];
   const total = pieces.reduce((sum, piece) => sum + piece.allowed, 0);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-3">
+        {stages.length > 1 && (
+          <fieldset className="flex self-start rounded-lg border border-line bg-surface-2 p-0.5 text-sm">
+            <legend className="sr-only">Stage</legend>
+            {stages.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={stage === value}
+                onClick={() => {
+                  setChosenStage(value);
+                  setSelected(null);
+                  setTool(null);
+                  setDrag(null);
+                }}
+                className={cn(
+                  "rounded-md px-3 py-1 font-medium transition-colors",
+                  stage === value ? "bg-surface text-fg shadow-card" : "text-muted hover:text-fg",
+                )}
+              >
+                Stage {value}
+              </button>
+            ))}
+          </fieldset>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
@@ -394,10 +466,10 @@ export function LayoutEditor({
               </Button>
             }
             title="Generate a base?"
-            description={`A new Town Hall ${layout.townHall} base takes the place of what's on the map.`}
+            description={`A new ${hall} ${whole.townHall} base takes the place of what's on the map${stages.length > 1 ? ", in every stage" : ""}.`}
             confirmLabel="Generate"
             onConfirm={() => {
-              onChange(generateLayout(bundle, layout.townHall, { seed: newSeed() }));
+              onWholeChange(generateLayout(bundle, whole.townHall, { seed: newSeed(), village }));
               setSelected(null);
               setTool(null);
             }}
@@ -410,8 +482,8 @@ export function LayoutEditor({
                   Clear
                 </Button>
               }
-              title="Clear the map?"
-              description="Every building, trap and wall comes off the map."
+              title={stages.length > 1 ? `Clear stage ${stage}?` : "Clear the map?"}
+              description={`Every building, trap and wall comes off ${stages.length > 1 ? "this stage's" : "the"} map.`}
               confirmLabel="Clear"
               onConfirm={() => {
                 onChange({ ...layout, placements: [] });
@@ -425,7 +497,7 @@ export function LayoutEditor({
           {toolPiece ? (
             <>
               Placing <span className="font-medium">{toolPiece.item.name}</span>
-              {toolPiece.item.key === WALL ? ": tap or drag across the map." : ": tap the map."}{" "}
+              {isWall(toolPiece.item) ? ": tap or drag across the map." : ": tap the map."}{" "}
               {toolArc && (
                 <>
                   <TurnButtons onTurn={turnTool} />{" "}
@@ -483,13 +555,13 @@ export function LayoutEditor({
 
         {over > 0 && (
           <p className="flex flex-wrap items-center gap-3 text-danger text-sm">
-            {over === 1 ? "1 piece is" : `${over} pieces are`} more than Town Hall {layout.townHall}{" "}
+            {over === 1 ? "1 piece is" : `${over} pieces are`} more than {hall} {whole.townHall}{" "}
             allows.
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
-                onChange(tidyLayout(layout, pieces));
+                onWholeChange(tidyLayout(bundle, whole));
                 setSelected(null);
               }}
             >
@@ -638,9 +710,21 @@ export function LayoutEditor({
       <Card
         title="Pieces"
         icon={<MousePointer2 />}
-        description={`Town Hall ${layout.townHall}: pick one, then tap the map.`}
+        description={`${hall} ${whole.townHall}${stages.length > 1 ? `, stage ${stage}` : ""}: pick one, then tap the map.`}
         className="lg:sticky lg:top-20"
       >
+        {capsUsed.length > 0 && (
+          <p className="text-muted text-sm">
+            {capsUsed.map((cap, i) => (
+              <span key={cap.group}>
+                {i > 0 && " · "}
+                <span className={cn(cap.used > cap.max && "font-medium text-danger")}>
+                  {cap.group === "defenses" ? "Defenses" : "Traps"} {cap.used}/{cap.max}
+                </span>
+              </span>
+            ))}
+          </p>
+        )}
         {groups.map(
           (group) =>
             group.pieces.length > 0 && (
@@ -650,13 +734,19 @@ export function LayoutEditor({
                   {group.pieces.map((piece) => {
                     const placed = counts.get(piece.item.id) ?? 0;
                     const active = tool === piece.item.id;
+                    const elsewhere =
+                      piece.allowed === 0 && placed === 0 ? heldIn(piece.item.id) : null;
                     return (
                       <li key={piece.item.id}>
                         <button
                           type="button"
                           aria-pressed={active}
-                          aria-label={`Place ${piece.item.name}, ${placed} of ${piece.allowed} placed`}
-                          disabled={placed >= piece.allowed}
+                          aria-label={`Place ${piece.item.name}, ${
+                            elsewhere
+                              ? `all in stage ${elsewhere}`
+                              : `${placed} of ${piece.allowed} placed`
+                          }`}
+                          disabled={left(piece.item.id) <= 0}
                           onClick={() => {
                             setTool(active ? null : piece.item.id);
                             setSelected(null);
@@ -681,7 +771,7 @@ export function LayoutEditor({
                               placed > piece.allowed && "font-medium text-danger",
                             )}
                           >
-                            {placed}/{piece.allowed}
+                            {elsewhere ? `In stage ${elsewhere}` : `${placed}/${piece.allowed}`}
                           </span>
                         </button>
                       </li>
@@ -738,7 +828,7 @@ function PieceView({
   /** One-way defenses: where it points, in degrees clockwise from the top. */
   facing?: number | undefined;
 }): ReactNode {
-  const wall = item.key === WALL;
+  const wall = isWall(item);
   return (
     <g
       transform={`translate(${x} ${y})`}

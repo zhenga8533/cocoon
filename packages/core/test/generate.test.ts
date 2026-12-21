@@ -3,7 +3,7 @@ import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "jso
 import { describe, expect, it } from "vitest";
 import { layoutCoverage } from "../src/coverage";
 import { generateLayout, layoutRole } from "../src/generate";
-import { layoutPieces, placedCounts, tidyLayout } from "../src/layout";
+import { layoutPieces, placedCounts, stageOf, tidyLayout } from "../src/layout";
 
 const bundle = realBundle as GameDataBundle;
 const items = new Map(bundle.items.map((item) => [item.id, item]));
@@ -35,9 +35,8 @@ describe("generateLayout", () => {
   it("makes a valid base at every Town Hall level", () => {
     for (let townHall = 1; townHall <= hallLevels; townHall++) {
       const layout = generateLayout(bundle, townHall, { rounds: 40 });
-      const pieces = layoutPieces(bundle, townHall);
       // Nothing overlaps, leaves the map or goes over the Town Hall's counts.
-      expect(tidyLayout(layout, pieces), `Town Hall ${townHall}`).toEqual(layout);
+      expect(tidyLayout(bundle, layout), `Town Hall ${townHall}`).toEqual(layout);
       expect(layout.placements.some((p) => p.id === home("town-hall").id)).toBe(true);
     }
   });
@@ -86,5 +85,32 @@ describe("generateLayout", () => {
     const started = Date.now();
     generateLayout(bundle, hallLevels);
     expect(Date.now() - started).toBeLessThan(1500);
+  });
+
+  it("makes a valid Builder Base at every Builder Hall level, a base in each stage", () => {
+    const halls = bundle.items.find((i) => i.key === "builder-hall-bb");
+    const outpost = bundle.items.find((i) => i.key === "ottos-outpost-bb");
+    for (let hall = 1; hall <= (halls?.levels.length ?? 0); hall++) {
+      const layout = generateLayout(bundle, hall, { rounds: 40, village: "builderBase" });
+      expect(layout.village).toBe("builderBase");
+      expect(tidyLayout(bundle, layout), `Builder Hall ${hall}`).toEqual(layout);
+      const hallAt = layout.placements.find((p) => p.id === halls?.id);
+      expect(hallAt && stageOf(hallAt)).toBe(1);
+      const outpostAt = layout.placements.find((p) => p.id === outpost?.id);
+      expect(outpostAt && stageOf(outpostAt)).toBe(hall >= 6 ? 2 : undefined);
+    }
+  });
+
+  it("shares every Builder Base defense and trap out between the stages", () => {
+    const layout = generateLayout(bundle, 10, { village: "builderBase" });
+    const counts = placedCounts(layout.placements);
+    const stage2 = placedCounts(layout.placements.filter((p) => stageOf(p) === 2));
+    for (const piece of layoutPieces(bundle, 10, "builderBase")) {
+      if (piece.item.key === "wall-bb") continue;
+      expect(counts.get(piece.item.id), piece.item.key).toBe(piece.allowed);
+    }
+    const defenses = new Set(bundle.builderBaseStages?.defenses);
+    const inStage2 = [...stage2].filter(([id]) => defenses.has(id));
+    expect(inStage2.reduce((sum, [, n]) => sum + n, 0)).toBeGreaterThan(8);
   });
 });

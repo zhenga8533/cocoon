@@ -147,6 +147,11 @@ export const Upgradable = z.object({
   housingSpace: z.number().int().positive().optional(),
   /** Defenses: how they attack. */
   attack: Attack.optional(),
+  /**
+   * Builder Base buildings that stand in one stage of the village only, such as the Builder Hall
+   * (stage 1) or O.T.T.O's Outpost (stage 2).
+   */
+  stage: z.number().int().positive().optional(),
   levels: UpgradeLevel.array().min(1),
 });
 export type Upgradable = z.infer<typeof Upgradable>;
@@ -225,6 +230,35 @@ export const SuperTroopBoosts = z.object({
 });
 export type SuperTroopBoosts = z.infer<typeof SuperTroopBoosts>;
 
+/** What one stage of the Builder Base can hold from a Builder Hall level on. */
+export const StageLimits = z.object({
+  /** The Builder Hall level these limits start at; they hold until the next entry's. */
+  hall: z.number().int().positive(),
+  /** Most defenses the stage can hold, of the kinds in `BuilderBaseStages.defenses`. */
+  defenses: z.number().int().nonnegative(),
+  /** Most traps the stage can hold. */
+  traps: z.number().int().nonnegative(),
+  /** Most of each of these buildings (by id) the stage can hold. */
+  buildings: z
+    .object({ id: z.number().int().nonnegative(), count: z.number().int().nonnegative() })
+    .array(),
+});
+export type StageLimits = z.infer<typeof StageLimits>;
+
+/**
+ * From a Builder Hall level on, the Builder Base is fought in stages, each a base of its own; the
+ * village's buildings are shared out between them. From `logic/bb_stages.csv`.
+ */
+export const BuilderBaseStages = z.object({
+  /** Ids of the buildings that count towards a stage's defenses. */
+  defenses: z.number().int().nonnegative().array(),
+  stages: z
+    .object({ stage: z.number().int().positive(), limits: StageLimits.array().min(1) })
+    .array()
+    .min(1),
+});
+export type BuilderBaseStages = z.infer<typeof BuilderBaseStages>;
+
 export const GameDataBundle = z.object({
   /** Content fingerprint (sha) of the game files the bundle was extracted from. */
   fingerprint: z.string().min(1),
@@ -247,5 +281,7 @@ export const GameDataBundle = z.object({
   superTroopBoosts: SuperTroopBoosts.optional(),
   /** Multiplayer loot rules; absent from bundles made before they were extracted. */
   loot: LootRules.optional(),
+  /** The Builder Base's stages; absent from bundles made before they were extracted. */
+  builderBaseStages: BuilderBaseStages.optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

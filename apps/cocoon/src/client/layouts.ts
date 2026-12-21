@@ -1,4 +1,5 @@
-import { FACING_STEP, LAYOUT_SIZE, type Layout } from "@cocoon/core";
+import { FACING_STEP, isHall, LAYOUT_SIZE, type Layout } from "@cocoon/core";
+import type { GameDataBundle, Village } from "@cocoon/game-data";
 import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -17,12 +18,14 @@ const Placement = z.object({
     .max(LAYOUT_SIZE - 1),
   alt: z.literal(true).optional(),
   facing: z.number().int().min(0).max(359).multipleOf(FACING_STEP).optional(),
+  stage: z.number().int().min(2).max(9).optional(),
 });
 
 export const SavedLayout = z.object({
   id: z.string().regex(/^[\w-]{1,40}$/),
   name: z.string().max(80),
   townHall: z.number().int().min(1).max(99),
+  village: z.literal("builderBase").optional(),
   placements: Placement.array().max(5000),
   /** Last change, in ms since the epoch. */
   updatedAt: z.number(),
@@ -85,6 +88,14 @@ export const useLayouts = create<LayoutState>()(
     },
   ),
 );
+
+/** What a village's level is named for. */
+export const hallName = (village: Village) =>
+  village === "builderBase" ? "Builder Hall" : "Town Hall";
+
+/** The highest level of a village's hall in the game data. */
+export const maxHallLevel = (bundle: GameDataBundle, village: Village) =>
+  bundle.items.find((item) => item.village === village && isHall(item))?.levels.length ?? 1;
 
 /** A fresh seed for the layout generator, so each generated base differs. */
 export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;

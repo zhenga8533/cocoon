@@ -330,6 +330,54 @@ describe("the layout editor", () => {
     expect(saved()?.placements.length).toBeGreaterThan(100);
   });
 
+  it("draws a Builder Base a stage at a time, each with its own limits", async () => {
+    const { screen } = await renderTools("/tools?view=layouts");
+    await screen.getByRole("combobox", { name: "Village" }).click();
+    await screen.getByRole("option", { name: "Builder Base" }).click();
+    await screen.getByRole("combobox", { name: "Builder Hall" }).click();
+    await screen.getByRole("option", { name: "Builder Hall 9" }).click();
+    await screen.getByRole("button", { name: "Start a layout" }).click();
+    const saved = () => Object.values(useLayouts.getState().layouts)[0];
+    expect(saved()).toMatchObject({
+      name: "Builder Hall 9 layout",
+      townHall: 9,
+      village: "builderBase",
+    });
+    await expect.element(screen.getByText("Defenses 0/14 · Traps 0/12")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /^Place Army Camp, 0 of 4/ }))
+      .toBeVisible();
+    // Stage 1 holds the Builder Hall; stage 2 has O.T.T.O's Outpost instead.
+    await screen.getByRole("button", { name: "Stage 2", exact: true }).click();
+    await expect.element(screen.getByText(/^0 of \d+ placed$/)).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /^Place Army Camp, 0 of 2/ }))
+      .toBeVisible();
+    await screen.getByRole("button", { name: /^Place O\.T\.T\.O/ }).click();
+    const map = screen.getByRole("application", { name: "Village map" });
+    const box = map.element().getBoundingClientRect();
+    await map.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    await expect.element(screen.getByText(/^1 of \d+ placed$/)).toBeVisible();
+    await expect.poll(() => saved()?.placements.filter((p) => p.stage === 2)).toHaveLength(1);
+    expect(saved()?.placements).toHaveLength(2);
+    // Back on stage 1, the Builder Hall is still there and the outpost isn't.
+    await screen.getByRole("button", { name: "Stage 1", exact: true }).click();
+    await expect.element(screen.getByText(/^1 of \d+ placed$/)).toBeVisible();
+  });
+
+  it("generates a Builder Base with a base in each stage", async () => {
+    const { screen } = await renderTools("/tools?view=layouts");
+    await screen.getByRole("combobox", { name: "Village" }).click();
+    await screen.getByRole("option", { name: "Builder Base" }).click();
+    await screen.getByRole("button", { name: "Generate a base" }).click();
+    await expect
+      .element(screen.getByRole("button", { name: "Stage 2", exact: true }))
+      .toBeVisible();
+    const placements = Object.values(useLayouts.getState().layouts)[0]?.placements ?? [];
+    expect(placements.filter((p) => p.stage === 2).length).toBeGreaterThan(20);
+    expect(placements.filter((p) => !p.stage).length).toBeGreaterThan(60);
+  });
+
   it("says when a shared link can't be read", async () => {
     const { screen } = await renderTools("/tools?view=layouts&share=nonsense");
     await expect.element(screen.getByText("This link's layout can't be read.")).toBeVisible();

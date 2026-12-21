@@ -2,14 +2,7 @@ import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
 import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import { arcOf, defenseOf, facingOf, layoutCoverage, modeOf, reaches } from "../src/coverage";
-import {
-  decodeLayout,
-  encodeLayout,
-  LAYOUT_SIZE,
-  layoutLevel,
-  layoutPieces,
-  tidyLayout,
-} from "../src/layout";
+import { decodeLayout, encodeLayout, LAYOUT_SIZE, layoutLevel, tidyLayout } from "../src/layout";
 
 const bundle = realBundle as GameDataBundle;
 const items = new Map(bundle.items.map((item) => [item.id, item]));
@@ -203,7 +196,7 @@ describe("defense settings in layout codes", () => {
         { id: home("cannon").id, x: 20, y: 20, facing: 90 },
       ],
     };
-    expect(tidyLayout(odd, layoutPieces(bundle, 17)).placements).toEqual([
+    expect(tidyLayout(bundle, odd).placements).toEqual([
       { id: spitter.id, x: 10, y: 10 },
       { id: home("cannon").id, x: 20, y: 20 },
     ]);
@@ -220,6 +213,6 @@ describe("defense settings in layout codes", () => {
     };
     const decoded = decodeLayout(encodeLayout(layout));
     expect(decoded).toEqual(layout);
-    expect(decoded && tidyLayout(decoded, layoutPieces(bundle, 13))).toEqual(layout);
+    expect(decoded && tidyLayout(bundle, decoded)).toEqual(layout);
   });
 });
