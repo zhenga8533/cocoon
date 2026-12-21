@@ -29,6 +29,12 @@ export {
   superTroopItems,
   superTroopKinds,
 } from "./army";
+export {
+  type CapitalProgress,
+  capitalProgress,
+  capitalUnitLevel,
+  type DistrictProgress,
+} from "./capital";
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
 export {
   type Arc,

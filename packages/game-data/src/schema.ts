@@ -380,6 +380,42 @@ export const Helper = z.object({
 });
 export type Helper = z.infer<typeof Helper>;
 
+/** A district of the Clan Capital. */
+export const CapitalDistrict = z.object({
+  /** The id the clan API gives the district (`clanCapital.districts[].id`). */
+  id: z.number().int(),
+  key: z.string().min(1),
+  name: z.string().min(1),
+  /** Capital Peak's hall is the Capital Hall; every other district has a District Hall. */
+  hall: z.enum(["capitalHall", "districtHall"]),
+  maxHallLevel: z.number().int().positive(),
+  /** The Capital Hall level that opens the district; absent for Capital Peak. */
+  unlockedAt: z.number().int().positive().optional(),
+});
+export type CapitalDistrict = z.infer<typeof CapitalDistrict>;
+
+/**
+ * A Clan Capital troop or spell. Its level is its Barracks' or Spell Factory's, and that building
+ * stands in one district, which its hall caps.
+ */
+export const CapitalUnit = z.object({
+  key: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum(["troop", "spell"]),
+  /** The building that trains or brews it, by its name in the game files. */
+  building: z.string().min(1),
+  districtId: z.number().int(),
+  /** The district hall level each unit level needs: `hallLevels[0]` for level 1, and so on. */
+  hallLevels: z.number().int().positive().array().min(1),
+});
+export type CapitalUnit = z.infer<typeof CapitalUnit>;
+
+export const ClanCapital = z.object({
+  districts: CapitalDistrict.array().min(1),
+  units: CapitalUnit.array().min(1),
+});
+export type ClanCapital = z.infer<typeof ClanCapital>;
+
 export const GameDataBundle = z.object({
   /** Content fingerprint (sha) of the game files the bundle was extracted from. */
   fingerprint: z.string().min(1),
@@ -412,5 +448,7 @@ export const GameDataBundle = z.object({
   clockTower: ClockTower.optional(),
   /** Gem prices for time and resources; absent from bundles made before they were extracted. */
   gemPrices: GemPrices.optional(),
+  /** Clan Capital districts and army; absent from bundles made before they were extracted. */
+  capital: ClanCapital.optional(),
 });
 export type GameDataBundle = z.infer<typeof GameDataBundle>;

@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-21T14:41:03.727Z",
+  "extractedAt": "2026-12-21T22:54:13.810Z",
   "items": [
     {
       "id": 1000001,
@@ -64562,5 +64562,413 @@
         }
       ]
     }
+  },
+  "capital": {
+    "districts": [
+      {
+        "id": 70000000,
+        "key": "capital-peak",
+        "name": "Capital Peak",
+        "hall": "capitalHall",
+        "maxHallLevel": 10
+      },
+      {
+        "id": 70000001,
+        "key": "barbarian-camp",
+        "name": "Barbarian Camp",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 2
+      },
+      {
+        "id": 70000002,
+        "key": "wizard-valley",
+        "name": "Wizard Valley",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 3
+      },
+      {
+        "id": 70000003,
+        "key": "balloon-lagoon",
+        "name": "Balloon Lagoon",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 4
+      },
+      {
+        "id": 70000004,
+        "key": "builders-workshop",
+        "name": "Builder's Workshop",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 5
+      },
+      {
+        "id": 70000005,
+        "key": "dragon-cliffs",
+        "name": "Dragon Cliffs",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 6
+      },
+      {
+        "id": 70000006,
+        "key": "golem-quarry",
+        "name": "Golem Quarry",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 7
+      },
+      {
+        "id": 70000007,
+        "key": "skeleton-park",
+        "name": "Skeleton Park",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 8
+      },
+      {
+        "id": 70000008,
+        "key": "goblin-mines",
+        "name": "Goblin Mines",
+        "hall": "districtHall",
+        "maxHallLevel": 5,
+        "unlockedAt": 9
+      }
+    ],
+    "units": [
+      {
+        "key": "super-barbarian",
+        "name": "Super Barbarian",
+        "kind": "troop",
+        "building": "Super Barbarian Barracks",
+        "districtId": 70000001,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "sneaky-archers",
+        "name": "Sneaky Archers",
+        "kind": "troop",
+        "building": "Sneaky Archer Barracks",
+        "districtId": 70000001,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "super-giant",
+        "name": "Super Giant",
+        "kind": "troop",
+        "building": "Super Giant Barracks",
+        "districtId": 70000001,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "battle-ram",
+        "name": "Battle Ram",
+        "kind": "troop",
+        "building": "Battle Ram Barracks",
+        "districtId": 70000001,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "minion-horde",
+        "name": "Minion Horde",
+        "kind": "troop",
+        "building": "Minion Barracks",
+        "districtId": 70000001,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "super-wizard",
+        "name": "Super Wizard",
+        "kind": "troop",
+        "building": "Super Wizard Barracks",
+        "districtId": 70000002,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "rocket-balloons",
+        "name": "Rocket Balloons",
+        "kind": "troop",
+        "building": "Rocket Balloon Barracks",
+        "districtId": 70000003,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "skeleton-barrels",
+        "name": "Skeleton Barrels",
+        "kind": "troop",
+        "building": "Skeleton Barrel Barracks",
+        "districtId": 70000003,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "flying-fortress",
+        "name": "Flying Fortress",
+        "kind": "troop",
+        "building": "Flying Fortress Barracks",
+        "districtId": 70000003,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "raid-cart",
+        "name": "Raid Cart",
+        "kind": "troop",
+        "building": "Raid Cart Barracks",
+        "districtId": 70000004,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "power-pekka",
+        "name": "Power P.E.K.K.A",
+        "kind": "troop",
+        "building": "Super PEKKA Barracks",
+        "districtId": 70000004,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "hog-raiders",
+        "name": "Hog Raiders",
+        "kind": "troop",
+        "building": "Hog Rider Barracks",
+        "districtId": 70000005,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "super-dragon",
+        "name": "Super Dragon",
+        "kind": "troop",
+        "building": "Super Dragon Barracks",
+        "districtId": 70000005,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "mountain-golem",
+        "name": "Mountain Golem",
+        "kind": "troop",
+        "building": "Mountain Golem Barracks",
+        "districtId": 70000006,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "inferno-dragon",
+        "name": "Inferno Dragon",
+        "kind": "troop",
+        "building": "Inferno Dragon Barracks",
+        "districtId": 70000007,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "key": "super-miner",
+        "name": "Super Miner",
+        "kind": "troop",
+        "building": "Super Miner Barracks",
+        "districtId": 70000008,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "key": "mega-sparky",
+        "name": "Mega Sparky",
+        "kind": "troop",
+        "building": "Mega Sparky Barracks",
+        "districtId": 70000008,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "key": "healing-spell",
+        "name": "Healing Spell",
+        "kind": "spell",
+        "building": "Heal Spell Factory",
+        "districtId": 70000002,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "jump-spell",
+        "name": "Jump Spell",
+        "kind": "spell",
+        "building": "Jump Spell Factory",
+        "districtId": 70000002,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "lightning-spell",
+        "name": "Lightning Spell",
+        "kind": "spell",
+        "building": "Lightning Spell Factory",
+        "districtId": 70000003,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "frost-spell",
+        "name": "Frost Spell",
+        "kind": "spell",
+        "building": "Frost Spell Factory",
+        "districtId": 70000004,
+        "hallLevels": [
+          3,
+          3,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "rage-spell",
+        "name": "Rage Spell",
+        "kind": "spell",
+        "building": "Rage Spell Factory",
+        "districtId": 70000005,
+        "hallLevels": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "key": "graveyard-spell",
+        "name": "Graveyard Spell",
+        "kind": "spell",
+        "building": "Graveyard Spell Factory",
+        "districtId": 70000007,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "key": "endless-haste-spell",
+        "name": "Endless Haste Spell",
+        "kind": "spell",
+        "building": "Endless Haste Spell Factory",
+        "districtId": 70000008,
+        "hallLevels": [
+          2,
+          2,
+          3,
+          4
+        ]
+      }
+    ]
   }
 }

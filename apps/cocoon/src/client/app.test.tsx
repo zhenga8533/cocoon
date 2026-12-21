@@ -558,6 +558,14 @@ describe("the app", () => {
         member("#2PQ", "Bravo", 14, 2),
         member("#2PR", "Charlie", 14, 3),
       ],
+      clanCapital: {
+        capitalHallLevel: 10,
+        districts: [
+          { id: 70000000, name: "Capital Peak", districtHallLevel: 10 },
+          { id: 70000001, name: "Barbarian Camp", districtHallLevel: 5 },
+          { id: 70000002, name: "Wizard Valley", districtHallLevel: 2 },
+        ],
+      },
     };
 
     const warMember = (tag: string, name: string, mapPosition: number, attacks: number) => ({
@@ -1080,6 +1088,27 @@ describe("the app", () => {
         await expect
           .element(screen.getByRole("region", { name: "Defenses" }).getByText("Sappers"))
           .toBeVisible();
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("shows the capital's districts and the troops and spells their halls allow", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { screen } = await renderApp("/clans/2PP?view=raids");
+        await expect.element(screen.getByRole("tab", { name: "Capital" })).toBeVisible();
+        const capital = screen.getByRole("region", { name: "Clan Capital" });
+        const districts = capital.getByRole("list", { name: "Districts" });
+        await expect.element(districts.getByText("Capital Hall 10")).toBeVisible();
+        await expect.element(districts.getByText("District Hall 2/5")).toBeVisible();
+        // Balloon Lagoon opens at Capital Hall 4 and the clan hasn't opened it.
+        await expect.element(districts.getByText("Capital Hall 4")).toBeVisible();
+        // Barbarian Camp's hall is maxed, so its troops are; Wizard Valley's is at 2.
+        await expect.element(capital.getByTitle("Super Barbarian: level 5 of 5")).toBeVisible();
+        await expect.element(capital.getByTitle("Super Wizard: level 2 of 5")).toBeVisible();
+        await expect.element(capital.getByTitle("Rocket Balloons: level 0 of 5")).toBeVisible();
+        await expect.element(capital.getByTitle("Healing Spell: level 2 of 5")).toBeVisible();
       } finally {
         fetchSpy.mockRestore();
       }

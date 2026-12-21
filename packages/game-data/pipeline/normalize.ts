@@ -1,9 +1,13 @@
+import { z } from "zod";
 import {
   ArtRef,
   type Attack,
   type AttackMode,
   type Boosts,
   type BuilderBaseStages,
+  type CapitalDistrict,
+  type CapitalUnit,
+  ClanCapital,
   type ClockTower,
   type Cost,
   GameDataBundle,
@@ -24,7 +28,7 @@ import {
   type WarOre,
 } from "../src/index.ts";
 import { type Cell, type CsvEntry, type CsvRow, type CsvTable, entryValue } from "./csv.ts";
-import type { DataFile } from "./files.ts";
+import type { CapitalFile, DataFile } from "./files.ts";
 
 export type Tables = Record<Exclude<DataFile, "texts">, CsvTable>;
 
@@ -36,6 +40,8 @@ export interface BundleInput {
   gameVersion?: string;
   appVersion?: string;
   extractedAt: string;
+  /** The Clan Capital's files; bundles leave the capital out without them. */
+  capital?: CapitalInput;
 }
 
 export interface BundleResult {
@@ -798,6 +804,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     helpers: readHelpers(tables.helpers, tables.globals, texts),
     clockTower: readClockTower(tables.globals),
     gemPrices: readGemPrices(tables.globals),
+    ...(input.capital ? { capital: readCapital(input.capital, texts, warnings) } : {}),
   });
   return { bundle, warnings };
 }
@@ -1222,4 +1229,132 @@ export function readTexts(table: CsvTable): Map<string, string> {
     if (english !== undefined) texts.set(entry.name, String(english));
   }
   return texts;
+}
+
+/** The parts of a district's starting layout the pipeline reads: what stands there at first. */
+export const StartingLayout = z.looseObject({
+  buildings: z.looseObject({ data: z.number().int() }).array(),
+  /** Ruins: spots the clan repairs into buildings once the district hall is high enough. */
+  compounds: z.looseObject({ data: z.number().int() }).array().default([]),
+});
+export type StartingLayout = z.infer<typeof StartingLayout>;
+
+export interface CapitalInput {
+  tables: Record<CapitalFile, CsvTable>;
+  /** Starting layouts by the path the districts file gives. */
+  layouts: ReadonlyMap<string, StartingLayout>;
+}
+
+const CAPITAL_ID_BASE = {
+  buildings: 63_000_000,
+  ruins: 62_000_000,
+  districts: 70_000_000,
+} as const;
+
+/**
+ * The Clan Capital's districts and its troops and spells, with the district hall level each of
+ * their levels needs. A troop's level is its Barracks' level (`BarrackLevel`), a spell's its Spell
+ * Factory's; a building's level needs the hall level in its `TownHallLevel` column. Which district
+ * a Barracks stands in comes from the district's starting layout: either among its buildings, or
+ * in a ruin there that the clan repairs once the hall reaches the ruin's `RequiredHallLevel`.
+ */
+export function readCapital(
+  input: CapitalInput,
+  texts: ReadonlyMap<string, string>,
+  warnings: string[],
+): ClanCapital {
+  const { tables, layouts } = input;
+  const named = (entry: CsvEntry) => {
+    const tid = text(entryValue(entry, "TID"));
+    return (tid && texts.get(tid)) || entry.name;
+  };
+  const buildingAt = (id: number) => tables.buildings.entries[id - CAPITAL_ID_BASE.buildings];
+  const ruinAt = (id: number) => tables.ruins.entries[id - CAPITAL_ID_BASE.ruins];
+
+  /** The Barracks and Spell Factories: the only buildings whose district matters here. */
+  const army = new Set(
+    [...tables.characters.entries, ...tables.spells.entries]
+      .map((entry) => text(entryValue(entry, "ProductionBuilding")))
+      .filter((name) => name !== undefined),
+  );
+  const districts: CapitalDistrict[] = [];
+  /** Where each army building stands: its district and the hall level that first allows it. */
+  const homes = new Map<string, { districtId: number; hallLevel: number }>();
+  for (const entry of tables.districts.entries) {
+    const context = `capital_districts/${entry.name}`;
+    const path = text(entryValue(entry, "Json"));
+    const layout = path ? layouts.get(path) : undefined;
+    if (!layout) throw new PipelineError(context, `no starting layout ${path ?? "named"}`);
+    const id = globalIdOf(CAPITAL_ID_BASE.districts, entry, "capital_districts");
+    const standing = layout.buildings.map((b) => buildingAt(b.data));
+    const hall = standing.find((b) => b && entryValue(b, "BuildingClass") === "Town Hall");
+    if (!hall) throw new PipelineError(context, "its starting layout has no hall");
+    const unlockedAt = int(entry.rows[0], "RequiredCapitalHallLevels");
+    districts.push({
+      id,
+      key: slug(named(entry)),
+      name: named(entry),
+      hall: hall.name === "Capital Hall" ? "capitalHall" : "districtHall",
+      maxHallLevel: hall.rows.length,
+      ...(unlockedAt ? { unlockedAt } : {}),
+    });
+    const place = (name: string, hallLevel: number) => {
+      if (!army.has(name)) return;
+      const known = homes.get(name);
+      if (known && known.districtId !== id) {
+        warnings.push(`capital: ${name} stands in more than one district; kept the first`);
+        return;
+      }
+      if (!known || hallLevel < known.hallLevel) homes.set(name, { districtId: id, hallLevel });
+    };
+    for (const building of standing) if (building) place(building.name, 1);
+    for (const compound of layout.compounds) {
+      const ruin = ruinAt(compound.data);
+      if (!ruin) continue;
+      const hallLevel = int(ruin.rows[0], "RequiredHallLevel") ?? 1;
+      for (const row of ruin.rows) {
+        const name = text(row.CapitalBuilding);
+        if (name) place(name, hallLevel);
+      }
+    }
+  }
+
+  const buildingsByName = new Map(tables.buildings.entries.map((e) => [e.name, e]));
+  const units: CapitalUnit[] = [];
+  const read = (table: CsvTable, kind: CapitalUnit["kind"], file: string) => {
+    const done = new Set<string>();
+    for (const entry of table.entries) {
+      const building = text(entryValue(entry, "ProductionBuilding"));
+      // A building makes one unit; later entries for it are defensive or summoned variants.
+      if (!building || done.has(building) || entryValue(entry, "Deprecated") === true) continue;
+      done.add(building);
+      const context = `${file}/${entry.name}`;
+      const home = homes.get(building);
+      const levels = buildingsByName.get(building)?.rows;
+      if (!home || !levels) {
+        warnings.push(`${context}: ${building} isn't in any district; skipped`);
+        continue;
+      }
+      const hallLevels = entry.rows.map((row, i) => {
+        const needs = int(row, "BarrackLevel") ?? int(row, "SpellForgeLevel") ?? i + 1;
+        const hall = int(levels[needs - 1], "TownHallLevel");
+        if (hall === undefined) {
+          throw new PipelineError(context, `${building} has no level ${needs}`);
+        }
+        return Math.max(home.hallLevel, hall);
+      });
+      const name = named(entry);
+      units.push({
+        key: slug(name),
+        name,
+        kind,
+        building,
+        districtId: home.districtId,
+        hallLevels,
+      });
+    }
+  };
+  read(tables.characters, "troop", "capital_characters");
+  read(tables.spells, "spell", "capital_spells");
+  return ClanCapital.parse({ districts, units });
 }

@@ -12,8 +12,20 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import { parseSupercellCsv } from "./csv.ts";
 import { decodeDataFile } from "./decode.ts";
-import { DATA_FILES, type DataFile } from "./files.ts";
-import { buildBundle, readTexts, type Tables } from "./normalize.ts";
+import {
+  CAPITAL_FILES,
+  type CapitalFile,
+  DATA_FILES,
+  type DataFile,
+  DISTRICT_LAYOUT_PATH,
+} from "./files.ts";
+import {
+  buildBundle,
+  type CapitalInput,
+  readTexts,
+  StartingLayout,
+  type Tables,
+} from "./normalize.ts";
 
 const { values } = parseArgs({
   options: {
@@ -43,8 +55,7 @@ const manifest = z
   .looseObject({ sha: z.string(), version: z.string().optional() })
   .parse(JSON.parse(await readFile(join(rawDir, "fingerprint.json"), "utf8")));
 
-const read = async (file: DataFile) => {
-  const path = DATA_FILES[file];
+const readCsv = async (path: string) => {
   try {
     return parseSupercellCsv(decodeDataFile(await readFile(join(rawDir, path))));
   } catch (err) {
@@ -54,9 +65,40 @@ const read = async (file: DataFile) => {
 
 const files = Object.keys(DATA_FILES) as DataFile[];
 const parsed = Object.fromEntries(
-  await Promise.all(files.map(async (file) => [file, await read(file)] as const)),
-) as Record<DataFile, Awaited<ReturnType<typeof read>>>;
+  await Promise.all(files.map(async (file) => [file, await readCsv(DATA_FILES[file])] as const)),
+) as Record<DataFile, Awaited<ReturnType<typeof readCsv>>>;
 const { texts: textTable, ...tables } = parsed;
+
+/** The Clan Capital's files and district layouts, or nothing when they weren't downloaded. */
+async function readCapitalInput(): Promise<CapitalInput | undefined> {
+  const capitalFiles = Object.keys(CAPITAL_FILES) as CapitalFile[];
+  const present = await Promise.all(
+    capitalFiles.map((file) =>
+      stat(join(rawDir, CAPITAL_FILES[file])).then(
+        () => true,
+        () => false,
+      ),
+    ),
+  );
+  if (present.some((p) => !p)) {
+    console.warn("warning: no Clan Capital files in this download; the bundle leaves it out");
+    return undefined;
+  }
+  const capitalTables = Object.fromEntries(
+    await Promise.all(
+      capitalFiles.map(async (file) => [file, await readCsv(CAPITAL_FILES[file])] as const),
+    ),
+  ) as CapitalInput["tables"];
+  const layouts = new Map<string, StartingLayout>();
+  for (const entry of capitalTables.districts.entries) {
+    const path = String(entry.rows[0]?.Json ?? "");
+    if (!DISTRICT_LAYOUT_PATH.test(path)) throw new Error(`${entry.name}: odd layout "${path}"`);
+    const json: unknown = JSON.parse(await readFile(join(rawDir, path), "utf8"));
+    layouts.set(path, StartingLayout.parse(json));
+  }
+  return { tables: capitalTables, layouts };
+}
+const capital = await readCapitalInput();
 
 const { bundle, warnings } = buildBundle({
   tables: tables satisfies Tables,
@@ -65,6 +107,7 @@ const { bundle, warnings } = buildBundle({
   ...(manifest.version ? { gameVersion: manifest.version } : {}),
   ...(values["app-version"] ? { appVersion: values["app-version"] } : {}),
   extractedAt: new Date().toISOString(),
+  ...(capital ? { capital } : {}),
 });
 
 await writeFile(outFile, `${JSON.stringify(bundle, null, 2)}\n`);

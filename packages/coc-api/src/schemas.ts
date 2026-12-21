@@ -134,7 +134,16 @@ export type ClanSummary = z.infer<typeof ClanSummary>;
 
 export const Clan = ClanSummary.extend({
   memberList: ClanMember.array().default([]),
-  clanCapital: z.object({ capitalHallLevel: z.number().int().optional() }).optional(),
+  clanCapital: z
+    .object({
+      capitalHallLevel: z.number().int().optional(),
+      /** The districts the clan has opened, Capital Peak among them, with their hall levels. */
+      districts: z
+        .object({ id: z.number().int(), name: z.string(), districtHallLevel: z.number().int() })
+        .array()
+        .default([]),
+    })
+    .optional(),
 });
 export type Clan = z.infer<typeof Clan>;
 

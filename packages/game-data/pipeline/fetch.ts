@@ -10,7 +10,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
-import { ASSET_BASE_URL, DATA_FILES } from "./files.ts";
+import { parseSupercellCsv } from "./csv.ts";
+import { decodeDataFile } from "./decode.ts";
+import { ASSET_BASE_URL, CAPITAL_FILES, DATA_FILES, DISTRICT_LAYOUT_PATH } from "./files.ts";
 
 const Fingerprint = z.looseObject({
   sha: z.string(),
@@ -53,8 +55,19 @@ await save("fingerprint.json", manifestBytes);
 console.log(`Fingerprint ${manifest.sha}${manifest.version ? ` (game ${manifest.version})` : ""}`);
 
 const available = new Set(manifest.files.map((f) => f.file));
-for (const path of Object.values(DATA_FILES)) {
+for (const path of [...Object.values(DATA_FILES), ...Object.values(CAPITAL_FILES)]) {
   if (!available.has(path)) throw new Error(`${path} is not in this version's fingerprint.json`);
+  await save(path, await download(path));
+  console.log(`  ${path}`);
+}
+
+// The districts' starting layouts aren't in fingerprint.json: the districts file names them.
+const districtsBytes = await download(CAPITAL_FILES.districts);
+for (const entry of parseSupercellCsv(decodeDataFile(districtsBytes)).entries) {
+  const path = String(entry.rows[0]?.Json ?? "");
+  if (!DISTRICT_LAYOUT_PATH.test(path)) {
+    throw new Error(`${CAPITAL_FILES.districts}: ${entry.name} names an odd layout "${path}"`);
+  }
   await save(path, await download(path));
   console.log(`  ${path}`);
 }
