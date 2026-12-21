@@ -333,6 +333,70 @@ describe("the layout editor", () => {
     });
   });
 
+  it("removes pieces with a right-click, and undoes and redoes", async () => {
+    const bundle = (await import("@cocoon/game-data/data/game-data.json"))
+      .default as GameDataBundle;
+    const id = (key: string) =>
+      bundle.items.find((i) => i.key === key && i.village === "home")?.id ?? 0;
+    const code = encodeLayout({
+      townHall: 12,
+      placements: [
+        { id: id("town-hall"), x: 20, y: 20 },
+        { id: id("cannon"), x: 2, y: 2 },
+      ],
+    });
+    const { screen } = await renderTools(`/tools?view=layouts&share=${code}`);
+    await expect.element(screen.getByText(/^2 of \d+ placed$/)).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+
+    const map = screen.getByRole("application", { name: "Village map" });
+    const box = map.element().getBoundingClientRect();
+    const cannon = { x: (box.width * 3) / 44, y: (box.height * 3) / 44 };
+    await map.click({ button: "right", position: cannon });
+    await expect.element(screen.getByText(/^1 of \d+ placed$/)).toBeVisible();
+
+    await screen.getByRole("button", { name: "Undo" }).click();
+    await expect.element(screen.getByText(/^2 of \d+ placed$/)).toBeVisible();
+    await screen.getByRole("button", { name: "Redo" }).click();
+    await expect.element(screen.getByText(/^1 of \d+ placed$/)).toBeVisible();
+    // Ctrl+Z from the map undoes too.
+    (map.element() as SVGSVGElement).focus();
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect.element(screen.getByText(/^2 of \d+ placed$/)).toBeVisible();
+
+    // Alt-click picks up the Cannon's kind to place more.
+    await map.click({ modifiers: ["Alt"], position: cannon });
+    await expect.element(screen.getByRole("button", { name: "Done" })).toBeVisible();
+    await expect
+      .poll(() => document.querySelector("p[aria-live]")?.textContent)
+      .toMatch(/^Placing Cannon:/);
+  });
+
+  it("keeps the game's link to a saved layout", async () => {
+    const { screen } = await renderTools("/tools?view=layouts&th=10");
+    await screen.getByRole("button", { name: "Start a layout" }).click();
+    const field = screen.getByRole("textbox", { name: "Game link" });
+    await field.fill("https://example.com/not-a-layout");
+    await expect.element(screen.getByText("That isn't a layout link from the game.")).toBeVisible();
+
+    await field.fill("https://link.clashofclans.com/fr?action=OpenLayout&id=TH16%3AHV%3AAAAAOQ");
+    const open = screen.getByRole("link", { name: "Open in Clash of Clans" });
+    await expect
+      .element(open)
+      .toHaveAttribute(
+        "href",
+        "https://link.clashofclans.com/en?action=OpenLayout&id=TH16%3AHV%3AAAAAOQ",
+      );
+    await expect.element(screen.getByText("This link is for Town Hall 16.")).toBeVisible();
+    expect(Object.values(useLayouts.getState().layouts)[0]?.gameLink).toBe(
+      "https://link.clashofclans.com/en?action=OpenLayout&id=TH16%3AHV%3AAAAAOQ",
+    );
+
+    await screen.getByRole("button", { name: "Forget link" }).click();
+    await expect.element(screen.getByRole("textbox", { name: "Game link" })).toBeVisible();
+    expect(Object.values(useLayouts.getState().layouts)[0]).not.toHaveProperty("gameLink");
+  });
+
   it("generates a base, and another in its place", async () => {
     const { screen, router } = await renderTools("/tools?view=layouts&th=10");
     await screen.getByRole("button", { name: "Generate a base" }).click();

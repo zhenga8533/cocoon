@@ -37,5 +37,6 @@
    war, raids and season, and each saved village's builders, Laboratory, Builder Base and Clock
    Tower; saved villages synced across devices).
 6. **Layouts** (done: grid editor, analyzer with defense coverage heat maps, generator, Builder
-   Base with its stages).
+   Base with its stages, undo and redo, the game's layout links). A layout drawn here can't be
+   sent into the game: the game keeps layouts on its servers and its links only name them.
 7. **Assets** (done: every icon is drawn from the game files at build time).

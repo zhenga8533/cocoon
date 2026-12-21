@@ -1,4 +1,11 @@
-import { FACING_STEP, fromLegacyId, isHall, LAYOUT_SIZE, type Layout } from "@cocoon/core";
+import {
+  FACING_STEP,
+  fromLegacyId,
+  isHall,
+  LAYOUT_SIZE,
+  type Layout,
+  readGameLayoutLink,
+} from "@cocoon/core";
 import type { GameDataBundle, Village } from "@cocoon/game-data";
 import { z } from "zod";
 import { create } from "zustand";
@@ -27,6 +34,12 @@ export const SavedLayout = z.object({
   townHall: z.number().int().min(1).max(99),
   village: z.literal("builderBase").optional(),
   placements: Placement.array().max(5000),
+  /** The game's link to this base, from "Copy Layout Link" in the game. */
+  gameLink: z
+    .string()
+    .max(400)
+    .refine((link) => readGameLayoutLink(link)?.url === link)
+    .optional(),
   /** Last change, in ms since the epoch. */
   updatedAt: z.number(),
 });
@@ -37,6 +50,8 @@ interface LayoutState {
   /** Saves a new layout and returns its id. */
   create(name: string, layout: Layout): string;
   update(id: string, changes: Partial<Pick<SavedLayout, "name" | "townHall" | "placements">>): void;
+  /** Keeps the game's link to the base, tidied; null forgets it. */
+  setGameLink(id: string, link: string | null): void;
   remove(id: string): void;
 }
 
@@ -63,6 +78,19 @@ export const useLayouts = create<LayoutState>()(
           if (!saved) return state;
           return {
             layouts: { ...state.layouts, [id]: { ...saved, ...changes, updatedAt: Date.now() } },
+          };
+        }),
+      setGameLink: (id, link) =>
+        set((state) => {
+          const saved = state.layouts[id];
+          if (!saved) return state;
+          const { gameLink: _, ...rest } = saved;
+          const url = link === null ? undefined : readGameLayoutLink(link)?.url;
+          return {
+            layouts: {
+              ...state.layouts,
+              [id]: { ...rest, ...(url ? { gameLink: url } : {}), updatedAt: Date.now() },
+            },
           };
         }),
       remove: (id) =>

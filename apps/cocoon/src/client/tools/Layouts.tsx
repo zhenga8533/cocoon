@@ -6,14 +6,26 @@ import {
   LAYOUT_SIZE,
   type Layout,
   layoutVillage,
+  readGameLayoutLink,
   tidyLayout,
 } from "@cocoon/core";
 import type { GameDataBundle, Village } from "@cocoon/game-data";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Check, Copy, LayoutGrid, Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  ExternalLink,
+  LayoutGrid,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { hallName, maxHallLevel, newSeed, type SavedLayout, useLayouts } from "../layouts";
-import { Button } from "../ui/Button";
+import { Button, buttonVariants } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Field } from "../ui/Field";
@@ -201,7 +213,9 @@ function SavedLayoutEditor({ bundle, saved }: { bundle: GameDataBundle; saved: S
         onTownHallChange={(townHall) => update(saved.id, { townHall })}
         layout={saved}
       />
+      <GameLink saved={saved} />
       <LayoutEditor
+        key={saved.id}
         bundle={bundle}
         layout={saved}
         onChange={(layout) => update(saved.id, { placements: layout.placements })}
@@ -260,6 +274,74 @@ function SharedLayout({
         }
       />
       <LayoutEditor bundle={bundle} layout={layout} onChange={setLayout} />
+    </div>
+  );
+}
+
+/**
+ * The base's link in the game. Cocoon can't put a base into the game, which keeps layouts on its
+ * own servers; but the link "Copy Layout Link" gives can be kept here and opened from any device.
+ */
+function GameLink({ saved }: { saved: SavedLayout }) {
+  const setGameLink = useLayouts((state) => state.setGameLink);
+  const [text, setText] = useState("");
+  const link = saved.gameLink ? readGameLayoutLink(saved.gameLink) : null;
+  const village = layoutVillage(saved);
+  const hall = hallName(village);
+
+  if (link) {
+    const elsewhere =
+      link.village !== village
+        ? `This link is for ${link.village === "builderBase" ? "a Builder Base" : "a home village"}.`
+        : link.hallLevel && link.hallLevel !== saved.townHall
+          ? `This link is for ${hall} ${link.hallLevel}.`
+          : null;
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface-2/60 px-4 py-3 text-sm">
+        <a
+          href={link.url}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonVariants({ size: "sm" })}
+        >
+          <ExternalLink aria-hidden />
+          Open in Clash of Clans
+        </a>
+        <span className="mr-auto text-muted">
+          {elsewhere ?? "The game's own copy of this base."}
+        </span>
+        <Button variant="ghost" size="sm" onClick={() => setGameLink(saved.id, null)}>
+          <X aria-hidden />
+          Forget link
+        </Button>
+      </div>
+    );
+  }
+  const problem = text.trim() && !readGameLayoutLink(text);
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface-2/60 px-4 py-3 text-sm">
+      <Field label="Game link" stacked>
+        <Input
+          value={text}
+          placeholder="https://link.clashofclans.com/en?action=OpenLayout&id=…"
+          onValueChange={(value) => {
+            setText(value);
+            if (readGameLayoutLink(value)) {
+              setGameLink(saved.id, value);
+              setText("");
+            }
+          }}
+        />
+      </Field>
+      {problem ? (
+        <p className="text-danger text-xs">That isn't a layout link from the game.</p>
+      ) : (
+        <p className="text-muted text-xs">
+          Layouts live on the game's servers, so a base can't be sent from here. Build it in the
+          game, tap Copy Layout Link in its layout editor and paste the link here to open it from
+          any device.
+        </p>
+      )}
     </div>
   );
 }

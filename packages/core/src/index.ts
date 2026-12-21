@@ -84,6 +84,7 @@ export {
   stageRules,
   tidyLayout,
 } from "./layout";
+export { type GameLayoutLink, readGameLayoutLink } from "./layoutLink";
 export {
   LEAGUE_WIN_BONUS,
   type LeagueSide,
