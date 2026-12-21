@@ -45,7 +45,7 @@ Early scaffold. Working today:
   building, trap and wall your Town Hall allows on the 44 by 44 map, saved in your browser and
   shared by link) with a coverage view: ground and air heat maps of where the defenses reach,
   range rings, defense modes, which way Air Sweepers and Firespitters face, and the buildings
-  fewest defenses protect
+  fewest defenses protect, plus a generator for a starting base at any Town Hall
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
   the newest game version, refreshed automatically
 

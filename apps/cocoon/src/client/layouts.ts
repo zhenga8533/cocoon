@@ -85,3 +85,6 @@ export const useLayouts = create<LayoutState>()(
     },
   ),
 );
+
+/** A fresh seed for the layout generator, so each generated base differs. */
+export const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;

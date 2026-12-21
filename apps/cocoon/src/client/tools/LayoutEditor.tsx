@@ -5,6 +5,7 @@ import {
   defenseOf,
   facingOf,
   fits,
+  generateLayout,
   LAYOUT_SIZE,
   type Layout,
   type LayoutPiece,
@@ -18,7 +19,16 @@ import {
   tidyLayout,
 } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
-import { MousePointer2, RotateCcw, RotateCw, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  MousePointer2,
+  RotateCcw,
+  RotateCw,
+  Sparkles,
+  Trash2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -29,6 +39,7 @@ import {
 } from "react";
 import { useArt } from "../art";
 import { GameIcon } from "../components/GameIcon";
+import { newSeed } from "../layouts";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -375,6 +386,22 @@ export function LayoutEditor({
           <span className="mr-auto text-muted text-sm tabular-nums">
             {layout.placements.length} of {total} placed
           </span>
+          <ConfirmDialog
+            trigger={
+              <Button variant="ghost" size="sm">
+                <Sparkles aria-hidden />
+                Generate
+              </Button>
+            }
+            title="Generate a base?"
+            description={`A new Town Hall ${layout.townHall} base takes the place of what's on the map.`}
+            confirmLabel="Generate"
+            onConfirm={() => {
+              onChange(generateLayout(bundle, layout.townHall, { seed: newSeed() }));
+              setSelected(null);
+              setTool(null);
+            }}
+          />
           {layout.placements.length > 0 && (
             <ConfirmDialog
               trigger={
