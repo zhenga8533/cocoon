@@ -1,6 +1,7 @@
 import {
   decodeLayout,
   encodeLayout,
+  generateLayout,
   LAYOUT_SIZE,
   type Layout,
   layoutPieces,
@@ -8,9 +9,9 @@ import {
 } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Check, Copy, LayoutGrid, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, LayoutGrid, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { type SavedLayout, useLayouts } from "../layouts";
+import { newSeed, type SavedLayout, useLayouts } from "../layouts";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -88,17 +89,35 @@ function LayoutList({
     const id = create(`Town Hall ${townHall} layout`, newLayout(bundle, townHall));
     navigate({ search: (prev) => ({ ...prev, layout: id }) });
   };
+  const generate = () => {
+    const layout = generateLayout(bundle, townHall, { seed: newSeed() });
+    const id = create(`Town Hall ${townHall} base`, layout);
+    navigate({ search: (prev) => ({ ...prev, layout: id }) });
+  };
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
-      <Card title="New layout" icon={<Plus />} description="Draw a base on the village map.">
+      <Card
+        title="New layout"
+        icon={<Plus />}
+        description="Draw a base on the village map, or start from a generated one."
+      >
         <TownHallSelect value={townHall} max={maxTownHall} onValueChange={onTownHallChange} />
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button onClick={start}>
             <Plus aria-hidden />
             Start a layout
           </Button>
+          <Button variant="secondary" onClick={generate}>
+            <Sparkles aria-hidden />
+            Generate a base
+          </Button>
         </div>
+        <p className="text-muted text-xs">
+          A generated base puts the Town Hall in the middle of walled compartments, spreads the
+          defenses so each building is covered, and keeps support buildings outside. It's a starting
+          point to adjust, not a tested war base.
+        </p>
       </Card>
       <Card
         title="Your layouts"

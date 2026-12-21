@@ -44,6 +44,7 @@ export {
   type SkipReason,
 } from "./coverage";
 export { formatDuration } from "./duration";
+export { type GenerateOptions, generateLayout, type LayoutRole, layoutRole } from "./generate";
 export { type MemberWarStats, memberWarStats, type RecordedWarLike } from "./history";
 export {
   decodeLayout,

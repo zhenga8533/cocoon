@@ -311,6 +311,25 @@ describe("the layout editor", () => {
     });
   });
 
+  it("generates a base, and another in its place", async () => {
+    const { screen, router } = await renderTools("/tools?view=layouts&th=10");
+    await screen.getByRole("button", { name: "Generate a base" }).click();
+    await expect.element(screen.getByRole("application", { name: "Village map" })).toBeVisible();
+    expect(router.state.location.search).toHaveProperty("layout");
+    const saved = () => Object.values(useLayouts.getState().layouts)[0];
+    expect(saved()).toMatchObject({ name: "Town Hall 10 base", townHall: 10 });
+    const first = saved()?.placements ?? [];
+    expect(first.length).toBeGreaterThan(100);
+    await expect
+      .element(screen.getByText(/^Every building is in reach of at least \d+ ground/))
+      .toBeVisible();
+
+    await screen.getByRole("button", { name: "Generate", exact: true }).click();
+    await screen.getByRole("alertdialog").getByRole("button", { name: "Generate" }).click();
+    await expect.poll(() => saved()?.placements).not.toEqual(first);
+    expect(saved()?.placements.length).toBeGreaterThan(100);
+  });
+
   it("says when a shared link can't be read", async () => {
     const { screen } = await renderTools("/tools?view=layouts&share=nonsense");
     await expect.element(screen.getByText("This link's layout can't be read.")).toBeVisible();
