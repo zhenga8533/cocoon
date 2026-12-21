@@ -103,7 +103,7 @@ export function SpellCalculator({
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
-      <Card title="Spells and target" icon={<Crosshair />}>
+      <Card title="Your spells" icon={<Zap />}>
         <TownHallSelect value={townHall} max={maxTownHall} onValueChange={onTownHallChange} />
         <LevelSelect
           label="Lightning Spell"
@@ -141,8 +141,17 @@ export function SpellCalculator({
             ))}
           </section>
         )}
-        <div className="flex flex-col gap-3 border-line border-t pt-4">
-          <Field label="Target">
+      </Card>
+
+      <Card
+        title={`${target.name} ${targetLevel}`}
+        description={`${formatWhole(hitpoints)} hitpoints`}
+        icon={<Crosshair />}
+        tone="sky"
+        actions={<GameIcon artKey={target.key} level={targetLevel} className="-my-2 size-12" />}
+      >
+        <div className="grid grid-cols-1 gap-3 border-line border-b pb-4 sm:grid-cols-2">
+          <Field label="Target" stacked>
             <Select
               value={target.key}
               onValueChange={(key) => {
@@ -158,17 +167,9 @@ export function SpellCalculator({
             max={target.levels.length}
             value={targetLevel}
             onValueChange={setTargetLevel}
+            stacked
           />
         </div>
-      </Card>
-
-      <Card
-        title={`${target.name} ${targetLevel}`}
-        description={`${formatWhole(hitpoints)} hitpoints`}
-        icon={<Zap />}
-        tone="sky"
-        actions={<GameIcon artKey={target.key} level={targetLevel} className="-my-2 size-12" />}
-      >
         {strikeDamage > 0 && !strikesAlone && (
           <p className="text-sm">
             {strikes.map((s) => s.item.name).join(" and ")}{" "}
@@ -278,22 +279,25 @@ function LevelSelect({
   max,
   value,
   onValueChange,
+  stacked = false,
 }: {
   label: string;
   item: Upgradable;
   max: number;
   value: number;
   onValueChange: (level: number) => void;
+  /** Label above the control instead of beside it. */
+  stacked?: boolean;
 }) {
   if (max === 0) {
     return (
-      <Field label={label}>
+      <Field label={label} stacked={stacked}>
         <span className="text-muted text-sm">Unlocks at Town Hall {item.levels[0]?.hallLevel}</span>
       </Field>
     );
   }
   return (
-    <Field label={label}>
+    <Field label={label} stacked={stacked}>
       <Select
         value={value}
         onValueChange={onValueChange}
