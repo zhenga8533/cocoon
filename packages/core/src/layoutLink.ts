@@ -14,27 +14,30 @@ export interface GameLayoutLink {
   hallLevel?: number;
 }
 
+const LINK =
+  /^https?:\/\/link\.clashofclans\.com\/[a-z]{2}(?:-[a-z]{2,4})?\/?\?([^#\s]*)(?:#\S*)?$/i;
+
 /** Reads a layout link pasted from the game, or null when the text isn't one. */
 export function readGameLayoutLink(text: string): GameLayoutLink | null {
-  let url: URL;
+  const query = LINK.exec(text.trim())?.[1];
+  if (query === undefined) return null;
+  const params = new Map<string, string>();
+  for (const pair of query.split("&")) {
+    const at = pair.indexOf("=");
+    if (at > 0) params.set(pair.slice(0, at), pair.slice(at + 1));
+  }
+  if (params.get("action") !== "OpenLayout") return null;
+  let id: string;
   try {
-    url = new URL(text.trim());
+    id = decodeURIComponent(params.get("id") ?? "");
   } catch {
     return null;
   }
-  if (url.hostname !== LINK_HOST || !/^\/[a-z]{2}(-[a-z]{2,4})?\/?$/i.test(url.pathname)) {
-    return null;
-  }
-  if (url.searchParams.get("action") !== "OpenLayout") return null;
-  const id = url.searchParams.get("id");
-  if (!id || id.length > 300 || !/^[\w:%=+/-]+$/.test(id)) return null;
-  const hall = /^(TH|BH)(\d{1,2})\b/i.exec(id);
+  if (!id || id.length > 300 || !/^[\w:=+/-]+$/.test(id)) return null;
+  const hall = /^(TH|BH)(\d{1,2})(?=\D|$)/i.exec(id);
   const village = hall?.[1]?.toUpperCase() === "BH" ? "builderBase" : "home";
-  const tidy = new URL(`https://${LINK_HOST}/en`);
-  tidy.searchParams.set("action", "OpenLayout");
-  tidy.searchParams.set("id", id);
   return {
-    url: tidy.toString(),
+    url: `https://${LINK_HOST}/en?action=OpenLayout&id=${encodeURIComponent(id)}`,
     village,
     ...(hall?.[2] ? { hallLevel: Number(hall[2]) } : {}),
   };
