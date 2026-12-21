@@ -9,11 +9,28 @@ import { Tabs } from "../ui/Tabs";
 import { CATEGORY_LABELS } from "./categories";
 import { VILLAGE_WORDS } from "./village";
 
+type Copy = ItemPlan["copies"][number];
+
+/** The level a copy reaches with the upgrade underway, which is paid for. */
+const levelOf = (c: Copy) => (c.inProgressSeconds && !c.supercharging ? c.level + 1 : c.level);
+
+/** Supercharges a copy keeps: only one at the plan's top level keeps them. */
+const chargesOf = (plan: ItemPlan, c: Copy) =>
+  levelOf(c) === plan.maxLevel ? (c.supercharge ?? 0) + (c.supercharging ? 1 : 0) : 0;
+
+const span = (values: number[]) => {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return low === high ? `${low}` : `${low}–${high}`;
+};
+
 const levelRange = (plan: ItemPlan) => {
-  const levels = plan.copies.map((c) => (c.inProgressSeconds ? c.level + 1 : c.level));
-  const low = Math.min(...levels);
-  const high = Math.max(...levels);
-  return `${low === high ? low : `${low}–${high}`} → ${plan.maxLevel}`;
+  const levels = plan.copies.map(levelOf);
+  const atMax = levels.every((l) => l === plan.maxLevel);
+  const range = atMax ? `${plan.maxLevel}` : `${span(levels)} → ${plan.maxLevel}`;
+  if (!plan.maxSupercharge) return range;
+  const charges = plan.copies.map((c) => chargesOf(plan, c));
+  return `${range} · supercharge ${span(charges)} → ${plan.maxSupercharge}`;
 };
 
 /** The lowest level any copy is at, for its icon. */
@@ -22,7 +39,7 @@ const lowestLevel = (plan: ItemPlan) => Math.max(1, Math.min(...plan.copies.map(
 const copiesLeft = (plan: ItemPlan) => {
   const total = plan.copies.reduce((sum, c) => sum + c.count, 0);
   const left = plan.copies
-    .filter((c) => (c.inProgressSeconds ? c.level + 1 : c.level) < plan.maxLevel)
+    .filter((c) => levelOf(c) < plan.maxLevel || chargesOf(plan, c) < plan.maxSupercharge)
     .reduce((sum, c) => sum + c.count, 0);
   return total === 1 ? "" : `${left} of ${total}`;
 };

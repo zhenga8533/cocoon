@@ -15,7 +15,15 @@ import {
   scheduleUpgrades,
 } from "./scheduler";
 import type { VillageExport, VillageExportItem } from "./villageExport";
-import { buildersOf, EXPORT_LISTS, hallLevelOf, hallOf, isHall, isWall } from "./villages";
+import {
+  buildersOf,
+  EXPORT_LISTS,
+  hallLevelOf,
+  hallOf,
+  isHall,
+  isSupercharging,
+  isWall,
+} from "./villages";
 
 /** How the planner groups items; each group is worked on by one kind of worker. */
 export type Category =
@@ -65,8 +73,12 @@ export interface Totals {
 export interface ItemCopies {
   level: number;
   count: number;
-  /** Seconds left on the upgrade to `level + 1`, which is paid for. */
+  /** Seconds left on the upgrade to `level + 1` (or the next supercharge), which is paid for. */
   inProgressSeconds?: number;
+  /** Supercharges done on these copies. */
+  supercharge?: number;
+  /** The upgrade underway is the next supercharge, not a level. */
+  supercharging?: true;
   /** The Town Hall that allows these copies (or unlocks the item), when above the current one. */
   townHall?: number;
 }
@@ -76,6 +88,8 @@ export interface ItemPlan {
   category: Category;
   /** Highest level allowed at the target Town Hall. */
   maxLevel: number;
+  /** Supercharges each copy can take at the target Town Hall, on top of `maxLevel`. */
+  maxSupercharge: number;
   /** Copies the village has or may build by the target Town Hall; level 0 is not built yet. */
   copies: ItemCopies[];
   remaining: Totals;
@@ -87,8 +101,10 @@ export interface PlannedTask extends MagicTask {
   category: Category;
   /** One copy of an item; its levels share this so they can be drawn as one run. */
   copy: string;
-  /** The level this task reaches. */
+  /** The level this task reaches; a supercharge keeps the copy's level. */
   level: number;
+  /** The supercharge this task reaches, for a supercharge. */
+  supercharge?: number;
   /** The Town Hall this upgrade needs. */
   townHall: number;
 }
@@ -411,7 +427,13 @@ export function planVillage(
       level: e.lvl ?? 0,
       count: isTownHall ? 1 : (e.cnt ?? 1),
       ...(e.timer ? { inProgressSeconds: e.timer } : {}),
+      ...(e.supercharge ? { supercharge: e.supercharge } : {}),
+      ...(isSupercharging(item, e, townHallLevel) ? { supercharging: true as const } : {}),
     }));
+    // Supercharges go on top of the max level at the target Town Hall. A new level clears them, so
+    // they're planned at the target only, after its Town Hall.
+    const supercharges =
+      maxLevel > 0 ? (item.supercharges ?? []).filter((s) => s.hallLevel <= targetTownHall) : [];
 
     if (isPlaced(item) && !isTownHall && !item.countByHall && item.stage && copies.length === 0) {
       // A stage's own building, such as O.T.T.O's Outpost, stands once its hall unlocks the stage.
@@ -453,7 +475,20 @@ export function planVillage(
     const remaining = emptyTotals();
     copies.forEach((copy, index) => {
       // An upgrade underway is paid for: plan from the level it is heading to.
-      const from = copy.inProgressSeconds ? copy.level + 1 : copy.level;
+      const from = copy.inProgressSeconds && !copy.supercharging ? copy.level + 1 : copy.level;
+      // A copy keeps its supercharges only if it gets no new level first.
+      const charged =
+        from === maxLevel ? (copy.supercharge ?? 0) + (copy.supercharging ? 1 : 0) : 0;
+      const superTodo = supercharges.filter((s) => s.level > charged);
+      for (const s of supercharges) {
+        remaining.total += weight(s) * copy.count;
+        if (s.level <= charged) remaining.done += weight(s) * copy.count;
+      }
+      for (const s of superTodo) {
+        addCost(remaining.cost, s, copy.count);
+        remaining.durationSeconds += workTime(s, pool) * copy.count;
+        remaining.upgrades += copy.count;
+      }
       const levels = item.levels.filter((l) => l.level <= maxLevel);
       const todo = levels.filter((l) => l.level > from);
       for (const level of levels) {
@@ -479,7 +514,21 @@ export function planVillage(
           pool,
         };
 
-        if (copy.inProgressSeconds) {
+        const superId = (n: number) => `${copyId}:s${n}`;
+        const charging = (copy.supercharge ?? 0) + 1;
+        if (copy.inProgressSeconds && copy.supercharging) {
+          tasks.push({
+            ...base,
+            id: superId(charging),
+            durationSeconds: copy.inProgressSeconds,
+            priority: 0,
+            inProgress: true,
+            noMagicItems: true,
+            level: copy.level,
+            supercharge: charging,
+            townHall: townHallLevel,
+          });
+        } else if (copy.inProgressSeconds) {
           if (isPlaced(item)) reached(item, copy.level + 1, idOf(copy.level + 1));
           const gain = storageGain(item, copy.level + 1);
           tasks.push({
@@ -494,8 +543,12 @@ export function planVillage(
           });
         }
         // Longest remaining chain first: the work left from each level to the copy's max.
-        let tail = todo.reduce((sum, level) => sum + workTime(level, pool), 0);
-        let previous = copy.inProgressSeconds ? idOf(copy.level + 1) : undefined;
+        let tail = [...todo, ...superTodo].reduce((sum, level) => sum + workTime(level, pool), 0);
+        let previous = !copy.inProgressSeconds
+          ? undefined
+          : copy.supercharging
+            ? superId(charging)
+            : idOf(copy.level + 1);
         for (const level of todo) {
           const townHall = Math.max(level.hallLevel, copy.townHall ?? 0, townHallLevel);
           const after = [
@@ -524,11 +577,38 @@ export function planVillage(
           tail -= workTime(level, pool);
           previous = id;
         }
+        for (const s of superTodo) {
+          const id = superId(s.level);
+          tasks.push({
+            ...base,
+            id,
+            durationSeconds: workTime(s, pool),
+            priority: tail,
+            after: [
+              ...(previous ? [previous] : []),
+              ...(targetTownHall > townHallLevel ? [townHallTaskId(targetTownHall)] : []),
+            ],
+            cost: s.cost,
+            noMagicItems: true,
+            level: maxLevel,
+            supercharge: s.level,
+            townHall: targetTownHall,
+          });
+          tail -= workTime(s, pool);
+          previous = id;
+        }
       }
     });
 
     mergeTotals(categories[category], remaining);
-    items.push({ item, category, maxLevel, copies, remaining });
+    items.push({
+      item,
+      category,
+      maxLevel,
+      maxSupercharge: supercharges.length,
+      copies,
+      remaining,
+    });
   }
 
   // Research, pets and heroes wait for the building level they need, unless it is built already.

@@ -52,6 +52,8 @@ interface Run {
   worker: string;
   fromLevel: number;
   toLevel: number;
+  /** For a run of supercharges: the supercharge before it and the last one it reaches. */
+  supercharges?: { from: number; to: number };
   startSeconds: number;
   endSeconds: number;
   workSeconds: number;
@@ -81,19 +83,23 @@ function toRuns(worker: string, upgrades: readonly ScheduledUpgrade<PlannedTask>
       last &&
       last.copy === u.copy &&
       last.endSeconds === u.startSeconds &&
+      Boolean(last.supercharges) === Boolean(u.supercharge) &&
       !u.inProgress &&
       !last.inProgress;
     const run: Run = joins
       ? last
       : {
-          id: `${u.copy}@${u.level}`,
+          id: `${u.copy}@${u.level}${u.supercharge ? `s${u.supercharge}` : ""}`,
           key: u.key,
           copy: u.copy,
           name: u.name,
           category: u.category,
           worker,
-          fromLevel: u.level - 1,
+          fromLevel: u.supercharge ? u.level : u.level - 1,
           toLevel: u.level,
+          ...(u.supercharge
+            ? { supercharges: { from: u.supercharge - 1, to: u.supercharge } }
+            : {}),
           startSeconds: u.startSeconds,
           endSeconds: u.endSeconds,
           workSeconds: 0,
@@ -102,6 +108,7 @@ function toRuns(worker: string, upgrades: readonly ScheduledUpgrade<PlannedTask>
           townHall: HALL_KEYS.has(u.key),
         };
     run.toLevel = u.level;
+    if (run.supercharges && u.supercharge) run.supercharges.to = u.supercharge;
     run.endSeconds = u.endSeconds;
     run.workSeconds += u.durationSeconds;
     for (const { resource, amount } of u.cost ?? []) {
@@ -118,12 +125,25 @@ const row = (label: string, worker: WorkerSchedule<PlannedTask>): Row => ({
   freeAtSeconds: worker.freeAtSeconds,
 });
 
-const levelText = (run: Run) =>
-  run.inProgress
+const levelText = (run: Run) => {
+  const charges = run.supercharges;
+  if (charges) {
+    return run.inProgress
+      ? `Supercharge ${charges.to}, underway`
+      : charges.from + 1 === charges.to
+        ? `Supercharge ${charges.to}`
+        : `Supercharges ${charges.from + 1} → ${charges.to}`;
+  }
+  return run.inProgress
     ? `Level ${run.toLevel}, underway`
     : run.fromLevel + 1 === run.toLevel
       ? `Level ${run.fromLevel} → ${run.toLevel}`
       : `Levels ${run.fromLevel} → ${run.toLevel}`;
+};
+
+/** The level a run reaches, short: a supercharge shows as `S2`. */
+const shortLevel = (run: Run) =>
+  run.supercharges ? `S${run.supercharges.to}` : String(run.toLevel);
 
 const costText = (cost: Run["cost"]) =>
   RESOURCE_ORDER.filter((r) => cost[r])
@@ -294,7 +314,7 @@ function RunItem({ run, when, detail }: { run: Run; when: string; detail: string
       />
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
         <span className="truncate font-medium">
-          {run.name} <span className="text-muted tabular-nums">{run.toLevel}</span>
+          {run.name} <span className="text-muted tabular-nums">{shortLevel(run)}</span>
         </span>
         <span className="truncate text-muted text-xs">
           {run.worker} · {detail}
@@ -462,7 +482,7 @@ function Chart({
                     )}
                     {px >= LEVEL_MIN && (
                       <span className="truncate font-display text-white text-xs [text-shadow:0_1px_1px_rgb(0_0_0/0.6)]">
-                        {run.toLevel}
+                        {shortLevel(run)}
                       </span>
                     )}
                   </span>

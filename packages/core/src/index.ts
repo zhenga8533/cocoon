@@ -166,6 +166,7 @@ export {
   type StartOptions,
   startUpgrade,
   TrackerError,
+  type UnderwayUpgrade,
   upgradesUnderway,
   type WorkerStatus,
   workerStatus,
@@ -185,6 +186,7 @@ export {
   hallLevelOf,
   hallOf,
   isHall,
+  isSupercharging,
   isWall,
 } from "./villages";
 export { type WallCost, type WallCounts, wallCountsOf, wallUpgradeCost } from "./walls";

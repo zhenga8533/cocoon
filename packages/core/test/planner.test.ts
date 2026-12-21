@@ -629,3 +629,62 @@ describe("the Clock Tower", () => {
     expect(planVillage(real, village(5)).clockTower).toBeNull();
   });
 });
+
+describe("supercharges", () => {
+  const real = realBundle as GameDataBundle;
+  const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+  const village = (townHall: number, ...buildings: VillageExport["buildings"]) =>
+    VillageExport.parse({ buildings: [{ data: id("town-hall"), lvl: townHall }, ...buildings] });
+  const tasks = (p: Plan, key: string) => upgrades(p).filter((t) => t.key === key);
+
+  it("plans them for buildings at their top level, after the export's own", () => {
+    const p = planVillage(real, village(17, { data: id("monolith"), lvl: 4, supercharge: 1 }));
+    const monolith = itemPlan("monolith", p);
+    expect(monolith).toMatchObject({ maxLevel: 4, maxSupercharge: 2 });
+    expect(monolith?.copies).toEqual([{ level: 4, count: 1, supercharge: 1 }]);
+    expect(monolith?.remaining.upgrades).toBe(1);
+    expect(monolith?.remaining.cost).toEqual({ darkElixir: 200_000 });
+    expect(tasks(p, "monolith")).toMatchObject([
+      { level: 4, supercharge: 2, durationSeconds: 604_800, noMagicItems: true },
+    ]);
+  });
+
+  it("counts a supercharge underway as paid for", () => {
+    const p = planVillage(
+      real,
+      village(17, { data: id("monolith"), lvl: 4, supercharge: 1, timer: 3_600 }),
+    );
+    expect(itemPlan("monolith", p)?.remaining.upgrades).toBe(0);
+    expect(tasks(p, "monolith")).toMatchObject([
+      { level: 4, supercharge: 2, durationSeconds: 3_600, inProgress: true },
+    ]);
+  });
+
+  it("plans them past a Town Hall upgrade only at the new top level, after that Town Hall", () => {
+    const p = planVillage(real, village(17, { data: id("monolith"), lvl: 4, supercharge: 2 }), {
+      targetTownHall: 18,
+    });
+    // Level 5 clears the two supercharges, which are done again on top of it.
+    expect(itemPlan("monolith", p)).toMatchObject({ maxLevel: 5, maxSupercharge: 2 });
+    expect(itemPlan("monolith", p)?.remaining.upgrades).toBe(3);
+    const planned = tasks(p, "monolith");
+    expect(planned.map((t) => [t.level, t.supercharge])).toEqual([
+      [5, undefined],
+      [5, 1],
+      [5, 2],
+    ]);
+    const townHall = upgrades(p).find((t) => t.key === "town-hall");
+    for (const t of planned)
+      expect(t.startSeconds).toBeGreaterThanOrEqual(townHall?.endSeconds ?? 0);
+    // The Town Hall doesn't wait for supercharges.
+    expect(p.schedule.unscheduled).toEqual([]);
+  });
+
+  it("leaves supercharges to the builders when Books and Hammers are spent", () => {
+    const p = planVillage(real, village(17, { data: id("monolith"), lvl: 4 }), {
+      magicItems: { bookOfBuilding: 5, hammerOfBuilding: 5 },
+    });
+    expect(p.magicItemsUsed.filter((t) => t.key === "monolith")).toEqual([]);
+    expect(tasks(p, "monolith").every((t) => t.durationSeconds > 0)).toBe(true);
+  });
+});

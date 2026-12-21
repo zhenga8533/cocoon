@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-21T05:14:47.314Z",
+  "extractedAt": "2026-12-21T13:59:30.790Z",
   "items": [
     {
       "id": 1000001,
@@ -2017,6 +2017,41 @@
         7,
         7
       ],
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "elixir",
+              "amount": 1700000
+            }
+          ],
+          "durationSeconds": 172800,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "elixir",
+              "amount": 1500000
+            }
+          ],
+          "durationSeconds": 259200,
+          "hallLevel": 18
+        },
+        {
+          "level": 3,
+          "cost": [
+            {
+              "resource": "elixir",
+              "amount": 1300000
+            }
+          ],
+          "durationSeconds": 345600,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -2355,6 +2390,41 @@
         7,
         7
       ],
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 1700000
+            }
+          ],
+          "durationSeconds": 172800,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 1500000
+            }
+          ],
+          "durationSeconds": 259200,
+          "hallLevel": 18
+        },
+        {
+          "level": 3,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 1300000
+            }
+          ],
+          "durationSeconds": 345600,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -2692,6 +2762,41 @@
         3,
         3,
         3
+      ],
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "elixir",
+              "amount": 5100000
+            }
+          ],
+          "durationSeconds": 259200,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "elixir",
+              "amount": 4500000
+            }
+          ],
+          "durationSeconds": 345600,
+          "hallLevel": 18
+        },
+        {
+          "level": 3,
+          "cost": [
+            {
+              "resource": "elixir",
+              "amount": 3900000
+            }
+          ],
+          "durationSeconds": 432000,
+          "hallLevel": 18
+        }
       ],
       "levels": [
         {
@@ -5574,6 +5679,30 @@
         "air": true,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 10000000
+            }
+          ],
+          "durationSeconds": 345600,
+          "hallLevel": 17
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 8000000
+            }
+          ],
+          "durationSeconds": 518400,
+          "hallLevel": 17
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -7160,6 +7289,30 @@
           "gearUp": true
         }
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 9000000
+            }
+          ],
+          "durationSeconds": 345600,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 7000000
+            }
+          ],
+          "durationSeconds": 518400,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -7521,6 +7674,30 @@
         "air": true,
         "ground": false
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 6000000
+            }
+          ],
+          "durationSeconds": 237600,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 3000000
+            }
+          ],
+          "durationSeconds": 367200,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -8207,6 +8384,30 @@
         "air": true,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 12000000
+            }
+          ],
+          "durationSeconds": 388800,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 8000000
+            }
+          ],
+          "durationSeconds": 561600,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -8709,6 +8910,30 @@
         "air": false,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 6000000
+            }
+          ],
+          "durationSeconds": 216000,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 3000000
+            }
+          ],
+          "durationSeconds": 345600,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -8987,6 +9212,30 @@
           "ground": true
         }
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 14000000
+            }
+          ],
+          "durationSeconds": 475200,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 9000000
+            }
+          ],
+          "durationSeconds": 648000,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -9283,6 +9532,30 @@
           "ground": true
         }
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 13000000
+            }
+          ],
+          "durationSeconds": 432000,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 8500000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -9701,6 +9974,30 @@
         "air": true,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 14500000
+            }
+          ],
+          "durationSeconds": 432000,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 9500000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -9969,6 +10266,30 @@
         "air": true,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "darkElixir",
+              "amount": 220000
+            }
+          ],
+          "durationSeconds": 432000,
+          "hallLevel": 17
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "darkElixir",
+              "amount": 200000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 17
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -10096,6 +10417,30 @@
         "air": true,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 12000000
+            }
+          ],
+          "durationSeconds": 518400,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 10000000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -10223,6 +10568,30 @@
         "air": false,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 12000000
+            }
+          ],
+          "durationSeconds": 518400,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 10000000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -10357,6 +10726,30 @@
           "ground": true
         }
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 12000000
+            }
+          ],
+          "durationSeconds": 518400,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 10000000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -10468,6 +10861,30 @@
         "coneDegrees": 150,
         "aimStepDegrees": 90
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 14000000
+            }
+          ],
+          "durationSeconds": 561600,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 12000000
+            }
+          ],
+          "durationSeconds": 648000,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -10559,6 +10976,30 @@
         "air": true,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "darkElixir",
+              "amount": 220000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "darkElixir",
+              "amount": 200000
+            }
+          ],
+          "durationSeconds": 691200,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -10632,6 +11073,30 @@
         "air": true,
         "ground": true
       },
+      "supercharges": [
+        {
+          "level": 1,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 12000000
+            }
+          ],
+          "durationSeconds": 518400,
+          "hallLevel": 18
+        },
+        {
+          "level": 2,
+          "cost": [
+            {
+              "resource": "gold",
+              "amount": 14000000
+            }
+          ],
+          "durationSeconds": 604800,
+          "hallLevel": 18
+        }
+      ],
       "levels": [
         {
           "level": 1,

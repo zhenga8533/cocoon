@@ -61,6 +61,10 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   (the speed), `CLOCK_TOWER_BOOST_MINS` (one row per Clock Tower level), the rest after a boost
   (`CLOCK_TOWER_BOOST_COOLDOWN_MINS`) and a Clock Tower Potion's length
   (`BOOSTER_CLOCKTOWER_DURATION`).
+- **Supercharges** (`supercharges` on a building) come from `logic/mini_levels.csv`: each row's
+  `TargetBuilding` is a `buildings.csv` row name (or a global id), `Level` the supercharge's
+  number and `RequiredTownHallLevel` the Town Hall it needs; empty cells repeat the row above.
+  A supercharge needing a Town Hall the game doesn't have yet is left out with a warning.
 - **Guardians** (`kind: "guardian"`) come from `logic/guardians.csv`; their costs and times are in
   the `logic/upgrade_data.csv` track each one names. Nothing states which Town Hall unlocks one:
   it is taken to be the one its first upgrade needs.
