@@ -78,8 +78,9 @@ export type Attack = z.infer<typeof Attack>;
 /**
  * One level of an item. Every kind uses the same convention: `cost` and `durationSeconds` are what
  * it takes to reach this level from the one below, and `hallLevel` is the Town Hall (or Builder
- * Hall) needed to have it. Level 1 of a troop, spell, hero, pet, equipment or guardian is its
- * unlock, so its cost is empty.
+ * Hall) needed to have it. The first level of a troop, spell, hero, pet, equipment or guardian is
+ * its unlock, so its cost is empty. That is level 1, except for Builder Base troops unlocked later
+ * and the Battle Copter, which start higher, as the game numbers them.
  */
 export const UpgradeLevel = z.object({
   level: z.number().int().positive(),

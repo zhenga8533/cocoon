@@ -558,6 +558,43 @@ describe("buildBundle", () => {
     ).toThrow(/trap\/X: GlobalID 4000007 is outside its class/);
   });
 
+  it("numbers levels as VisualLevel states them", () => {
+    const heroes = (levels: string[]) =>
+      parseSupercellCsv(
+        [
+          "Name,TID,VillageType,UpgradeResource,RequiredTownHallLevel,UpgradeCost,VisualLevel",
+          "String,String,int,String,int,int,int",
+          `Copter,TID_COPTER,,Elixir,8,100,${levels[0]}`,
+          `,,,,8,200,${levels[1]}`,
+          `,,,,9,,${levels[2]}`,
+        ].join("\n"),
+      );
+    const build = (levels: string[]) =>
+      buildBundle({
+        tables: { ...tables, heroes: heroes(levels) },
+        texts: new Map([...texts, ["TID_COPTER", "Copter"]]),
+        fingerprint: "x",
+        extractedAt: "2026-12-17T00:00:00Z",
+      });
+    const late = build(["15", "16", "17"]);
+    expect(late.bundle.items.find((i) => i.key === "copter")?.levels).toEqual([
+      { level: 15, cost: [], durationSeconds: 0, hallLevel: 8 },
+      { level: 16, cost: [{ resource: "elixir", amount: 100 }], durationSeconds: 0, hallLevel: 8 },
+      { level: 17, cost: [{ resource: "elixir", amount: 200 }], durationSeconds: 0, hallLevel: 9 },
+    ]);
+    // The test's heroes table has no Barbarian King, which the fixture equipment names.
+    const ours = (warnings: string[]) => warnings.filter((w) => w.startsWith("heroes/"));
+    expect(ours(late.warnings)).toEqual([]);
+    // Numbers that skip a level are ignored: rows count up from 1.
+    const odd = build(["15", "17", "18"]);
+    expect(odd.bundle.items.find((i) => i.key === "copter")?.levels.map((l) => l.level)).toEqual([
+      1, 2, 3,
+    ]);
+    expect(ours(odd.warnings)).toEqual([
+      "heroes/Copter: VisualLevel doesn't count up one row at a time, ignored",
+    ]);
+  });
+
   it("qualifies keys shared across kinds", () => {
     const shared = {
       ...tables,

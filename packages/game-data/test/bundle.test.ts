@@ -13,13 +13,19 @@ describe.runIf(existsSync(path))("committed game-data.json", () => {
     expect(new Set(bundle.items.map((i) => i.key)).size).toBe(bundle.items.length);
   });
 
-  it("numbers every item's levels 1, 2, 3, …", () => {
+  it("numbers every item's levels one at a time, from 1 but for late Builder Base units", () => {
     for (const item of bundle.items) {
+      const first = item.levels[0]?.level ?? 1;
       expect(
         item.levels.map((l) => l.level),
         item.key,
-      ).toEqual(item.levels.map((_, i) => i + 1));
+      ).toEqual(item.levels.map((_, i) => first + i));
+      const lateUnit =
+        item.village === "builderBase" && (item.kind === "troop" || item.kind === "hero");
+      if (!lateUnit) expect(first, item.key).toBe(1);
     }
+    const copter = bundle.items.find((i) => i.key === "battle-copter-bb-hero");
+    expect(copter?.levels[0]?.level).toBe(15);
   });
 
   it("never lowers the hall requirement of research from one level to the next", () => {

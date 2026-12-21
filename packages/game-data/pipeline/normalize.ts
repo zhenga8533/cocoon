@@ -284,7 +284,9 @@ export function buildBundle(input: BundleInput): BundleResult {
       const unreachable = allLevels[firstUnreachable] as UpgradeLevel;
       warnings.push(
         `${kind} ${entry.name}: level ${unreachable.level} needs hall ${unreachable.hallLevel}; ` +
-          (levels.length ? `kept levels 1-${levels.length}` : "skipped"),
+          (levels.length
+            ? `kept levels ${levels[0]?.level}-${levels[levels.length - 1]?.level}`
+            : "skipped"),
       );
       if (!levels.length) return;
     }
@@ -421,6 +423,7 @@ export function buildBundle(input: BundleInput): BundleResult {
   ): UpgradeLevel[] | null => {
     let previousHall = 1;
     const levels: UpgradeLevel[] = [];
+    const numbers = levelNumbers(entry, context);
     for (const [i, row] of entry.rows.entries()) {
       const need = needOf(row, i);
       const hall = need.hall ?? hallForBuildingLevel(need.building, need.level);
@@ -431,7 +434,7 @@ export function buildBundle(input: BundleInput): BundleResult {
       previousHall = Math.max(previousHall, hall ?? previousHall);
       const below = entry.rows[i - 1];
       levels.push({
-        level: i + 1,
+        level: numbers[i] as number,
         cost: below ? costOf(below) : [],
         durationSeconds: below ? durationOf(below) : 0,
         hallLevel: previousHall,
@@ -450,6 +453,23 @@ export function buildBundle(input: BundleInput): BundleResult {
       });
     }
     return levels;
+  };
+
+  /**
+   * The level each row is. Rows count up from 1, except where `VisualLevel` says otherwise: Builder
+   * Base troops unlocked later start higher (the Power P.E.K.K.A at 13), and so does the Battle
+   * Copter. Numbers that don't rise one row at a time are ignored, with a warning.
+   */
+  const levelNumbers = (entry: CsvEntry, context: string): number[] => {
+    const counted = entry.rows.map((_, i) => i + 1);
+    const stated = entry.rows.map((row) => int(row, "VisualLevel"));
+    if (stated.every((level) => level === undefined)) return counted;
+    const first = stated[0];
+    if (first === undefined || first < 1 || stated.some((level, i) => level !== first + i)) {
+      warnings.push(`${context}: VisualLevel doesn't count up one row at a time, ignored`);
+      return counted;
+    }
+    return stated as number[];
   };
 
   const upgradeCost = (entry: CsvEntry, context: string, fallbackResource?: string) => {

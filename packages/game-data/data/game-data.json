@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-21T03:21:53.889Z",
+  "extractedAt": "2026-12-21T04:27:26.040Z",
   "items": [
     {
       "id": 1000001,
@@ -26604,7 +26604,7 @@
       "housingSpace": 18,
       "levels": [
         {
-          "level": 1,
+          "level": 3,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 3,
@@ -26616,7 +26616,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 4,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26633,7 +26633,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 5,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26650,7 +26650,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 6,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26667,7 +26667,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 7,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26684,7 +26684,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 8,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26701,7 +26701,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 9,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26718,7 +26718,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 10,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26735,7 +26735,7 @@
           }
         },
         {
-          "level": 9,
+          "level": 11,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26752,7 +26752,7 @@
           }
         },
         {
-          "level": 10,
+          "level": 12,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26769,7 +26769,7 @@
           }
         },
         {
-          "level": 11,
+          "level": 13,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26786,7 +26786,7 @@
           }
         },
         {
-          "level": 12,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26803,7 +26803,7 @@
           }
         },
         {
-          "level": 13,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26820,7 +26820,7 @@
           }
         },
         {
-          "level": 14,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26837,7 +26837,7 @@
           }
         },
         {
-          "level": 15,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26854,7 +26854,7 @@
           }
         },
         {
-          "level": 16,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26871,7 +26871,7 @@
           }
         },
         {
-          "level": 17,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26888,7 +26888,7 @@
           }
         },
         {
-          "level": 18,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26920,7 +26920,7 @@
       "housingSpace": 3,
       "levels": [
         {
-          "level": 1,
+          "level": 3,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 3,
@@ -26932,7 +26932,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 4,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26949,7 +26949,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 5,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26966,7 +26966,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 6,
           "cost": [
             {
               "resource": "builderElixir",
@@ -26983,7 +26983,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 7,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27000,7 +27000,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 8,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27017,7 +27017,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 9,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27034,7 +27034,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 10,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27051,7 +27051,7 @@
           }
         },
         {
-          "level": 9,
+          "level": 11,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27068,7 +27068,7 @@
           }
         },
         {
-          "level": 10,
+          "level": 12,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27085,7 +27085,7 @@
           }
         },
         {
-          "level": 11,
+          "level": 13,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27102,7 +27102,7 @@
           }
         },
         {
-          "level": 12,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27119,7 +27119,7 @@
           }
         },
         {
-          "level": 13,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27136,7 +27136,7 @@
           }
         },
         {
-          "level": 14,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27153,7 +27153,7 @@
           }
         },
         {
-          "level": 15,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27170,7 +27170,7 @@
           }
         },
         {
-          "level": 16,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27187,7 +27187,7 @@
           }
         },
         {
-          "level": 17,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27204,7 +27204,7 @@
           }
         },
         {
-          "level": 18,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27236,7 +27236,7 @@
       "housingSpace": 12,
       "levels": [
         {
-          "level": 1,
+          "level": 5,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 4,
@@ -27248,7 +27248,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 6,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27265,7 +27265,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 7,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27282,7 +27282,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 8,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27299,7 +27299,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 9,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27316,7 +27316,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 10,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27333,7 +27333,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 11,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27350,7 +27350,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 12,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27367,7 +27367,7 @@
           }
         },
         {
-          "level": 9,
+          "level": 13,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27384,7 +27384,7 @@
           }
         },
         {
-          "level": 10,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27401,7 +27401,7 @@
           }
         },
         {
-          "level": 11,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27418,7 +27418,7 @@
           }
         },
         {
-          "level": 12,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27435,7 +27435,7 @@
           }
         },
         {
-          "level": 13,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27452,7 +27452,7 @@
           }
         },
         {
-          "level": 14,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27469,7 +27469,7 @@
           }
         },
         {
-          "level": 15,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27486,7 +27486,7 @@
           }
         },
         {
-          "level": 16,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27518,7 +27518,7 @@
       "housingSpace": 12,
       "levels": [
         {
-          "level": 1,
+          "level": 5,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 4,
@@ -27530,7 +27530,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 6,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27547,7 +27547,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 7,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27564,7 +27564,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 8,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27581,7 +27581,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 9,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27598,7 +27598,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 10,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27615,7 +27615,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 11,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27632,7 +27632,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 12,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27649,7 +27649,7 @@
           }
         },
         {
-          "level": 9,
+          "level": 13,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27666,7 +27666,7 @@
           }
         },
         {
-          "level": 10,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27683,7 +27683,7 @@
           }
         },
         {
-          "level": 11,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27700,7 +27700,7 @@
           }
         },
         {
-          "level": 12,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27717,7 +27717,7 @@
           }
         },
         {
-          "level": 13,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27734,7 +27734,7 @@
           }
         },
         {
-          "level": 14,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27751,7 +27751,7 @@
           }
         },
         {
-          "level": 15,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27768,7 +27768,7 @@
           }
         },
         {
-          "level": 16,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27800,7 +27800,7 @@
       "housingSpace": 16,
       "levels": [
         {
-          "level": 1,
+          "level": 7,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 5,
@@ -27812,7 +27812,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 8,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27829,7 +27829,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 9,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27846,7 +27846,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 10,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27863,7 +27863,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 11,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27880,7 +27880,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 12,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27897,7 +27897,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 13,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27914,7 +27914,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27931,7 +27931,7 @@
           }
         },
         {
-          "level": 9,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27948,7 +27948,7 @@
           }
         },
         {
-          "level": 10,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27965,7 +27965,7 @@
           }
         },
         {
-          "level": 11,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27982,7 +27982,7 @@
           }
         },
         {
-          "level": 12,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -27999,7 +27999,7 @@
           }
         },
         {
-          "level": 13,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28016,7 +28016,7 @@
           }
         },
         {
-          "level": 14,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28048,7 +28048,7 @@
       "housingSpace": 14,
       "levels": [
         {
-          "level": 1,
+          "level": 9,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 6,
@@ -28060,7 +28060,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 10,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28077,7 +28077,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 11,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28094,7 +28094,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 12,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28111,7 +28111,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 13,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28128,7 +28128,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28145,7 +28145,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28162,7 +28162,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28179,7 +28179,7 @@
           }
         },
         {
-          "level": 9,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28196,7 +28196,7 @@
           }
         },
         {
-          "level": 10,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28213,7 +28213,7 @@
           }
         },
         {
-          "level": 11,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28230,7 +28230,7 @@
           }
         },
         {
-          "level": 12,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28262,7 +28262,7 @@
       "housingSpace": 15,
       "levels": [
         {
-          "level": 1,
+          "level": 11,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 7,
@@ -28274,7 +28274,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 12,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28291,7 +28291,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 13,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28308,7 +28308,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28325,7 +28325,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28342,7 +28342,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28359,7 +28359,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28376,7 +28376,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28393,7 +28393,7 @@
           }
         },
         {
-          "level": 9,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28410,7 +28410,7 @@
           }
         },
         {
-          "level": 10,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28442,7 +28442,7 @@
       "housingSpace": 22,
       "levels": [
         {
-          "level": 1,
+          "level": 13,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 8,
@@ -28454,7 +28454,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 14,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28471,7 +28471,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 15,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28488,7 +28488,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28505,7 +28505,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28522,7 +28522,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28539,7 +28539,7 @@
           }
         },
         {
-          "level": 7,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28556,7 +28556,7 @@
           }
         },
         {
-          "level": 8,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28588,7 +28588,7 @@
       "housingSpace": 12,
       "levels": [
         {
-          "level": 1,
+          "level": 15,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 9,
@@ -28600,7 +28600,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28617,7 +28617,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28634,7 +28634,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28651,7 +28651,7 @@
           }
         },
         {
-          "level": 5,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28668,7 +28668,7 @@
           }
         },
         {
-          "level": 6,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28700,7 +28700,7 @@
       "housingSpace": 14,
       "levels": [
         {
-          "level": 1,
+          "level": 17,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 10,
@@ -28712,7 +28712,7 @@
           }
         },
         {
-          "level": 2,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28729,7 +28729,7 @@
           }
         },
         {
-          "level": 3,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -28746,7 +28746,7 @@
           }
         },
         {
-          "level": 4,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -38935,7 +38935,7 @@
       },
       "levels": [
         {
-          "level": 1,
+          "level": 15,
           "cost": [],
           "durationSeconds": 0,
           "hallLevel": 8,
@@ -38943,7 +38943,7 @@
           "dps": 112
         },
         {
-          "level": 2,
+          "level": 16,
           "cost": [
             {
               "resource": "builderElixir",
@@ -38956,7 +38956,7 @@
           "dps": 116
         },
         {
-          "level": 3,
+          "level": 17,
           "cost": [
             {
               "resource": "builderElixir",
@@ -38969,7 +38969,7 @@
           "dps": 119
         },
         {
-          "level": 4,
+          "level": 18,
           "cost": [
             {
               "resource": "builderElixir",
@@ -38982,7 +38982,7 @@
           "dps": 123
         },
         {
-          "level": 5,
+          "level": 19,
           "cost": [
             {
               "resource": "builderElixir",
@@ -38995,7 +38995,7 @@
           "dps": 126
         },
         {
-          "level": 6,
+          "level": 20,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39008,7 +39008,7 @@
           "dps": 130
         },
         {
-          "level": 7,
+          "level": 21,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39021,7 +39021,7 @@
           "dps": 134
         },
         {
-          "level": 8,
+          "level": 22,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39034,7 +39034,7 @@
           "dps": 137
         },
         {
-          "level": 9,
+          "level": 23,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39047,7 +39047,7 @@
           "dps": 141
         },
         {
-          "level": 10,
+          "level": 24,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39060,7 +39060,7 @@
           "dps": 144
         },
         {
-          "level": 11,
+          "level": 25,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39073,7 +39073,7 @@
           "dps": 148
         },
         {
-          "level": 12,
+          "level": 26,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39086,7 +39086,7 @@
           "dps": 153
         },
         {
-          "level": 13,
+          "level": 27,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39099,7 +39099,7 @@
           "dps": 157
         },
         {
-          "level": 14,
+          "level": 28,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39112,7 +39112,7 @@
           "dps": 162
         },
         {
-          "level": 15,
+          "level": 29,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39125,7 +39125,7 @@
           "dps": 166
         },
         {
-          "level": 16,
+          "level": 30,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39138,7 +39138,7 @@
           "dps": 171
         },
         {
-          "level": 17,
+          "level": 31,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39151,7 +39151,7 @@
           "dps": 175
         },
         {
-          "level": 18,
+          "level": 32,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39164,7 +39164,7 @@
           "dps": 180
         },
         {
-          "level": 19,
+          "level": 33,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39177,7 +39177,7 @@
           "dps": 184
         },
         {
-          "level": 20,
+          "level": 34,
           "cost": [
             {
               "resource": "builderElixir",
@@ -39190,7 +39190,7 @@
           "dps": 189
         },
         {
-          "level": 21,
+          "level": 35,
           "cost": [
             {
               "resource": "builderElixir",
