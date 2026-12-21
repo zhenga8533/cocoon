@@ -1,4 +1,4 @@
-import type { UnitProgress, VillageProgress } from "@cocoon/core";
+import type { UnitGroup, UnitProgress, VillageProgress } from "@cocoon/core";
 import { Star, Swords } from "lucide-react";
 import { useState } from "react";
 import { GameIcon } from "../components/GameIcon";
@@ -54,34 +54,39 @@ function VillageUnits({ village }: { village: VillageProgress }) {
           <span className="text-muted">Boosted now:</span> {village.activeSuperTroops.join(", ")}
         </p>
       )}
-      {village.groups.map((group) => (
-        <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
-          <h3 className="flex items-baseline justify-between gap-2">
-            <span className="font-medium text-sm">{group.title}</span>
-            <span className="text-muted text-xs tabular-nums">
-              {group.done >= group.total ? "All maxed" : formatPercent(group.done / group.total)}
-            </span>
-          </h3>
-          <ul
-            className={cn(
-              "grid gap-2",
-              group.title === "Heroes"
-                ? "sm:grid-cols-2"
-                : "grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]",
-            )}
-          >
-            {group.units.map((unit) =>
-              group.title === "Heroes" ? (
-                <HeroRow key={unit.name} unit={unit} />
-              ) : (
-                <UnitTile key={unit.name} unit={unit} />
-              ),
-            )}
-          </ul>
-        </section>
-      ))}
+      <UnitGroups groups={village.groups} />
     </>
   );
+}
+
+/** Units by group (troops, spells, heroes…), each at its level against its max. */
+export function UnitGroups({ groups }: { groups: readonly UnitGroup[] }) {
+  return groups.map((group) => (
+    <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
+      <h3 className="flex items-baseline justify-between gap-2">
+        <span className="font-medium text-sm">{group.title}</span>
+        <span className="text-muted text-xs tabular-nums">
+          {group.done >= group.total ? "All maxed" : formatPercent(group.done / group.total)}
+        </span>
+      </h3>
+      <ul
+        className={cn(
+          "grid gap-2",
+          group.title === "Heroes"
+            ? "sm:grid-cols-2"
+            : "grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]",
+        )}
+      >
+        {group.units.map((unit) =>
+          group.title === "Heroes" ? (
+            <HeroRow key={unit.name} unit={unit} />
+          ) : (
+            <UnitTile key={unit.name} unit={unit} />
+          ),
+        )}
+      </ul>
+    </section>
+  ));
 }
 
 function UnitTile({ unit }: { unit: UnitProgress }) {

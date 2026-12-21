@@ -30,7 +30,8 @@
    Town Hall; a gem calculator for finishing early and buying resources (and gems to finish each
    upgrade underway in the tracker); an equipment ore planner with the weeks of income a goal takes.
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
-   war with suggested next targets, war log, Clan War League standings and days, raid weekends;
+   war with suggested next targets, war log, Clan War League standings and days, raid weekends,
+   Clan Capital districts with the troop and spell levels their halls open;
    sign-in with the in-game API token; war, Clan War League and raid history recorded by a Cron
    Trigger once a member signs in; member activity, donations by season, Clan Games points and
    Capital Gold from the same recording; a rush check on player profiles; a home page with your

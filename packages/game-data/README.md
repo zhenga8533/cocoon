@@ -149,8 +149,21 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   (`BuildingClass` `Defense`). A building that stands in one stage only has a `stage` (the
   `Stage` column of `buildings.csv`): the Builder Hall in stage 1, O.T.T.O's Outpost in stage 2.
 
-Skipped for now: seasonal troops, guardians, supercharges, clan
-capital, decorations and obstacles.
+- **`capital`** holds the Clan Capital (`capital_*.csv`). `districts` come from
+  `capital_districts.csv`: the id the clan API uses (`GlobalID`), the name, the Capital Hall level
+  that opens it (`RequiredCapitalHallLevels`), and its hall, the Capital Hall or a District Hall,
+  with its levels. `units` are the troops and spells, one per Barracks or Spell Factory
+  (`ProductionBuilding`; later entries for the same building, such as defensive variants, are
+  left out). A unit's level is its building's (`BarrackLevel`; spells and squads follow the building
+  level by level), and a building level needs the hall level in its `TownHallLevel` column. Which
+  district a building stands in comes from the district's starting layout, the JSON file its
+  `Json` column names (fetched with the other files; it isn't in `fingerprint.json`): either among
+  its `buildings`, from the start, or in one of its `compounds`, a ruin in `capital_ruins.csv` the
+  clan repairs once the hall reaches its `RequiredHallLevel`. So `hallLevels` gives, for each unit
+  level, the district hall level it needs.
+
+Skipped for now: seasonal troops, Clan Capital buildings and defenses, decorations and
+obstacles.
 
 ## Licensing
 

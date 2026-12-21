@@ -27,8 +27,9 @@ Early scaffold. Working today:
   a new export.
 - **Lookups** through the official API (via the Worker proxy): a player's profile, army
   progress and rush check by tag, and a clan's profile, members, Town Hall mix, current war (with
-  suggested next targets to copy into the clan chat), war log, Clan War League standings and raid
-  weekends by tag or name
+  suggested next targets to copy into the clan chat), war log, Clan War League standings, raid
+  weekends and Clan Capital progress (each district's hall, and the troops and spells those halls
+  open, shown like a player's army) by tag or name
 - **Sign-in:** prove a player account is yours with the API token from the game's settings
   (checked with Supercell, never stored); sessions live in a Durable Object
 - **Home page:** signed in, your war (or league day) with the attacks you have left, the raid

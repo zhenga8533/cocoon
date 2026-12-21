@@ -16,6 +16,7 @@ import {
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { fetchClan, searchClans } from "../api";
 import { ActivitySection } from "../clans/Activity";
+import { CapitalProgress } from "../clans/CapitalProgress";
 import { ClanMembers } from "../clans/ClanMembers";
 import { CLAN_SIZE, ClanProfile } from "../clans/ClanProfile";
 import { CurrentWarSection, WarLogSection } from "../clans/ClanWars";
@@ -168,7 +169,7 @@ const VIEW_TABS = [
   { value: "activity", label: <TabLabel icon={<Activity />}>Activity</TabLabel> },
   { value: "wars", label: <TabLabel icon={<Swords />}>Wars</TabLabel> },
   { value: "league", label: <TabLabel icon={<Trophy />}>League</TabLabel> },
-  { value: "raids", label: <TabLabel icon={<Castle />}>Raids</TabLabel> },
+  { value: "raids", label: <TabLabel icon={<Castle />}>Capital</TabLabel> },
   { value: "history", label: <TabLabel icon={<History />}>History</TabLabel> },
 ] as const;
 
@@ -213,7 +214,12 @@ function ClanView({
           </>
         )}
         {view === "league" && <LeagueSection clan={clan} />}
-        {view === "raids" && <RaidsSection clan={clan} />}
+        {view === "raids" && (
+          <>
+            <CapitalProgress clan={clan} />
+            <RaidsSection clan={clan} />
+          </>
+        )}
         {view === "history" && <HistorySection clan={clan} />}
       </Tabs>
     </>
