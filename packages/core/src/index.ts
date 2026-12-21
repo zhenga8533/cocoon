@@ -65,8 +65,6 @@ export {
   encodeLayout,
   FACING_STEP,
   fits,
-  isHall,
-  isWall,
   LAYOUT_SIZE,
   type Layout,
   type LayoutPiece,
@@ -179,6 +177,15 @@ export {
   type VillageExportItem,
   type VillageExportSummary,
 } from "./villageExport";
+export {
+  buildersOf,
+  EXPORT_LISTS,
+  type ExportList,
+  hallLevelOf,
+  hallOf,
+  isHall,
+  isWall,
+} from "./villages";
 export { type WallCost, type WallCounts, wallCountsOf, wallUpgradeCost } from "./walls";
 export {
   memberWarStatus,

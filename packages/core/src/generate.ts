@@ -3,8 +3,6 @@ import { defenseOf } from "./coverage";
 import {
   FACING_STEP,
   fits,
-  isHall,
-  isWall,
   LAYOUT_SIZE,
   type Layout,
   type LayoutPiece,
@@ -16,6 +14,7 @@ import {
   type StageRules,
   stageRules,
 } from "./layout";
+import { isHall, isWall } from "./villages";
 
 /** What a building is for, as far as laying out a base goes. Read from the game data. */
 export type LayoutRole =

@@ -7,6 +7,7 @@ import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
 import { Tabs } from "../ui/Tabs";
 import { CATEGORY_LABELS } from "./categories";
+import { VILLAGE_WORDS } from "./village";
 
 const levelRange = (plan: ItemPlan) => {
   const levels = plan.copies.map((c) => (c.inProgressSeconds ? c.level + 1 : c.level));
@@ -26,10 +27,10 @@ const copiesLeft = (plan: ItemPlan) => {
   return total === 1 ? "" : `${left} of ${total}`;
 };
 
-/** Why some copies start from nothing: not built yet, or not available until a later Town Hall. */
-const note = (plan: ItemPlan) => {
+/** Why some copies start from nothing: not built yet, or not available until a later hall. */
+const note = (plan: ItemPlan, hall: string) => {
   const later = plan.copies.map((c) => c.townHall).filter((t) => t !== undefined);
-  if (later.length > 0) return `from Town Hall ${Math.min(...later)}`;
+  if (later.length > 0) return `from ${hall} ${Math.min(...later)}`;
   return plan.copies.some((c) => c.level === 0) ? "not all built" : "";
 };
 
@@ -39,6 +40,7 @@ const costText = (plan: ItemPlan) =>
     .join(", ");
 
 export function UpgradeTable({ plan }: { plan: Plan }) {
+  const { hall } = VILLAGE_WORDS[plan.village];
   // With some art loaded, items without any keep their names lined up.
   const art = useArt();
   const available = CATEGORIES.filter((c) => plan.items.some((i) => i.category === c));
@@ -74,7 +76,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
       >
         {todo.length === 0 ? (
           <p className="text-muted">
-            Everything here is maxed for Town Hall {plan.targetTownHall}.
+            Everything here is maxed for {hall} {plan.targetTownHall}.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -101,8 +103,8 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
                         />
                         <span>
                           {item.item.name}
-                          {note(item) && (
-                            <span className="ml-2 text-muted text-xs">{note(item)}</span>
+                          {note(item, hall) && (
+                            <span className="ml-2 text-muted text-xs">{note(item, hall)}</span>
                           )}
                         </span>
                       </span>
@@ -125,7 +127,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
         )}
         {maxed > 0 && (
           <p className="text-muted text-xs">
-            {maxed} more {maxed === 1 ? "item is" : "items are"} already maxed for Town Hall{" "}
+            {maxed} more {maxed === 1 ? "item is" : "items are"} already maxed for {hall}{" "}
             {plan.targetTownHall}.
           </p>
         )}

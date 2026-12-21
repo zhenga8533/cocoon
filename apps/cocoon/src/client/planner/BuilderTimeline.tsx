@@ -23,9 +23,9 @@ import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { CATEGORY_COLORS, CATEGORY_LABELS } from "./categories";
 import { dateAt, timeTicks } from "./timeAxis";
+import { HALL_KEYS, VILLAGE_WORDS } from "./village";
 
 const DAY = 86_400;
-const TOWN_HALL = "town-hall";
 const LEGEND: Category[] = ["buildings", "heroes", "traps", "research", "pets", "guardians"];
 /** Zoom levels: how much time the visible width shows. */
 const ZOOMS = [
@@ -99,7 +99,7 @@ function toRuns(worker: string, upgrades: readonly ScheduledUpgrade<PlannedTask>
           workSeconds: 0,
           cost: {},
           inProgress: Boolean(u.inProgress),
-          townHall: u.key === TOWN_HALL,
+          townHall: HALL_KEYS.has(u.key),
         };
     run.toLevel = u.level;
     run.endSeconds = u.endSeconds;
@@ -150,6 +150,7 @@ function useWidth(ref: RefObject<HTMLElement | null>) {
  */
 export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: boolean }) {
   const { pools } = plan.schedule;
+  const words = VILLAGE_WORDS[plan.village];
   // "Now" is when the plan was made, so the dates stay put while the page is open.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new plan means a new "now".
   const now = useMemo(() => new Date(), [plan]);
@@ -159,10 +160,10 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
     const petHouse = pools.petHouse.workers[0];
     return [
       ...pools.builder.workers.map((w, i) => row(`Builder ${i + 1}`, w)),
-      ...(lab?.upgrades.length ? [row("Laboratory", lab)] : []),
+      ...(lab?.upgrades.length ? [row(words.lab, lab)] : []),
       ...(petHouse?.upgrades.length ? [row("Pet House", petHouse)] : []),
     ];
-  }, [pools]);
+  }, [pools, words]);
   const runs = useMemo(() => rows.flatMap((r) => r.runs), [rows]);
   const end = Math.max(0, ...rows.map((r) => r.freeAtSeconds));
 
@@ -204,7 +205,7 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
           <UpNext runs={runs} now={now} />
           <Legend
             categories={LEGEND.filter((c) => plan.categories[c].upgrades > 0)}
-            milestones={plan.townHalls.length > 0}
+            milestones={plan.townHalls.length > 0 ? words.hall : undefined}
           />
           <Chart
             rows={rows}
@@ -216,15 +217,15 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
         </>
       )}
       <p className="text-muted text-xs">
-        Each upgrade starts as soon as a worker is free, the Town Hall it needs is built
+        Each upgrade starts as soon as a worker is free, the {words.hall} it needs is built
         {budgeted ? " and you can afford it" : ""}; the longest chain of levels left goes first.
         {plan.townHalls.length > 0 && (
           <>
             {" "}
-            Town Hall upgrades (outlined){" "}
+            {words.hall} upgrades (outlined){" "}
             {plan.strategy === "rush"
               ? "start on the first free builder."
-              : "wait until everything the Town Hall before allows is done."}
+              : `wait until everything the ${words.hall} before allows is done.`}
           </>
         )}{" "}
         Dates assume every worker starts its next upgrade the moment it's free. The Upgrades tab has
@@ -304,7 +305,14 @@ function RunItem({ run, when, detail }: { run: Run; when: string; detail: string
   );
 }
 
-function Legend({ categories, milestones }: { categories: Category[]; milestones: boolean }) {
+function Legend({
+  categories,
+  milestones,
+}: {
+  categories: Category[];
+  /** The hall whose upgrades are outlined, when there are any. */
+  milestones: string | undefined;
+}) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legend">
       {categories.map((category) => (
@@ -327,7 +335,7 @@ function Legend({ categories, milestones }: { categories: Category[]; milestones
             aria-hidden
             className="inline-block size-2.5 rounded-sm ring-2 ring-fg ring-inset"
           />
-          Town Hall upgrade
+          {milestones} upgrade
         </li>
       )}
     </ul>
@@ -409,8 +417,13 @@ function Chart({
                   className="-translate-x-1/2 absolute top-0 flex items-center gap-0.5 whitespace-nowrap rounded-md bg-surface-2 py-0.5 pr-1.5 pl-0.5 font-display text-xs"
                   style={{ left: `${pct(t.endSeconds)}%` }}
                 >
-                  <GameIcon artKey={TOWN_HALL} level={t.level} className="size-5" />
-                  TH{t.level}
+                  <GameIcon
+                    artKey={VILLAGE_WORDS[plan.village].hallArt}
+                    level={t.level}
+                    className="size-5"
+                  />
+                  {VILLAGE_WORDS[plan.village].hallShort}
+                  {t.level}
                 </span>
               ))}
             </div>

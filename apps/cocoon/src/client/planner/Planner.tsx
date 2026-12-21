@@ -1,5 +1,5 @@
 import { PlanError, planVillage } from "@cocoon/core";
-import type { GameDataBundle } from "@cocoon/game-data";
+import type { GameDataBundle, Village } from "@cocoon/game-data";
 import {
   ChartGantt,
   ClipboardCheck,
@@ -25,7 +25,13 @@ import { PlanSettingsForm, settingsSummary } from "./PlanSettingsForm";
 import { ProgressMeters } from "./ProgressMeters";
 import { ResourceTiles } from "./ResourceTiles";
 import { RushCard } from "./RushCard";
-import { BUDGETED, type PlanSettings, toPlanOptions } from "./settings";
+import {
+  BUDGETED,
+  type PlanSettings,
+  planOptionsFor,
+  settingsChangesFor,
+  settingsFor,
+} from "./settings";
 import { TimeTiles } from "./TimeTiles";
 import { UpgradeTable } from "./UpgradeTable";
 import { UpgradeTracker } from "./UpgradeTracker";
@@ -37,27 +43,30 @@ const NO_SETTINGS: PlanSettings = {};
 interface Props {
   bundle: GameDataBundle;
   saved: SavedVillage;
+  /** Which of the saved village's plans to show: home, or its Builder Base. */
+  village: Village;
   view: PlanView;
   onViewChange: (view: PlanView) => void;
 }
 
-export function Planner({ bundle, saved, view, onViewChange }: Props) {
+export function Planner({ bundle, saved, village, view, onViewChange }: Props) {
   const updateSettings = useVillages((state) => state.updateSettings);
   const updateVillage = useVillages((state) => state.updateVillage);
   // Plans start from now: timers run down since the export, finished upgrades level up.
   const live = useLiveVillage(bundle, saved);
   const wide = useMediaQuery(WIDE);
-  const settings = saved.settings ?? NO_SETTINGS;
+  const allSettings = saved.settings ?? NO_SETTINGS;
+  const settings = settingsFor(allSettings, village);
   // Planning several Town Halls ahead takes a moment: keep typing in the settings responsive.
-  const deferred = useDeferredValue(settings);
+  const deferred = useDeferredValue(allSettings);
   const result = useMemo(() => {
     try {
-      return { plan: planVillage(bundle, live.village, toPlanOptions(deferred)) };
+      return { plan: planVillage(bundle, live.village, planOptionsFor(deferred, village)) };
     } catch (err) {
       if (err instanceof PlanError) return { error: err.message };
       throw err;
     }
-  }, [bundle, live.village, deferred]);
+  }, [bundle, live.village, deferred, village]);
 
   if ("error" in result) {
     return (
@@ -66,8 +75,8 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
   }
   const { plan } = result;
   // The plan on screen is for settings a moment old while the new one is worked out.
-  const stale = deferred !== settings;
-  const budgeted = Boolean(settings.budgetOn);
+  const stale = deferred !== allSettings;
+  const budgeted = village === "home" && Boolean(settings.budgetOn);
   const income = budgeted
     ? Object.fromEntries(BUDGETED.map((r) => [r, settings.budget?.[r]?.perDay ?? 0]))
     : {};
@@ -77,7 +86,9 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
     <PlanSettingsForm
       plan={plan}
       settings={settings}
-      onChange={(changes) => updateSettings(saved.id, changes)}
+      onChange={(changes) =>
+        updateSettings(saved.id, settingsChangesFor(allSettings, village, changes))
+      }
     />
   );
   const tabs = [
@@ -168,7 +179,7 @@ export function Planner({ bundle, saved, view, onViewChange }: Props) {
                 plan={plan}
                 saved={saved}
                 live={live}
-                timeReduction={toPlanOptions(settings).timeReduction ?? {}}
+                timeReduction={planOptionsFor(allSettings, village).timeReduction ?? {}}
               />
             )}
             {shown === "timeline" && <BuilderTimeline plan={plan} budgeted={budgeted} />}

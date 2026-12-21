@@ -1,17 +1,10 @@
 import type { GameDataBundle, StageLimits, Upgradable, Village } from "@cocoon/game-data";
 import { fromLegacyId } from "./legacyIds";
 import { maxLevelAt } from "./planner";
+import { isHall } from "./villages";
 
 /** Tiles along each side of a village's buildable area. */
 export const LAYOUT_SIZE = 44;
-
-/** Each village's hall, whose level a layout is for, and its walls. */
-const HALLS: Record<Village, string> = { home: "town-hall", builderBase: "builder-hall-bb" };
-const WALLS: Record<Village, string> = { home: "wall", builderBase: "wall-bb" };
-
-/** The building a village's level is named for: the Town Hall or the Builder Hall. */
-export const isHall = (item: Upgradable) => HALLS[item.village] === item.key;
-export const isWall = (item: Upgradable) => WALLS[item.village] === item.key;
 
 /** One building, trap or wall on the map: its game-data id and its top-left tile. */
 export interface Placement {

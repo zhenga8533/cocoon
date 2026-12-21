@@ -12,7 +12,7 @@ import {
   upgradesUnderway,
   type VillageExport,
 } from "@cocoon/core";
-import type { GameDataBundle, UpgradeLevel } from "@cocoon/game-data";
+import type { GameDataBundle, UpgradeLevel, Village } from "@cocoon/game-data";
 import { Check, Hammer, ListChecks, Play, Search, Undo2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { GameIcon } from "../components/GameIcon";
@@ -26,14 +26,14 @@ import { type SavedVillage, useVillages } from "../villages";
 import { CATEGORY_LABELS } from "./categories";
 import { currentVillage, type LiveVillage } from "./live";
 import { ResourceIcon } from "./ResourceIcon";
+import { VILLAGE_WORDS } from "./village";
 
 /** How many upgrades "Start next" suggests. */
 const NEXT_COUNT = 6;
-const POOL_LABELS: Record<Pool, string> = {
-  builder: "Builders",
-  lab: "Laboratory",
-  petHouse: "Pet House",
-};
+
+/** What a worker is called in a village. */
+const poolLabel = (pool: Pool, village: Village) =>
+  pool === "builder" ? "Builders" : pool === "lab" ? VILLAGE_WORDS[village].lab : "Pet House";
 
 interface Props {
   bundle: GameDataBundle;
@@ -55,8 +55,16 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
   const canUndo = useVillages((state) => (state.history[saved.id]?.length ?? 0) > 0);
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
 
-  const underway = useMemo(() => upgradesUnderway(bundle, live.village), [bundle, live.village]);
-  const available = useMemo(() => availableUpgrades(bundle, live.village), [bundle, live.village]);
+  const which = plan.village;
+  const words = VILLAGE_WORDS[which];
+  const underway = useMemo(
+    () => upgradesUnderway(bundle, live.village, which),
+    [bundle, live.village, which],
+  );
+  const available = useMemo(
+    () => availableUpgrades(bundle, live.village, which),
+    [bundle, live.village, which],
+  );
   const next = useMemo(() => suggestions(plan, available), [plan, available]);
 
   const busy = (pool: Pool) =>
@@ -115,7 +123,7 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
       <Card
         title="Underway"
         icon={<Hammer />}
-        description="Upgrades running now. Finished one early with gems, a Book or a Hammer? Mark it done."
+        description={`Upgrades running now. Finished one early with ${which === "home" ? "gems, a Book or a Hammer" : "gems"}? Mark it done.`}
       >
         <ul className="flex flex-wrap gap-2 text-sm">
           {(["builder", "lab", ...(hasPetHouse ? ["petHouse" as const] : [])] as Pool[]).map(
@@ -124,7 +132,7 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
                 key={pool}
                 className="rounded-full border border-line bg-surface-2/70 px-3 py-1 tabular-nums"
               >
-                {POOL_LABELS[pool]}{" "}
+                {poolLabel(pool, which)}{" "}
                 <span className={free(pool) > 0 ? "text-accent" : "text-muted"}>
                   {pool === "builder"
                     ? `${Math.max(0, free(pool))} of ${workers.builder} free`
@@ -176,7 +184,7 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
       >
         {next.length === 0 ? (
           <p className="text-muted text-sm">
-            Nothing to start: everything the Town Hall allows is maxed or underway.
+            Nothing to start: everything the {words.hall} allows is maxed or underway.
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
@@ -398,7 +406,9 @@ function StartButton({
         size="sm"
         aria-label={`${several || upgrade.next.durationSeconds === 0 ? "Upgrade" : "Start"} ${label}`}
         title={
-          noWorker ? `No ${POOL_LABELS[upgrade.pool].toLowerCase()} free right now` : undefined
+          noWorker
+            ? `No ${poolLabel(upgrade.pool, upgrade.item.village).toLowerCase()} free right now`
+            : undefined
         }
         onClick={() => onStart(upgrade, several ? Math.min(count, upgrade.count) : 1)}
       >

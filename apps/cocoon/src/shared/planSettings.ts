@@ -10,12 +10,21 @@ export const GOLD_PASS_STEPS = [0, 10, 15, 20] as const;
 const count = z.number().int().min(0).max(999);
 const amount = z.number().min(0).max(1e12);
 
-/** A player's choices for one village's plan, as stored in the browser and synced. */
-export const PlanSettings = z.object({
-  /** Builder count, when it differs from the village's huts. */
+const goal = {
+  /** Builder count, when it differs from the village's. */
   builders: z.number().int().min(1).max(10).optional(),
+  /** The hall to plan up to: the Town Hall, or on the Builder Base the Builder Hall. */
   targetTownHall: z.number().int().min(1).max(99).optional(),
   strategy: z.enum(["max", "rush"]).optional(),
+};
+
+/** The Builder Base's plan: its goal and builders. Boosts and income are the home village's. */
+export const BuilderBaseSettings = z.object(goal);
+export type BuilderBaseSettings = z.infer<typeof BuilderBaseSettings>;
+
+/** A player's choices for one village's plan, as stored in the browser and synced. */
+export const PlanSettings = z.object({
+  ...goal,
   goldPass: z.object({ builder: z.number(), research: z.number() }).partial().optional(),
   potions: z.object({ builder: count, lab: count, petHouse: count }).partial().optional(),
   magicItems: z
@@ -27,5 +36,6 @@ export const PlanSettings = z.object({
   budget: z
     .partialRecord(z.enum(BUDGETED), z.object({ stored: amount, perDay: amount }))
     .optional(),
+  builderBase: BuilderBaseSettings.optional(),
 });
 export type PlanSettings = z.infer<typeof PlanSettings>;

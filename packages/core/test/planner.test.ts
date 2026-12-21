@@ -137,7 +137,9 @@ describe("planVillage at the current Town Hall", () => {
       { level: 0, count: 6 },
     ]);
     expect(plan.categories.walls.cost).toEqual({ gold: 300 });
-    expect(plan.categories.buildings.cost).toEqual({ gold: 200, gems: 750 });
+    expect(plan.categories.buildings.cost).toEqual({ gold: 200 });
+    // Builder's Huts cost gems alone: they're bought when the player chooses, not planned.
+    expect(itemPlan("builders-hut")?.copies).toEqual([{ level: 1, count: 2 }]);
   });
 
   it("only counts research items the export lists", () => {
@@ -170,7 +172,7 @@ describe("planVillage at the current Town Hall", () => {
   });
 
   it("sums categories", () => {
-    expect(sumTotals(plan, ["buildings", "walls"]).cost).toEqual({ gold: 500, gems: 750 });
+    expect(sumTotals(plan, ["buildings", "walls"]).cost).toEqual({ gold: 500 });
   });
 
   it("reads the Town Hall level on its own", () => {
@@ -502,5 +504,66 @@ describe("sample villages on the real game data", () => {
     expect(ends).toEqual(ends.toSorted((a, b) => a - b));
     expect(sample.schedule.unscheduled).toEqual([]);
     expect(elapsed).toBeLessThan(2_000);
+  });
+});
+
+describe("the Builder Base on the real game data", () => {
+  const real = realBundle as GameDataBundle;
+  const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+
+  it("plans the Builder Base from its own lists, with its own hall and Star Laboratory", () => {
+    // A Town Hall 12 sample has Builder Hall 7, past the second stage.
+    const village = createSampleVillage(real, 12);
+    const plan = planVillage(real, village, {
+      village: "builderBase",
+      magicItems: { bookOfEverything: 3 },
+      potions: { builder: 5 },
+    });
+    expect(plan.village).toBe("builderBase");
+    expect(plan.townHallLevel).toBe(7);
+    expect(plan.maxTownHall).toBe(10);
+    expect(plan.unknownIds).toEqual([]);
+    expect(plan.items.every((i) => i.item.village === "builderBase")).toBe(true);
+    expect(sumTotals(plan).upgrades).toBeGreaterThan(0);
+    expect(plan.schedule.unscheduled).toEqual([]);
+    // The Master Builder and O.T.T.O.
+    expect(plan.builders).toBe(2);
+    const lab = plan.schedule.pools.lab.workers.flatMap((w) => w.upgrades);
+    expect(lab.length).toBeGreaterThan(0);
+    expect(lab.every((t) => t.kind === "troop" && t.key.endsWith("-bb"))).toBe(true);
+    // Rush checks, helpers, potions, Books and Hammers are the home village's.
+    expect(plan.rush).toBeNull();
+    expect(plan.helpers).toEqual([]);
+    expect(plan.magicItemsUsed).toEqual([]);
+    expect(plan.potionsKnown).toBe(false);
+  });
+
+  it("leaves the Builder Base out of the home village's plan", () => {
+    const plan = planVillage(real, createSampleVillage(real, 12));
+    expect(plan.village).toBe("home");
+    expect(plan.items.every((i) => i.item.village === "home")).toBe(true);
+    expect(plan.unknownIds).toEqual([]);
+  });
+
+  it("brings O.T.T.O's Outpost in with the Builder Hall that unlocks the second stage", () => {
+    const village = VillageExport.parse({
+      buildings: [{ data: id("town-hall"), lvl: 10 }],
+      buildings2: [{ data: id("builder-hall-bb"), lvl: 5 }],
+    });
+    const plan = planVillage(real, village, { village: "builderBase", targetTownHall: 6 });
+    expect(plan.builders).toBe(1);
+    expect(plan.townHalls).toHaveLength(1);
+    const outpost = plan.items.find((i) => i.item.key === "ottos-outpost-bb");
+    expect(outpost?.copies).toEqual([{ level: 1, count: 1, townHall: 6 }]);
+    const tasks = plan.schedule.pools.builder.workers.flatMap((w) => w.upgrades);
+    const hall = tasks.find((t) => t.key === "builder-hall-bb" && t.level === 6);
+    const firstOutpost = tasks.find((t) => t.key === "ottos-outpost-bb" && t.level === 2);
+    expect(hall).toBeDefined();
+    expect(firstOutpost?.startSeconds).toBeGreaterThanOrEqual(hall?.endSeconds ?? Infinity);
+  });
+
+  it("needs a Builder Base", () => {
+    const village = VillageExport.parse({ buildings: [{ data: id("town-hall"), lvl: 3 }] });
+    expect(() => planVillage(real, village, { village: "builderBase" })).toThrow(PlanError);
   });
 });

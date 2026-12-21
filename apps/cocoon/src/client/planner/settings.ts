@@ -1,7 +1,17 @@
 import type { PlanOptions } from "@cocoon/core";
-import { GOLD_PASS_STEPS, type PlanSettings } from "../../shared/planSettings";
+import type { Village } from "@cocoon/game-data";
+import {
+  type BuilderBaseSettings,
+  GOLD_PASS_STEPS,
+  type PlanSettings,
+} from "../../shared/planSettings";
 
-export { BUDGETED, GOLD_PASS_STEPS, PlanSettings } from "../../shared/planSettings";
+export {
+  BUDGETED,
+  BuilderBaseSettings,
+  GOLD_PASS_STEPS,
+  PlanSettings,
+} from "../../shared/planSettings";
 
 const percent = (value: number | undefined) =>
   GOLD_PASS_STEPS.includes((value ?? 0) as (typeof GOLD_PASS_STEPS)[number])
@@ -22,4 +32,38 @@ export function toPlanOptions(settings: PlanSettings = {}): PlanOptions {
     helpers: settings.helpers ?? true,
     ...(settings.budgetOn && settings.budget ? { budget: settings.budget } : {}),
   };
+}
+
+/** The settings for one of a saved village's plans: the Builder Base keeps its own. */
+export const settingsFor = (settings: PlanSettings, village: Village): PlanSettings =>
+  village === "home" ? settings : (settings.builderBase ?? {});
+
+/** The plan options for one of a saved village's plans. */
+export function planOptionsFor(settings: PlanSettings, village: Village): PlanOptions {
+  if (village === "home") return toPlanOptions(settings);
+  const bb: BuilderBaseSettings = settings.builderBase ?? {};
+  return {
+    village,
+    ...(bb.builders ? { builders: bb.builders } : {}),
+    ...(bb.targetTownHall ? { targetTownHall: bb.targetTownHall } : {}),
+    strategy: bb.strategy ?? "max",
+  };
+}
+
+/**
+ * The changes to a saved village's settings for changes to one of its plans' settings. Builder
+ * Base changes go under `builderBase`; a change to `undefined` clears that setting.
+ */
+export function settingsChangesFor(
+  settings: PlanSettings,
+  village: Village,
+  changes: Partial<PlanSettings>,
+): Partial<PlanSettings> {
+  if (village === "home") return changes;
+  const merged: Record<string, unknown> = { ...settings.builderBase };
+  for (const key of ["builders", "targetTownHall", "strategy"] as const) {
+    if (key in changes) merged[key] = changes[key];
+  }
+  for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
+  return { builderBase: merged as BuilderBaseSettings };
 }
