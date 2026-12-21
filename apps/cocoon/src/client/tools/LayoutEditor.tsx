@@ -1,6 +1,9 @@
 import { artUrl } from "@cocoon/assets";
 import {
+  arcOf,
+  type Defense,
   defenseOf,
+  facingOf,
   fits,
   LAYOUT_SIZE,
   type Layout,
@@ -15,7 +18,7 @@ import {
   tidyLayout,
 } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
-import { MousePointer2, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { MousePointer2, RotateCcw, RotateCw, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -70,6 +73,13 @@ export function LayoutEditor({
   const allowed = new Map(pieces.map((piece) => [piece.item.id, piece.allowed]));
   const over = layout.placements.length - tidyLayout(layout, pieces).placements.length;
   const coverage = useMemo(() => layoutCoverage(layout, items), [layout, items]);
+  const defenses = useMemo(
+    () =>
+      new Map<number, Defense | null>(
+        pieces.map((p) => [p.item.id, defenseOf(p.item, layout.townHall)]),
+      ),
+    [pieces, layout.townHall],
+  );
 
   const [tool, setTool] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -78,6 +88,8 @@ export function LayoutEditor({
   const [painting, setPainting] = useState(false);
   const [zoom, setZoom] = useState(0);
   const [view, setView] = useState<CoverageView>("pieces");
+  /** Where a one-way defense being placed will point. */
+  const [toolFacing, setToolFacing] = useState(0);
   const heatTiles = useMemo(() => {
     if (view === "pieces") return [];
     const tiles: { tile: number; count: number }[] = [];
@@ -110,12 +122,13 @@ export function LayoutEditor({
     y: tile.y - Math.floor((size - 1) / 2),
   });
 
-  const place = (id: number, x: number, y: number) => {
+  const place = (id: number, x: number, y: number, facing = 0) => {
     const current = latest.current;
     const size = sizeOf(id);
     const remaining = (allowed.get(id) ?? 0) - (placedCounts(current.placements).get(id) ?? 0);
     if (remaining <= 0 || !fits(occupancy(current.placements, sizeOf), size, x, y)) return false;
-    const next = { ...current, placements: [...current.placements, { id, x, y }] };
+    const placement: Placement = { id, x, y, ...(facing ? { facing } : {}) };
+    const next = { ...current, placements: [...current.placements, placement] };
     latest.current = next;
     onChange(next);
     if (remaining <= 1) setTool(null);
@@ -156,6 +169,24 @@ export function LayoutEditor({
       }),
     });
   };
+  /** Turns a one-way defense by one of its steps: clockwise for 1, the other way for -1. */
+  const turn = (index: number, direction: 1 | -1) => {
+    const placement = layout.placements[index];
+    const defense = placement && defenses.get(placement.id);
+    if (!placement || !defense?.arc) return;
+    const facing = (facingOf(defense, placement) + direction * defense.arc.stepDegrees + 360) % 360;
+    const { facing: _, ...rest } = placement;
+    onChange({
+      ...layout,
+      placements: layout.placements.map((p, i) =>
+        i === index ? { ...rest, ...(facing ? { facing } : {}) } : p,
+      ),
+    });
+  };
+  const turnTool = (direction: 1 | -1) => {
+    const step = toolPiece && defenses.get(toolPiece.item.id)?.arc?.stepDegrees;
+    if (step) setToolFacing((f) => (Math.round(f / step) * step + direction * step + 360) % 360);
+  };
   const remove = (index: number) => {
     onChange({ ...layout, placements: layout.placements.filter((_, i) => i !== index) });
     setSelected(null);
@@ -165,7 +196,7 @@ export function LayoutEditor({
     const tile = tileAt(event);
     if (toolPiece) {
       const at = ghostAt(tile, toolPiece.size);
-      place(toolPiece.item.id, at.x, at.y);
+      place(toolPiece.item.id, at.x, at.y, defenses.get(toolPiece.item.id)?.arc ? toolFacing : 0);
       if (toolPiece.item.key === WALL) {
         setPainting(true);
         lastPainted.current = at;
@@ -213,6 +244,13 @@ export function LayoutEditor({
       setSelected(null);
       return;
     }
+    if (event.key === "r" || event.key === "R") {
+      event.preventDefault();
+      const direction = event.shiftKey ? -1 : 1;
+      if (toolPiece) turnTool(direction);
+      else if (selected !== null) turn(selected, direction);
+      return;
+    }
     if (selected === null || !selectedPlacement) return;
     if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
@@ -230,9 +268,16 @@ export function LayoutEditor({
   const iconUrl = (item: Upgradable) =>
     art ? artUrl(art, item.key, layoutLevel(item, layout.townHall)) : null;
   const defenseFor = (id: number) => {
+    if (defenses.has(id)) return defenses.get(id) ?? null;
     const item = items.get(id);
     return item ? defenseOf(item, layout.townHall) : null;
   };
+  /** Where a placed piece points, for one-way defenses. */
+  const facingFor = (placement: Placement) => {
+    const defense = defenseFor(placement.id);
+    return defense?.arc ? facingOf(defense, placement) : undefined;
+  };
+  const toolArc = toolPiece ? defenseFor(toolPiece.item.id)?.arc : undefined;
   const selectedDefense = selectedPlacement ? defenseFor(selectedPlacement.id) : null;
 
   const ghost = toolPiece && hover ? ghostAt(hover, toolPiece.size) : null;
@@ -267,7 +312,10 @@ export function LayoutEditor({
   else if (selectedPlacement)
     rings.push({ placement: selectedPlacement, size: sizeOf(selectedPlacement.id) });
   if (ghost && toolPiece)
-    rings.push({ placement: { id: toolPiece.item.id, ...ghost }, size: toolPiece.size });
+    rings.push({
+      placement: { id: toolPiece.item.id, ...ghost, ...(toolArc ? { facing: toolFacing } : {}) },
+      size: toolPiece.size,
+    });
 
   const groups: { label: string; pieces: LayoutPiece[] }[] = [
     {
@@ -351,6 +399,11 @@ export function LayoutEditor({
             <>
               Placing <span className="font-medium">{toolPiece.item.name}</span>
               {toolPiece.item.key === WALL ? ": tap or drag across the map." : ": tap the map."}{" "}
+              {toolArc && (
+                <>
+                  <TurnButtons onTurn={turnTool} />{" "}
+                </>
+              )}
               <button
                 type="button"
                 className="text-accent underline-offset-2 hover:underline"
@@ -363,8 +416,14 @@ export function LayoutEditor({
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
                 <span className="font-medium">{items.get(selectedPlacement.id)?.name}</span>
-                <span className="text-muted"> · drag it, or use the arrow keys</span>
+                <span className="text-muted">
+                  {" "}
+                  · drag it, or use the arrow keys{selectedDefense?.arc ? "; R turns it" : ""}
+                </span>
               </span>
+              {selectedDefense?.arc && (
+                <TurnButtons onTurn={(direction) => turn(selected ?? -1, direction)} />
+              )}
               {selectedDefense?.alternate && (
                 <Select
                   aria-label="Mode"
@@ -467,6 +526,7 @@ export function LayoutEditor({
                   selected={selected === index}
                   faded={moving}
                   bare={view !== "pieces"}
+                  facing={facingFor(placement)}
                 />
               );
             })}
@@ -478,6 +538,7 @@ export function LayoutEditor({
                 size={sizeOf(dragged.id)}
                 url={iconUrl(items.get(dragged.id) as Upgradable)}
                 invalid={!dragFits}
+                facing={facingFor(dragged)}
                 ghost
               />
             )}
@@ -489,6 +550,7 @@ export function LayoutEditor({
                 size={toolPiece.size}
                 url={iconUrl(toolPiece.item)}
                 invalid={!ghostFits}
+                facing={toolArc ? toolFacing : undefined}
                 ghost
               />
             )}
@@ -496,6 +558,7 @@ export function LayoutEditor({
               const defense = defenseFor(placement.id);
               if (!defense) return null;
               const mode = modeOf(defense, placement);
+              const arc = arcOf(defense, placement);
               const cx = placement.x + size / 2;
               const cy = placement.y + size / 2;
               return (
@@ -507,9 +570,25 @@ export function LayoutEditor({
                   strokeWidth={0.12}
                   data-testid="range-ring"
                 >
-                  <circle cx={cx} cy={cy} r={mode.range} className="fill-fg/8" />
-                  {mode.minRange && (
-                    <circle cx={cx} cy={cy} r={mode.minRange} strokeDasharray="0.4 0.3" />
+                  {arc ? (
+                    <path
+                      d={sectorPath(
+                        cx,
+                        cy,
+                        mode.minRange ?? 0,
+                        mode.range,
+                        arc.facing,
+                        arc.degrees,
+                      )}
+                      className="fill-fg/8"
+                    />
+                  ) : (
+                    <>
+                      <circle cx={cx} cy={cy} r={mode.range} className="fill-fg/8" />
+                      {mode.minRange && (
+                        <circle cx={cx} cy={cy} r={mode.minRange} strokeDasharray="0.4 0.3" />
+                      )}
+                    </>
                   )}
                 </g>
               );
@@ -616,6 +695,7 @@ function PieceView({
   ghost = false,
   invalid = false,
   bare = false,
+  facing,
 }: {
   item: Upgradable;
   x: number;
@@ -628,6 +708,8 @@ function PieceView({
   invalid?: boolean;
   /** Drawn without its tile, so a heat map underneath shows through. */
   bare?: boolean;
+  /** One-way defenses: where it points, in degrees clockwise from the top. */
+  facing?: number | undefined;
 }): ReactNode {
   const wall = item.key === WALL;
   return (
@@ -672,6 +754,56 @@ function PieceView({
           preserveAspectRatio="xMidYMid meet"
         />
       )}
+      {facing !== undefined && (
+        <polygon
+          data-testid="facing"
+          points={`${size / 2 - 0.35},0.5 ${size / 2 + 0.35},0.5 ${size / 2},0.05`}
+          transform={`rotate(${facing} ${size / 2} ${size / 2})`}
+          strokeWidth={0.06}
+          className="fill-accent stroke-surface"
+        />
+      )}
     </g>
+  );
+}
+
+/** A ring sector: the ground between radii `inner` and `outer`, `degrees` wide around `facing`. */
+function sectorPath(
+  cx: number,
+  cy: number,
+  inner: number,
+  outer: number,
+  facing: number,
+  degrees: number,
+): string {
+  const point = (radius: number, angle: number) => {
+    const radians = (angle * Math.PI) / 180;
+    return `${cx + radius * Math.sin(radians)} ${cy - radius * Math.cos(radians)}`;
+  };
+  const from = facing - degrees / 2;
+  const to = facing + degrees / 2;
+  const large = degrees > 180 ? 1 : 0;
+  const outerArc = `M ${point(outer, from)} A ${outer} ${outer} 0 ${large} 1 ${point(outer, to)}`;
+  return inner > 0
+    ? `${outerArc} L ${point(inner, to)} A ${inner} ${inner} 0 ${large} 0 ${point(inner, from)} Z`
+    : `${outerArc} L ${cx} ${cy} Z`;
+}
+
+/** Turn a one-way defense a step either way. */
+function TurnButtons({ onTurn }: { onTurn: (direction: 1 | -1) => void }) {
+  return (
+    <span className="inline-flex gap-1 align-middle">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Turn left (Shift+R)"
+        onClick={() => onTurn(-1)}
+      >
+        <RotateCcw aria-hidden />
+      </Button>
+      <Button variant="ghost" size="icon" aria-label="Turn right (R)" onClick={() => onTurn(1)}>
+        <RotateCw aria-hidden />
+      </Button>
+    </span>
   );
 }

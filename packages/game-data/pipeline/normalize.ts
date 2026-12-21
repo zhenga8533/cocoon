@@ -195,6 +195,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     const air = value("AirTargets") === true;
     const ground = value("GroundTargets") === true;
     const cone = int(entry.rows[0], "TargetingConeAngle");
+    const aimStep = int(entry.rows[0], "AimRotateStep");
     const altRange =
       value("AltAttackMode") === true ? tiles(int(entry.rows[0], "AltAttackRange")) : undefined;
     const altAir = value("AltAirTargets");
@@ -205,7 +206,14 @@ export function buildBundle(input: BundleInput): BundleResult {
       ...(minRange !== undefined && minRange < range ? { minRange } : {}),
       air,
       ground,
-      ...(cone !== undefined && cone > 0 && cone < 360 ? { coneDegrees: cone } : {}),
+      ...(cone !== undefined && cone > 0 && cone < 360
+        ? {
+            coneDegrees: cone,
+            ...(aimStep !== undefined && aimStep > 0 && 360 % aimStep === 0
+              ? { aimStepDegrees: aimStep }
+              : {}),
+          }
+        : {}),
       ...(altRange !== undefined
         ? {
             alternate: {

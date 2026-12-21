@@ -231,13 +231,13 @@ describe("buildBundle", () => {
   it("reads how defenses attack, and the Town Hall's weapon by level", () => {
     const extra = parseSupercellCsv(
       [
-        "Name,TID,BuildingClass,BuildingLevel,BuildResource,BuildCost,TownHallLevel,Width,DPS,AttackRange,MinAttackRange,AirTargets,GroundTargets,TargetingConeAngle,AltAttackMode,AltAttackRange,AltAirTargets,NormalModeTID,AlternateModeTID,GearUpBuilding,Weapon",
-        "String,String,String,int,String,int,int,int,int,int,int,boolean,boolean,int,boolean,int,boolean,String,String,String,String",
-        "Bow,TID_BOW,Defense,1,Gold,100,1,3,50,1400,,FALSE,TRUE,,TRUE,1150,TRUE,TID_BOW_GROUND,TID_BOW_BOTH,,",
-        "Sweeper,TID_SWEEPER,Defense,1,Gold,100,1,2,,1500,100,TRUE,,105,,,,,,,",
-        "Lobber,TID_LOBBER,Defense,1,Gold,100,1,3,10,1100,400,FALSE,TRUE,,TRUE,1100,,,,Gear Lobber,",
-        "Hall,TID_HALL,Town Hall,1,Gold,0,1,4,,,,,,,,,,,,,",
-        ",,,2,,1000,1,,,,,,,,,,,,,,Zapper",
+        "Name,TID,BuildingClass,BuildingLevel,BuildResource,BuildCost,TownHallLevel,Width,DPS,AttackRange,MinAttackRange,AirTargets,GroundTargets,TargetingConeAngle,AimRotateStep,AltAttackMode,AltAttackRange,AltAirTargets,NormalModeTID,AlternateModeTID,GearUpBuilding,Weapon",
+        "String,String,String,int,String,int,int,int,int,int,int,boolean,boolean,int,int,boolean,int,boolean,String,String,String,String",
+        "Bow,TID_BOW,Defense,1,Gold,100,1,3,50,1400,,FALSE,TRUE,,,TRUE,1150,TRUE,TID_BOW_GROUND,TID_BOW_BOTH,,",
+        "Sweeper,TID_SWEEPER,Defense,1,Gold,100,1,2,,1500,100,TRUE,,105,45,,,,,,,",
+        "Lobber,TID_LOBBER,Defense,1,Gold,100,1,3,10,1100,400,FALSE,TRUE,,,TRUE,1100,,,,Gear Lobber,",
+        "Hall,TID_HALL,Town Hall,1,Gold,0,1,4,,,,,,,,,,,,,,",
+        ",,,2,,1000,1,,,,,,,,,,,,,,,Zapper",
       ].join("\n"),
     );
     const buildings = {
@@ -275,6 +275,7 @@ describe("buildBundle", () => {
       air: true,
       ground: false,
       coneDegrees: 105,
+      aimStepDegrees: 45,
     });
     expect(built("lobber")?.attack?.alternate).toEqual({
       range: 11,

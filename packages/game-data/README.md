@@ -96,7 +96,8 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
 - **`attack`** (defenses) is how a building attacks, from its first row: `range` and `minRange` in
   tiles (`AttackRange` and `MinAttackRange` are in hundredths of a tile), `air` and `ground`
   (`AirTargets`, `GroundTargets`), `coneDegrees` for one that fires in an arc
-  (`TargetingConeAngle`), and the mode's `name` (`NormalModeTID`). `alternate` is the mode a player
+  (`TargetingConeAngle`) with `aimStepDegrees`, how far each turn of it goes (`AimRotateStep`),
+  and the mode's `name` (`NormalModeTID`). `alternate` is the mode a player
   can switch it to (`AltAttackMode`, `AltAttackRange`, `AltAirTargets`, `AltGroundTargets`,
   `AlternateModeTID`), with `gearUp` when it takes a geared-up building (`GearUpBuilding`). The
   Town Hall's weapon is on its levels instead: each level's `Weapon` names a row of `weapons.csv`,

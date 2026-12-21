@@ -1,4 +1,4 @@
-import { LAYOUT_SIZE, type Layout } from "@cocoon/core";
+import { FACING_STEP, LAYOUT_SIZE, type Layout } from "@cocoon/core";
 import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -16,6 +16,7 @@ const Placement = z.object({
     .min(0)
     .max(LAYOUT_SIZE - 1),
   alt: z.literal(true).optional(),
+  facing: z.number().int().min(0).max(359).multipleOf(FACING_STEP).optional(),
 });
 
 export const SavedLayout = z.object({

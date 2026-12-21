@@ -13,7 +13,15 @@ export interface Placement {
   y: number;
   /** A defense switched to its other mode (a Ground & Air X-Bow, a geared-up Cannon). */
   alt?: true;
+  /**
+   * A defense that fires one way (Air Sweeper, Firespitter): where it points, in degrees clockwise
+   * from the top of the map, a multiple of 45. Left out, it points up.
+   */
+  facing?: number;
 }
+
+/** Facings a layout can record: every 45 degrees. */
+export const FACING_STEP = 45;
 
 export interface Layout {
   townHall: number;
@@ -113,11 +121,14 @@ export function tidyLayout(layout: Layout, pieces: readonly LayoutPiece[]): Layo
       }
     }
     counts.set(placement.id, count + 1);
+    const step = piece.item.attack?.aimStepDegrees;
+    const facing = placement.facing;
     kept.push({
       id: placement.id,
       x: placement.x,
       y: placement.y,
       ...(placement.alt ? { alt: true as const } : {}),
+      ...(step && facing && facing > 0 && facing < 360 && facing % step === 0 ? { facing } : {}),
     });
   }
   return { townHall: layout.townHall, placements: kept };
@@ -125,11 +136,14 @@ export function tidyLayout(layout: Layout, pieces: readonly LayoutPiece[]): Layo
 
 const CODE_VERSION = 1;
 const ALT_BIT = 0x80;
+const COORD_BITS = 0x3f;
 
 /**
  * A layout as a short, URL-safe code: a version, the Town Hall, then for each kind of piece its id,
- * how many and their tiles. Numbers are LEB128 varints; tiles are one byte per coordinate, with the
- * x byte's top bit set for a defense in its other mode.
+ * how many and their tiles. Numbers are LEB128 varints; tiles are one byte per coordinate. The map
+ * needs only six bits of each, so the rest hold a defense's settings: the x byte's top bit says it's
+ * in its other mode, and its next bit with the y byte's top two bits are its facing in 45 degree
+ * steps.
  */
 export function encodeLayout(layout: Layout): string {
   const bytes: number[] = [CODE_VERSION];
@@ -149,7 +163,10 @@ export function encodeLayout(layout: Layout): string {
   for (const [id, placements] of byId) {
     varint(id);
     varint(placements.length);
-    for (const { x, y, alt } of placements) bytes.push(alt ? x | ALT_BIT : x, y);
+    for (const { x, y, alt, facing } of placements) {
+      const turn = Math.round((facing ?? 0) / FACING_STEP) & 0b111;
+      bytes.push((alt ? ALT_BIT : 0) | ((turn & 1) << 6) | x, ((turn >> 1) << 6) | y);
+    }
   }
   return toBase64Url(bytes);
 }
@@ -213,10 +230,18 @@ export function decodeLayout(code: string): Layout | null {
     if (id === null || count === null || at + count * 2 > bytes.length) return null;
     for (let i = 0; i < count; i++) {
       const first = bytes[at++] as number;
-      const x = first & ~ALT_BIT;
-      const y = bytes[at++] as number;
+      const second = bytes[at++] as number;
+      const x = first & COORD_BITS;
+      const y = second & COORD_BITS;
       if (x >= LAYOUT_SIZE || y >= LAYOUT_SIZE) return null;
-      placements.push({ id, x, y, ...(first & ALT_BIT ? { alt: true as const } : {}) });
+      const turn = ((first >> 6) & 1) | ((second >> 6) << 1);
+      placements.push({
+        id,
+        x,
+        y,
+        ...(first & ALT_BIT ? { alt: true as const } : {}),
+        ...(turn ? { facing: turn * FACING_STEP } : {}),
+      });
     }
   }
   return { townHall, placements };
