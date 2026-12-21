@@ -434,6 +434,29 @@ describe("sample villages on the real game data", () => {
     expect(sample.rush?.rushed).toBeGreaterThan(0);
   });
 
+  it("plans guardians on the builders, from the export's guardians list", () => {
+    const id = (key: string) => real.items.find((i) => i.key === key)?.id ?? 0;
+    const village = VillageExport.parse({
+      buildings: [{ data: id("town-hall"), lvl: 18 }],
+      guardians: [
+        { data: id("longshot"), lvl: 2, timer: 86_400 },
+        { data: id("smasher"), lvl: 1 },
+      ],
+    });
+    const plan = planVillage(real, village);
+    expect(plan.unknownIds).toEqual([]);
+    const longshot = plan.items.find((i) => i.item.key === "longshot");
+    expect(longshot).toMatchObject({ category: "guardians", maxLevel: 5 });
+    // The upgrade to level 3 is underway: levels 4 and 5 are left to pay for.
+    expect(longshot?.remaining.upgrades).toBe(2);
+    expect(plan.items.find((i) => i.item.key === "smasher")?.maxLevel).toBe(5);
+    // Not in the export: not unlocked yet, and no higher Town Hall unlocks it.
+    expect(plan.items.some((i) => i.item.key === "logger")).toBe(false);
+    const builderTasks = plan.schedule.pools.builder.workers.flatMap((w) => w.upgrades);
+    // Longshot: the upgrade underway and two more; Smasher: four.
+    expect(builderTasks.filter((t) => t.category === "guardians")).toHaveLength(1 + 2 + 4);
+  });
+
   it("plans from Town Hall 6 to the highest one", () => {
     const started = Date.now();
     const sample = planVillage(real, createSampleVillage(real, 6), {

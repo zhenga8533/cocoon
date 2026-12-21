@@ -4,15 +4,17 @@
    builder scheduler, CI.
 2. **Game data** (pipeline built; updated automatically each day from the newest app's
    content):
-   CSV extraction pipeline → validated `@cocoon/game-data` bundle. Later: super and seasonal
-   troops, supercharges, Town Hall weapons, guardians.
+   CSV extraction pipeline → validated `@cocoon/game-data` bundle, with super troops, Town Hall
+   weapons and guardians. Ids follow the files' `GlobalID` column where there is one, checked
+   against public Town Hall 18 village exports. Later: seasonal troops, supercharges.
 3. **Planner** (v2 done): saved villages; remaining cost, time and progress per category up to
    any Town Hall, with each Town Hall upgrade scheduled ("max first" or "rush"); one builder,
    Laboratory and Pet House schedule sharing a wallet (storage + daily income); Gold Pass time
    boosts and potions; a rush check against the Town Hall below; research, pets and heroes wait
    for the Laboratory, Pet House or Hero Hall level they need; savings stop at what storages
    hold; Books and Hammers go to the longest upgrades they can do; an upgrade tracker keeps the
-   village current between exports. Next: a real village export to test the assumptions against.
+   village current between exports; guardians (Longshot, Smasher, Logger) take a builder, like
+   heroes. Next: a real village export to test the assumptions against.
 4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
    Hall's room, with super troops (two kinds boosted at most), and shares them by link; a spell
    calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building

@@ -14,6 +14,8 @@ export const DATA_FILES = {
   superLicences: "logic/super_licences.csv",
   weapons: "logic/weapons.csv",
   builderBaseStages: "logic/bb_stages.csv",
+  guardians: "logic/guardians.csv",
+  upgradeData: "logic/upgrade_data.csv",
   texts: "localization/texts.csv",
 } as const;
 

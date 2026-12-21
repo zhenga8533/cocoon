@@ -16,6 +16,7 @@ const exportOf = (tag: string): VillageExport => ({
   heroes: [],
   pets: [],
   equipment: [],
+  guardians: [],
 });
 
 const remote = (id: string, updatedAt: number, label = id): SyncedVillage => ({

@@ -1,4 +1,4 @@
-import { FACING_STEP, isHall, LAYOUT_SIZE, type Layout } from "@cocoon/core";
+import { FACING_STEP, fromLegacyId, isHall, LAYOUT_SIZE, type Layout } from "@cocoon/core";
 import type { GameDataBundle, Village } from "@cocoon/game-data";
 import { z } from "zod";
 import { create } from "zustand";
@@ -73,8 +73,25 @@ export const useLayouts = create<LayoutState>()(
     }),
     {
       name: "cocoon:layouts",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
+      // Version 1 stored buildings and traps under old, row-based ids.
+      migrate(persisted, version) {
+        if (version >= 2) return persisted;
+        const stored = (persisted ?? {}) as { layouts?: Record<string, unknown> };
+        const layouts = Object.fromEntries(
+          Object.entries(stored.layouts ?? {}).map(([id, value]) => {
+            const parsed = SavedLayout.safeParse(value);
+            if (!parsed.success) return [id, value];
+            const placements = parsed.data.placements.map((p) => ({
+              ...p,
+              id: fromLegacyId(p.id),
+            }));
+            return [id, { ...parsed.data, placements }];
+          }),
+        );
+        return { ...stored, layouts };
+      },
       // Keep only layouts that still parse.
       merge(persisted, current) {
         const stored = (persisted ?? {}) as { layouts?: Record<string, unknown> };

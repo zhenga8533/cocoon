@@ -70,7 +70,7 @@ describe("super troops", () => {
     expect(supers).toHaveLength(bundle.superTroopBoosts?.troops.length ?? -1);
     expect(armyUnits(bundle).get("superTroops")).toEqual(supers);
     expect(superItem("super-barbarian")).toMatchObject({
-      id: 4_000_044,
+      id: 4_000_026,
       name: "Super Barbarian",
       kind: "troop",
       housingSpace: 5,
@@ -78,7 +78,7 @@ describe("super troops", () => {
     expect(supers.slice(0, 3).map((i) => i.name)).toEqual([
       "Super Barbarian",
       "Super Archer",
-      "Super Giant",
+      "Super Wall Breaker",
     ]);
   });
 

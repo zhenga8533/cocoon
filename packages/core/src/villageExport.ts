@@ -8,7 +8,7 @@ import { z } from "zod";
  * anonymised ones in test/fixtures) before relying on more fields. Unknown keys are kept.
  */
 export const VillageExportItem = z.looseObject({
-  /** Global data id: class * 1_000_000 + row index in the game's CSV for that class. */
+  /** The item's global id (see `@cocoon/game-data`): class * 1_000_000 plus its number. */
   data: z.number().int().nonnegative(),
   lvl: z.number().int().nonnegative().optional(),
   /** How many of this item are at this level (walls, for example). */
@@ -31,6 +31,7 @@ export const VillageExport = z.looseObject({
   heroes: items,
   pets: items,
   equipment: items,
+  guardians: items,
 });
 export type VillageExport = z.infer<typeof VillageExport>;
 
@@ -73,6 +74,7 @@ export function summarizeVillageExport(village: VillageExport): VillageExportSum
     village.heroes,
     village.pets,
     village.equipment,
+    village.guardians,
   ].flat();
   return {
     tag: village.tag,

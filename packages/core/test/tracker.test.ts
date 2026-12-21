@@ -58,6 +58,7 @@ const village = (changes: Partial<VillageExport> = {}): VillageExport => ({
   heroes: [],
   pets: [{ data: 30, lvl: 1, timer: 300 }],
   equipment: [],
+  guardians: [],
   ...changes,
 });
 

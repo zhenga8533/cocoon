@@ -49,10 +49,15 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
 
 ### Conventions in the bundle
 
-- **ids** are the game's global ids (`class base + row`), the same numbers as the `data` field of
-  the in-game village export, so imported villages map straight onto items.
+- **ids** are the game's global ids, the same numbers as the `data` field of the in-game village
+  export, so imported villages map straight onto items. Files with a `GlobalID` column (buildings,
+  troops, traps and spells, which are no longer in id order) state them; in the others an entry's
+  id is its file's class base plus its row.
+- **Guardians** (`kind: "guardian"`) come from `logic/guardians.csv`; their costs and times are in
+  the `logic/upgrade_data.csv` track each one names. Nothing states which Town Hall unlocks one:
+  it is taken to be the one its first upgrade needs.
 - **Every level holds the cost and time of reaching it.** Buildings and traps already work that
-  way in the source; research items (troops, spells, heroes, pets, equipment) store the cost of
+  way in the source; research items (troops, spells, heroes, pets, equipment, guardians) store the cost of
   the _next_ level on each row, so the pipeline shifts them. Level 1 of a research item is its
   unlock and costs nothing.
 - **`hallLevel`** is the Town Hall (Builder Hall for builder base items) needed for that level.

@@ -18,6 +18,7 @@ export function createSampleVillage(bundle: GameDataBundle, townHallLevel: numbe
     heroes: [],
     pets: [],
     equipment: [],
+    guardians: [],
   };
   const listFor = {
     building: village.buildings,
@@ -27,6 +28,7 @@ export function createSampleVillage(bundle: GameDataBundle, townHallLevel: numbe
     hero: village.heroes,
     pet: village.pets,
     equipment: village.equipment,
+    guardian: village.guardians,
   } as const;
 
   let upgrading = 0;

@@ -15,7 +15,7 @@ research planning, builder scheduling, calculators and base layouts.
 Early scaffold. Working today:
 
 - **Planner:** import your village export (or try a made-up sample at any Town Hall) and plan up
-  to any Town Hall: progress per category, resources still to spend (and days of income), a
+  to any Town Hall, guardians included: progress per category, resources still to spend (and days of income), a
   builder / Laboratory / Pet House timeline with Town Hall upgrades, Gold Pass boosts, potions
   and income, a rush check, and every upgrade left. Villages are saved in your browser, and synced across
   your devices once you sign in.

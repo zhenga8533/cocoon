@@ -33,7 +33,7 @@ describe.runIf(existsSync(path))("committed game-data.json", () => {
   it("covers every kind in the home village", () => {
     const kinds = new Set(bundle.items.filter((i) => i.village === "home").map((i) => i.kind));
     expect([...kinds].sort()).toEqual(
-      ["building", "equipment", "hero", "pet", "spell", "trap", "troop"].sort(),
+      ["building", "equipment", "guardian", "hero", "pet", "spell", "trap", "troop"].sort(),
     );
   });
 });

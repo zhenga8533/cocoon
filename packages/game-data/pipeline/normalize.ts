@@ -40,7 +40,7 @@ export interface BundleResult {
   warnings: string[];
 }
 
-/** Global id of an entry is its file's class base plus its row among the file's entries. */
+/** Each file's class base: global ids of its entries fall in `[base, base + 1_000_000)`. */
 const ID_BASE = {
   buildings: 1_000_000,
   characters: 4_000_000,
@@ -49,6 +49,7 @@ const ID_BASE = {
   heroes: 28_000_000,
   pets: 73_000_000,
   equipment: 90_000_000,
+  guardians: 107_000_000,
 } as const;
 
 const RESOURCES: Readonly<Record<string, Resource>> = {
@@ -88,6 +89,20 @@ export class PipelineError extends Error {
     super(`${context}: ${message}`);
     this.name = "PipelineError";
   }
+}
+
+/**
+ * An entry's global id, the `data` of the in-game village export. Newer files state it in a
+ * `GlobalID` column and are no longer in id order; older ones leave it to the row: the file's class
+ * base plus the entry's row among the file's entries.
+ */
+export function globalIdOf(base: number, entry: CsvEntry, context: string): number {
+  const stated = entryValue(entry, "GlobalID");
+  if (stated === undefined) return base + entry.index;
+  if (typeof stated !== "number" || stated < base || stated >= base + 1_000_000) {
+    throw new PipelineError(`${context}/${entry.name}`, `GlobalID ${stated} is outside its class`);
+  }
+  return stated;
 }
 
 const int = (row: CsvRow | undefined, column: string): number | undefined => {
@@ -274,7 +289,7 @@ export function buildBundle(input: BundleInput): BundleResult {
       if (!levels.length) return;
     }
     items.push({
-      id: base + entry.index,
+      id: globalIdOf(base, entry, kind),
       key: slug(name) + (village === "builderBase" ? "-bb" : ""),
       name,
       ...(tid ? { tid } : {}),
@@ -421,7 +436,12 @@ export function buildBundle(input: BundleInput): BundleResult {
         durationSeconds: below ? durationOf(below) : 0,
         hallLevel: previousHall,
         ...(need.building && need.level && need.level > 0
-          ? { requires: { id: ID_BASE.buildings + need.building.index, level: need.level } }
+          ? {
+              requires: {
+                id: globalIdOf(ID_BASE.buildings, need.building, "buildings"),
+                level: need.level,
+              },
+            }
           : {}),
         ...(stats && int(row, "Hitpoints") !== undefined
           ? { hitpoints: int(row, "Hitpoints") }
@@ -606,10 +626,62 @@ export function buildBundle(input: BundleInput): BundleResult {
       if (heroName && !heroEntry) warnings.push(`${context}: unknown hero "${heroName}"`);
       const rarity = text(entryValue(entry, "Rarity"))?.toLowerCase();
       push(entry, ID_BASE.equipment, "equipment", "home", levels, {
-        ...(heroEntry ? { hero: ID_BASE.heroes + heroEntry.index } : {}),
+        ...(heroEntry ? { hero: globalIdOf(ID_BASE.heroes, heroEntry, "heroes") } : {}),
         ...(rarity === "common" || rarity === "epic" || rarity === "legendary" ? { rarity } : {}),
       });
     }
+  }
+
+  // Guardians name an upgrade track in `logic/upgrade_data.csv` (`UpgradeData`), shared between
+  // some of them. Like research, row N of the track is what going from level N to N + 1 takes.
+  const tracks = new Map(tables.upgradeData.entries.map((entry) => [entry.name, entry]));
+  for (const entry of tables.guardians.entries) {
+    if (entryValue(entry, "Deprecated")) continue;
+    const context = `guardians/${entry.name}`;
+    const trackName = text(entryValue(entry, "UpgradeData"));
+    const track = trackName === undefined ? undefined : tracks.get(trackName);
+    if (!track) {
+      warnings.push(`${context}: unknown upgrade data "${trackName}", skipped`);
+      continue;
+    }
+    let resourceName = entryValue(track, "UpgradeResource");
+    const steps = track.rows.map((row) => {
+      resourceName = row.UpgradeResource ?? resourceName;
+      const [d = 0, h = 0, m = 0, s = 0] = ["Days", "Hours", "Minutes", "Seconds"].map(
+        (unit) => int(row, `UpgradeTime${unit}`) ?? 0,
+      );
+      return {
+        cost: cost(int(row, "UpgradeCost"), resourceName, context),
+        durationSeconds: d * 86_400 + h * 3_600 + m * 60 + s,
+        hall: int(row, "RequiredTownHallLevel"),
+      };
+    });
+    // Nothing states the hall that unlocks a guardian: it is taken to be the one its first
+    // upgrade needs.
+    const unlockHall = steps[0]?.hall;
+    if (unlockHall === undefined) {
+      warnings.push(`${context}: no hall requirement for level 1, skipped`);
+      continue;
+    }
+    if (steps.length < entry.rows.length - 1) {
+      warnings.push(
+        `${context}: ${entry.rows.length} levels but ${steps.length} upgrades; ` +
+          `kept levels 1-${steps.length + 1}`,
+      );
+    }
+    const levels: UpgradeLevel[] = [];
+    let hall = unlockHall;
+    for (let i = 0; i < Math.min(entry.rows.length, steps.length + 1); i++) {
+      const step = steps[i - 1];
+      hall = Math.max(hall, step?.hall ?? hall);
+      levels.push({
+        level: i + 1,
+        cost: step?.cost ?? [],
+        durationSeconds: step?.durationSeconds ?? 0,
+        hallLevel: hall,
+      });
+    }
+    push(entry, ID_BASE.guardians, "guardian", "home", levels);
   }
 
   // An entry that repeats another of the same kind under the same name is a copy (such as an
@@ -639,10 +711,18 @@ export function buildBundle(input: BundleInput): BundleResult {
     if (keys.has(item.key)) throw new PipelineError("keys", `duplicate key "${item.key}"`);
     keys.add(item.key);
   }
+  const ids = new Set<number>();
+  for (const item of items) {
+    if (ids.has(item.id)) throw new PipelineError("ids", `duplicate id ${item.id} (${item.key})`);
+    ids.add(item.id);
+  }
 
   // Super troops, paired with the troop each is a boost of.
   const troopsByEntry = new Map(
-    tables.characters.entries.map((entry) => [entry.name, ID_BASE.characters + entry.index]),
+    tables.characters.entries.map((entry) => [
+      entry.name,
+      globalIdOf(ID_BASE.characters, entry, "characters"),
+    ]),
   );
   const itemIds = new Set(items.map((item) => item.id));
   const superList: SuperTroop[] = [];
@@ -663,7 +743,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     if (keys.has(key)) throw new PipelineError("keys", `duplicate key "${key}"`);
     keys.add(key);
     superList.push({
-      id: ID_BASE.characters + replacement.index,
+      id: globalIdOf(ID_BASE.characters, replacement, "characters"),
       key,
       name,
       ...(tid ? { tid } : {}),
@@ -706,7 +786,7 @@ export function readBuilderBaseStages(
   const buildingIds = new Map<string, number>();
   const defenses: number[] = [];
   for (const entry of tables.buildings.entries) {
-    const id = ID_BASE.buildings + entry.index;
+    const id = globalIdOf(ID_BASE.buildings, entry, "buildings");
     if (!ids.has(id) || villageOf(entry) !== "builderBase") continue;
     buildingIds.set(entry.name, id);
     if (text(entryValue(entry, "BuildingClass")) === "Defense") defenses.push(id);
