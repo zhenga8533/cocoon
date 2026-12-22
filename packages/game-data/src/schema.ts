@@ -399,9 +399,12 @@ export type CapitalDistrict = z.infer<typeof CapitalDistrict>;
  * stands in one district, which its hall caps.
  */
 export const CapitalUnit = z.object({
-  key: z.string().min(1),
+  /** `capital-` and the name, apart from the home village's troops of the same name. */
+  key: z.string().regex(/^capital-[a-z0-9-]+$/),
   name: z.string().min(1),
   kind: z.enum(["troop", "spell"]),
+  /** Its icon in the game files, from `IconSWF` and `IconExportName`. */
+  icon: ArtRef.optional(),
   /** The building that trains or brews it, by its name in the game files. */
   building: z.string().min(1),
   districtId: z.number().int(),

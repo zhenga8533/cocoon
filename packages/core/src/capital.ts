@@ -40,6 +40,7 @@ export function capitalProgress(
       .filter((unit) => unit.kind === kind)
       .map((unit) => ({
         name: unit.name,
+        artKey: unit.key,
         level: capitalUnitLevel(unit.hallLevels, halls.get(unit.districtId) ?? 0),
         maxLevel: unit.hallLevels.length,
       }));

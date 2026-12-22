@@ -159,8 +159,9 @@ function UnitIcon({ unit, className }: { unit: UnitProgress; className: string }
       {unit.name.charAt(0)}
     </span>
   );
-  return unit.item ? (
-    <GameIcon artKey={unit.item.key} level={unit.level} className={className} fallback={fallback} />
+  const artKey = unit.artKey ?? unit.item?.key;
+  return artKey ? (
+    <GameIcon artKey={artKey} level={unit.level} className={className} fallback={fallback} />
   ) : (
     fallback
   );

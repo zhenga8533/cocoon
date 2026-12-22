@@ -30,7 +30,7 @@ const capital: ClanCapital = {
   ],
   units: [
     {
-      key: "battle-ram",
+      key: "capital-battle-ram",
       name: "Battle Ram",
       kind: "troop",
       building: "Battle Ram Barracks",
@@ -38,7 +38,7 @@ const capital: ClanCapital = {
       hallLevels: [1, 2, 3, 4, 5],
     },
     {
-      key: "minion-horde",
+      key: "capital-minion-horde",
       name: "Minion Horde",
       kind: "troop",
       building: "Minion Barracks",
@@ -46,7 +46,7 @@ const capital: ClanCapital = {
       hallLevels: [2, 2, 3, 4, 5],
     },
     {
-      key: "jump-spell",
+      key: "capital-jump-spell",
       name: "Jump Spell",
       kind: "spell",
       building: "Jump Spell Factory",
@@ -81,8 +81,8 @@ describe("capitalProgress", () => {
     expect(progress.hallsTotal).toBe(20);
     const [troops, spells] = progress.groups;
     expect(troops?.units).toEqual([
-      { name: "Battle Ram", level: 3, maxLevel: 5 },
-      { name: "Minion Horde", level: 3, maxLevel: 5 },
+      { name: "Battle Ram", artKey: "capital-battle-ram", level: 3, maxLevel: 5 },
+      { name: "Minion Horde", artKey: "capital-minion-horde", level: 3, maxLevel: 5 },
     ]);
     expect(troops).toMatchObject({ title: "Troops", done: 6, total: 10 });
     expect(spells).toMatchObject({ title: "Spells", done: 0, total: 5 });

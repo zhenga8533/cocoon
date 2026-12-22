@@ -31,6 +31,8 @@ export interface UnitProgress {
   maxLevel: number;
   /** The game-data item, when the bundle knows this unit. */
   item?: Upgradable;
+  /** The art to show, for a unit that isn't an item (Clan Capital troops); else the item's key. */
+  artKey?: string;
   equipment?: UnitProgress[];
 }
 

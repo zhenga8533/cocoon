@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-21T22:54:13.810Z",
+  "extractedAt": "2026-12-22T02:03:23.614Z",
   "items": [
     {
       "id": 1000001,
@@ -64639,9 +64639,13 @@
     ],
     "units": [
       {
-        "key": "super-barbarian",
+        "key": "capital-super-barbarian",
         "name": "Super Barbarian",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_barbarian"
+        },
         "building": "Super Barbarian Barracks",
         "districtId": 70000001,
         "hallLevels": [
@@ -64653,9 +64657,13 @@
         ]
       },
       {
-        "key": "sneaky-archers",
+        "key": "capital-sneaky-archers",
         "name": "Sneaky Archers",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_stealthy_archer_group_cc"
+        },
         "building": "Sneaky Archer Barracks",
         "districtId": 70000001,
         "hallLevels": [
@@ -64667,9 +64675,13 @@
         ]
       },
       {
-        "key": "super-giant",
+        "key": "capital-super-giant",
         "name": "Super Giant",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_giant"
+        },
         "building": "Super Giant Barracks",
         "districtId": 70000001,
         "hallLevels": [
@@ -64681,9 +64693,13 @@
         ]
       },
       {
-        "key": "battle-ram",
+        "key": "capital-battle-ram",
         "name": "Battle Ram",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_battleram_cc"
+        },
         "building": "Battle Ram Barracks",
         "districtId": 70000001,
         "hallLevels": [
@@ -64695,9 +64711,13 @@
         ]
       },
       {
-        "key": "minion-horde",
+        "key": "capital-minion-horde",
         "name": "Minion Horde",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_minion_horde_cc"
+        },
         "building": "Minion Barracks",
         "districtId": 70000001,
         "hallLevels": [
@@ -64709,9 +64729,13 @@
         ]
       },
       {
-        "key": "super-wizard",
+        "key": "capital-super-wizard",
         "name": "Super Wizard",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_wizard"
+        },
         "building": "Super Wizard Barracks",
         "districtId": 70000002,
         "hallLevels": [
@@ -64723,9 +64747,13 @@
         ]
       },
       {
-        "key": "rocket-balloons",
+        "key": "capital-rocket-balloons",
         "name": "Rocket Balloons",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_balloon_cc"
+        },
         "building": "Rocket Balloon Barracks",
         "districtId": 70000003,
         "hallLevels": [
@@ -64737,9 +64765,13 @@
         ]
       },
       {
-        "key": "skeleton-barrels",
+        "key": "capital-skeleton-barrels",
         "name": "Skeleton Barrels",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_skeletonBarrel_cc"
+        },
         "building": "Skeleton Barrel Barracks",
         "districtId": 70000003,
         "hallLevels": [
@@ -64751,9 +64783,13 @@
         ]
       },
       {
-        "key": "flying-fortress",
+        "key": "capital-flying-fortress",
         "name": "Flying Fortress",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_flyingFortress_cc"
+        },
         "building": "Flying Fortress Barracks",
         "districtId": 70000003,
         "hallLevels": [
@@ -64765,9 +64801,13 @@
         ]
       },
       {
-        "key": "raid-cart",
+        "key": "capital-raid-cart",
         "name": "Raid Cart",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_siegeCart_cc"
+        },
         "building": "Raid Cart Barracks",
         "districtId": 70000004,
         "hallLevels": [
@@ -64779,9 +64819,13 @@
         ]
       },
       {
-        "key": "power-pekka",
+        "key": "capital-power-pekka",
         "name": "Power P.E.K.K.A",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_electric_pekka"
+        },
         "building": "Super PEKKA Barracks",
         "districtId": 70000004,
         "hallLevels": [
@@ -64793,9 +64837,13 @@
         ]
       },
       {
-        "key": "hog-raiders",
+        "key": "capital-hog-raiders",
         "name": "Hog Raiders",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_hog_raiders_cc"
+        },
         "building": "Hog Rider Barracks",
         "districtId": 70000005,
         "hallLevels": [
@@ -64807,9 +64855,13 @@
         ]
       },
       {
-        "key": "super-dragon",
+        "key": "capital-super-dragon",
         "name": "Super Dragon",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_dragon"
+        },
         "building": "Super Dragon Barracks",
         "districtId": 70000005,
         "hallLevels": [
@@ -64821,9 +64873,13 @@
         ]
       },
       {
-        "key": "mountain-golem",
+        "key": "capital-mountain-golem",
         "name": "Mountain Golem",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_king_golem_cc"
+        },
         "building": "Mountain Golem Barracks",
         "districtId": 70000006,
         "hallLevels": [
@@ -64835,9 +64891,13 @@
         ]
       },
       {
-        "key": "inferno-dragon",
+        "key": "capital-inferno-dragon",
         "name": "Inferno Dragon",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_infernodragon"
+        },
         "building": "Inferno Dragon Barracks",
         "districtId": 70000007,
         "hallLevels": [
@@ -64848,9 +64908,13 @@
         ]
       },
       {
-        "key": "super-miner",
+        "key": "capital-super-miner",
         "name": "Super Miner",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_elite_miner"
+        },
         "building": "Super Miner Barracks",
         "districtId": 70000008,
         "hallLevels": [
@@ -64861,9 +64925,13 @@
         ]
       },
       {
-        "key": "mega-sparky",
+        "key": "capital-mega-sparky",
         "name": "Mega Sparky",
         "kind": "troop",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_unit_zappywagon"
+        },
         "building": "Mega Sparky Barracks",
         "districtId": 70000008,
         "hallLevels": [
@@ -64874,9 +64942,13 @@
         ]
       },
       {
-        "key": "healing-spell",
+        "key": "capital-healing-spell",
         "name": "Healing Spell",
         "kind": "spell",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_spell_cc_heal"
+        },
         "building": "Heal Spell Factory",
         "districtId": 70000002,
         "hallLevels": [
@@ -64888,9 +64960,13 @@
         ]
       },
       {
-        "key": "jump-spell",
+        "key": "capital-jump-spell",
         "name": "Jump Spell",
         "kind": "spell",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_spell_cc_jump"
+        },
         "building": "Jump Spell Factory",
         "districtId": 70000002,
         "hallLevels": [
@@ -64902,9 +64978,13 @@
         ]
       },
       {
-        "key": "lightning-spell",
+        "key": "capital-lightning-spell",
         "name": "Lightning Spell",
         "kind": "spell",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_spell_cc_lightning"
+        },
         "building": "Lightning Spell Factory",
         "districtId": 70000003,
         "hallLevels": [
@@ -64916,9 +64996,13 @@
         ]
       },
       {
-        "key": "frost-spell",
+        "key": "capital-frost-spell",
         "name": "Frost Spell",
         "kind": "spell",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_spell_cc_frost"
+        },
         "building": "Frost Spell Factory",
         "districtId": 70000004,
         "hallLevels": [
@@ -64930,9 +65014,13 @@
         ]
       },
       {
-        "key": "rage-spell",
+        "key": "capital-rage-spell",
         "name": "Rage Spell",
         "kind": "spell",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_spell_cc_rage"
+        },
         "building": "Rage Spell Factory",
         "districtId": 70000005,
         "hallLevels": [
@@ -64944,9 +65032,13 @@
         ]
       },
       {
-        "key": "graveyard-spell",
+        "key": "capital-graveyard-spell",
         "name": "Graveyard Spell",
         "kind": "spell",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_spell_cc_graveyard"
+        },
         "building": "Graveyard Spell Factory",
         "districtId": 70000007,
         "hallLevels": [
@@ -64957,9 +65049,13 @@
         ]
       },
       {
-        "key": "endless-haste-spell",
+        "key": "capital-endless-haste-spell",
         "name": "Endless Haste Spell",
         "kind": "spell",
+        "icon": {
+          "file": "sc/ui.sc",
+          "name": "icon_spell_cc_speed"
+        },
         "building": "Endless Haste Spell Factory",
         "districtId": 70000008,
         "hallLevels": [

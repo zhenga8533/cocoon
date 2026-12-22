@@ -8,6 +8,7 @@ Every icon is drawn from the game's own files at build time and served by the ap
 | Items                                              | Game file                             |
 | -------------------------------------------------- | ------------------------------------- |
 | Troops, spells, heroes, pets, equipment, resources | `sc/ui.sc`                            |
+| Clan Capital troops and spells                     | `sc/ui.sc`                            |
 | Buildings and traps, at every level                | `sc/buildings.sc`, `sc/buildings2.sc` |
 
 ## Icons from the game files
@@ -21,7 +22,9 @@ the bundle:
 
 - Research items name an icon: `characters.csv` has `IconSWF = sc/ui.sc` and
   `IconExportName = icon_unit_barbarian`, and so on for spells, heroes, pets and equipment. It
-  becomes the item's `icon`. `resources.csv` does the same for resources (`resourceIcons`).
+  becomes the item's `icon`. `resources.csv` does the same for resources (`resourceIcons`), and
+  `capital_characters.csv` and `capital_spells.csv` for the Clan Capital's troops and spells
+  (`capital.units`, keyed `capital-<name>` apart from home troops of the same name).
 - Buildings and traps name, per level, the art the village shows: `SWF = sc/buildings.sc`,
   `ExportName = basic_turret_lvl21`, and for buildings the ground drawn under it,
   `ExportNameBase = basic_cannon_lvl11_base`, kept in `sc/building_bases.sc`. It becomes each
