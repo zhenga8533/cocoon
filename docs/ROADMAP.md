@@ -5,8 +5,9 @@
 2. **Game data** (pipeline built; updated automatically each day from the newest app's
    content):
    CSV extraction pipeline → validated `@cocoon/game-data` bundle, with super troops, Town Hall
-   weapons, guardians, supercharges and the Clan Capital's districts, troops and spells. Ids follow the files' `GlobalID` column where there is one, checked
-   against public Town Hall 18 village exports. Later: seasonal troops.
+   weapons, guardians, supercharges, seasonal troops and spells, and the Clan Capital's districts,
+   troops and spells. Ids follow the files' `GlobalID` column where there is one, checked
+   against public Town Hall 18 village exports.
 3. **Planner** (v2 done): saved villages; remaining cost, time and progress per category up to
    any Town Hall, with each Town Hall upgrade scheduled ("max first" or "rush"); one builder,
    Laboratory and Pet House schedule sharing a wallet (storage + daily income); Gold Pass time

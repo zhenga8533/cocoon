@@ -9,6 +9,7 @@ Every icon is drawn from the game's own files at build time and served by the ap
 | -------------------------------------------------- | ------------------------------------- |
 | Troops, spells, heroes, pets, equipment, resources | `sc/ui.sc`                            |
 | Clan Capital troops and spells                     | `sc/ui.sc`                            |
+| Seasonal troops and spells                         | `sc/ui.sc`                            |
 | Buildings and traps, at every level                | `sc/buildings.sc`, `sc/buildings2.sc` |
 
 ## Icons from the game files

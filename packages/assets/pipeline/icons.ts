@@ -118,6 +118,9 @@ for (const item of bundle.items) {
 for (const troop of bundle.superTroopBoosts?.troops ?? []) {
   if (troop.icon) jobs.push({ key: troop.key, level: 1, layers: [troop.icon] });
 }
+for (const troop of bundle.seasonalTroops ?? []) {
+  if (troop.icon) jobs.push({ key: troop.key, level: 1, layers: [troop.icon] });
+}
 for (const unit of bundle.capital?.units ?? []) {
   if (unit.icon) jobs.push({ key: unit.key, level: 1, layers: [unit.icon] });
 }
