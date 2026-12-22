@@ -134,7 +134,7 @@ bundle them, so there is no per-package build step.
 | `components/`      | Pieces shared by pages (village import, sample village)                                |
 | `ui/`              | Cocoon's UI kit: small components on Base UI, styled with the theme tokens             |
 | `villages.ts`      | Saved villages and their plan settings (Zustand, persisted, validated on load)         |
-| `deviceStorage.ts` | Where every saved store is kept: follows other open tabs, reports failed saves           |
+| `deviceStorage.ts` | Where every saved store is kept: follows other open tabs, reports failed saves         |
 | `villageNames.ts`  | Player names for saved villages, looked up by tag; local, never synced                 |
 | `equipmentPlan.ts` | An equipment ore plan per saved village (Zustand, persisted, validated on load)        |
 | `backup.ts`        | Backup files: what they hold, and what restoring one would change (pure, then applied) |
