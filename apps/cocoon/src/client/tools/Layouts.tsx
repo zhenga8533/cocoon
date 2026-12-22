@@ -32,7 +32,8 @@ import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Field } from "../ui/Field";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
-import type { SavedVillage } from "../villages";
+import { useVillageLabel } from "../villageNames";
+import { type SavedVillage, useVillages } from "../villages";
 import { LayoutEditor } from "./LayoutEditor";
 import { TownHallSelect } from "./TownHallSelect";
 import { VILLAGE_OPTIONS } from "./villages";
@@ -116,7 +117,14 @@ function LayoutList({
   const layouts = useLayouts((state) => state.layouts);
   const create = useLayouts((state) => state.create);
   const remove = useLayouts((state) => state.remove);
-  const list = Object.values(layouts).toSorted((a, b) => b.updatedAt - a.updatedAt);
+  const villages = useVillages((state) => state.villages);
+  const labelOf = useVillageLabel();
+  // The picked village's first, then by last change.
+  const list = Object.values(layouts).toSorted(
+    (a, b) =>
+      (saved ? Number(b.villageId === saved.id) - Number(a.villageId === saved.id) : 0) ||
+      b.updatedAt - a.updatedAt,
+  );
   const maxBuilderHall = maxHallLevel(bundle, "builderBase");
   const [chosenBuilderHall, setBuilderHall] = useState<number | null>(null);
   const builderHall =
@@ -126,12 +134,12 @@ function LayoutList({
   const hall = hallName(village);
 
   const start = () => {
-    const id = create(`${hall} ${level} layout`, newLayout(bundle, level, village));
+    const id = create(`${hall} ${level} layout`, newLayout(bundle, level, village), saved?.id);
     navigate({ search: (prev) => ({ ...prev, layout: id }) });
   };
   const generate = () => {
     const layout = generateLayout(bundle, level, { seed: newSeed(), village });
-    const id = create(`${hall} ${level} base`, layout);
+    const id = create(`${hall} ${level} base`, layout, saved?.id);
     navigate({ search: (prev) => ({ ...prev, layout: id }) });
   };
 
@@ -182,35 +190,39 @@ function LayoutList({
           <p className="text-muted text-sm">None yet.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
-            {list.map((layout) => (
-              <li key={layout.id} className="flex items-center gap-3 py-2">
-                <Link
-                  from="/tools"
-                  search={(prev) => ({ ...prev, layout: layout.id })}
-                  className="flex min-w-0 flex-1 flex-col hover:text-accent"
-                >
-                  <span className="truncate font-medium">{layout.name || "Untitled"}</span>
-                  <span className="text-muted text-xs">
-                    {hallName(layoutVillage(layout))} {layout.townHall} · {layout.placements.length}{" "}
-                    placed · changed{" "}
-                    {new Date(layout.updatedAt).toLocaleDateString(undefined, {
-                      dateStyle: "medium",
-                    })}
-                  </span>
-                </Link>
-                <ConfirmDialog
-                  trigger={
-                    <Button variant="ghost" size="icon" aria-label={`Delete ${layout.name}`}>
-                      <Trash2 aria-hidden />
-                    </Button>
-                  }
-                  title={`Delete ${layout.name || "this layout"}?`}
-                  description="It's only kept in this browser, so it can't be brought back."
-                  confirmLabel="Delete"
-                  onConfirm={() => remove(layout.id)}
-                />
-              </li>
-            ))}
+            {list.map((layout) => {
+              const forVillage = layout.villageId && villages[layout.villageId];
+              return (
+                <li key={layout.id} className="flex items-center gap-3 py-2">
+                  <Link
+                    from="/tools"
+                    search={(prev) => ({ ...prev, layout: layout.id })}
+                    className="flex min-w-0 flex-1 flex-col hover:text-accent"
+                  >
+                    <span className="truncate font-medium">{layout.name || "Untitled"}</span>
+                    <span className="text-muted text-xs">
+                      {forVillage && <>{labelOf(forVillage)} · </>}
+                      {hallName(layoutVillage(layout))} {layout.townHall} ·{" "}
+                      {layout.placements.length} placed · changed{" "}
+                      {new Date(layout.updatedAt).toLocaleDateString(undefined, {
+                        dateStyle: "medium",
+                      })}
+                    </span>
+                  </Link>
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${layout.name}`}>
+                        <Trash2 aria-hidden />
+                      </Button>
+                    }
+                    title={`Delete ${layout.name || "this layout"}?`}
+                    description="It's only kept in this browser, so it can't be brought back."
+                    confirmLabel="Delete"
+                    onConfirm={() => remove(layout.id)}
+                  />
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
@@ -230,6 +242,7 @@ function SavedLayoutEditor({ bundle, saved }: { bundle: GameDataBundle; saved: S
         onTownHallChange={(townHall) => update(saved.id, { townHall })}
         layout={saved}
       />
+      <ForVillage saved={saved} />
       <GameLink saved={saved} />
       <LayoutEditor
         key={saved.id}
@@ -238,6 +251,27 @@ function SavedLayoutEditor({ bundle, saved }: { bundle: GameDataBundle; saved: S
         onChange={(layout) => update(saved.id, { placements: layout.placements })}
       />
     </div>
+  );
+}
+
+/** Which saved village a layout is for, so it's listed on that village's page. */
+function ForVillage({ saved }: { saved: SavedLayout }) {
+  const villages = Object.values(useVillages((state) => state.villages));
+  const setVillage = useLayouts((state) => state.setVillage);
+  const labelOf = useVillageLabel();
+  if (villages.length === 0) return null;
+  const known = villages.some((v) => v.id === saved.villageId);
+  return (
+    <Field label="Made for" className="justify-start">
+      <Select
+        value={known ? (saved.villageId ?? "") : ""}
+        onValueChange={(id) => setVillage(saved.id, id || null)}
+        options={[
+          { value: "", label: "Any village" },
+          ...villages.map((v) => ({ value: v.id, label: labelOf(v) })),
+        ]}
+      />
+    </Field>
   );
 }
 

@@ -7,6 +7,7 @@ import { EmptyState } from "../components/EmptyState";
 import { GameIcon } from "../components/GameIcon";
 import { PlayerLink } from "../components/TagLink";
 import { useGameData } from "../gameData";
+import { layoutsFor, useLayouts } from "../layouts";
 import { Planner } from "../planner/Planner";
 import { PlannerSkeleton } from "../planner/PlannerSkeleton";
 import { BUILDER_BASE_PARAM } from "../planner/views";
@@ -18,6 +19,9 @@ import { Tabs } from "../ui/Tabs";
 import { useTitle } from "../useTitle";
 import { useVillageLabel } from "../villageNames";
 import { useVillages, villageIdFromSlug, villageSlug } from "../villages";
+
+/** Layouts listed on the page; the layout tool has the rest. */
+const LAYOUTS_SHOWN = 4;
 
 /** The tools that fill in from a village; the Builder Base has some of them. */
 const TOOLS = [
@@ -40,6 +44,7 @@ export function VillagePage() {
   const saved = villages[id];
   const labelOf = useVillageLabel();
   const label = saved && labelOf(saved);
+  const allLayouts = useLayouts((state) => state.layouts);
   const gameData = useGameData();
   const navigate = useNavigate({ from: "/villages/$villageSlug" });
   useTitle(label ?? "Village not found");
@@ -78,6 +83,7 @@ export function VillagePage() {
   const village: Village =
     villageParam === BUILDER_BASE_PARAM && builderHall > 0 ? "builderBase" : "home";
   const words = VILLAGE_WORDS[village];
+  const layouts = layoutsFor(allLayouts, saved.id, village);
   const townHall = gameData.data ? hallLevelOf(gameData.data, saved.village, village) : 0;
   const planner = gameData.data && (
     <Planner
@@ -167,6 +173,35 @@ export function VillagePage() {
           </Link>
         ))}
       </nav>
+      {layouts.length > 0 && (
+        <nav aria-label="Layouts for this village" className="flex flex-wrap items-center gap-2">
+          <span className="text-muted text-sm">Its layouts</span>
+          {layouts.slice(0, LAYOUTS_SHOWN).map((layout) => (
+            <Link
+              key={layout.id}
+              to="/tools"
+              search={{ view: "layouts", layout: layout.id }}
+              className={buttonVariants({
+                variant: "secondary",
+                size: "sm",
+                className: "max-w-56 shrink",
+              })}
+            >
+              <LayoutGrid aria-hidden />
+              <span className="truncate">{layout.name || "Untitled"}</span>
+            </Link>
+          ))}
+          {layouts.length > LAYOUTS_SHOWN && (
+            <Link
+              to="/tools"
+              search={{ view: "layouts" }}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              All {layouts.length}
+            </Link>
+          )}
+        </nav>
+      )}
 
       {gameData.isError && (
         <p className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4 text-danger">

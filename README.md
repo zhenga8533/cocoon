@@ -25,6 +25,8 @@ Early scaffold. Working today:
 - **Do next:** every plan opens with what each free builder, the Laboratory and the Pet House should
   start now; with several villages, the home page lists who's free and what finishes next in all of
   them.
+- **Backups:** save your villages, layouts and ore goals to a file and restore them in any browser;
+  restoring never deletes anything, and the newer copy stays.
 - **Upgrade tracker:** a saved village's timers keep running after the export, so the plan always
   starts from now. Mark upgrades started or finished early as you go, and the plan follows without
   a new export.

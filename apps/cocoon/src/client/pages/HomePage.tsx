@@ -8,7 +8,8 @@ import {
 } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { Archive, ChevronRight } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { useAccount } from "../account";
 import { GameIcon } from "../components/GameIcon";
 import { Hero } from "../components/Hero";
@@ -18,10 +19,14 @@ import { useGameData } from "../gameData";
 import { Agenda } from "../home/Agenda";
 import { Today } from "../home/Today";
 import { currentVillage } from "../planner/live";
+import { Disclosure } from "../ui/Disclosure";
 import { Skeleton } from "../ui/Skeleton";
 import { useTitle } from "../useTitle";
 import { useVillageLabel } from "../villageNames";
 import { type SavedVillage, useVillages, villageSlug } from "../villages";
+
+// Loads when opened, with the stores it reads.
+const BackupPanel = lazy(() => import("../components/BackupPanel"));
 
 export function HomePage() {
   useTitle(undefined);
@@ -118,6 +123,16 @@ export function HomePage() {
           <p className="text-danger">Couldn't load the game data. Reload the page to try again.</p>
         )}
       </section>
+
+      <Disclosure
+        title="Back up or restore"
+        summary="Villages, layouts and goals, in a file"
+        icon={<Archive aria-hidden />}
+      >
+        <Suspense fallback={<Skeleton className="h-24" />}>
+          <BackupPanel />
+        </Suspense>
+      </Disclosure>
     </>
   );
 }
