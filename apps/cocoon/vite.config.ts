@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 /** Files the service worker caches at install, beside what the build emits. */
-const STATIC_FILES = ["/favicon.svg", "/manifest.webmanifest", "/game/icons.json"];
+const STATIC_FILES = ["/favicon.svg", "/egg.svg", "/manifest.webmanifest", "/game/icons.json"];
 
 /**
  * Emits /sw.js from src/sw/sw.js with the client build's scripts, styles and fonts to cache at

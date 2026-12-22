@@ -11,7 +11,7 @@ export function Loader({ label = "Loading…", className }: { label?: string; cl
       className={cn("flex flex-col items-center justify-center gap-3 py-16 text-muted", className)}
     >
       <img
-        src="/favicon.svg"
+        src="/egg.svg"
         alt=""
         width={56}
         height={56}

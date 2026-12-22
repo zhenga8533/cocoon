@@ -30,7 +30,7 @@ export function EmptyState({
     >
       {picture ?? (
         <img
-          src="/favicon.svg"
+          src="/egg.svg"
           alt=""
           width={80}
           height={80}
