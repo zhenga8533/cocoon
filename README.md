@@ -12,7 +12,7 @@ research planning, builder scheduling, calculators and base layouts.
 
 ## Status
 
-Early scaffold. Working today:
+Live and in use. What it does:
 
 - **Planner:** import your village export (or try a made-up sample at any Town Hall) and plan up
   to any Town Hall, guardians included: progress per category, resources still to spend (and days of income), a
@@ -67,7 +67,7 @@ Early scaffold. Working today:
 - The game data pipeline (`pnpm data:fetch`, `pnpm data:extract`) and a bundle extracted from
   the newest game version, refreshed automatically
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for how each part was built up.
 
 ## Stack
 
@@ -111,8 +111,8 @@ cp apps/cocoon/.dev.vars.example apps/cocoon/.dev.vars   # and fill in COC_API_T
 
 ## Deployment
 
-CI deploys `main` to [cocoon.volc.workers.dev](https://cocoon.volc.workers.dev) on Cloudflare
-once it's enabled. Everything is set in the GitHub repository (Settings → Secrets and variables →
+CI deploys every merge to `main` to [cocoon.volc.workers.dev](https://cocoon.volc.workers.dev) on
+Cloudflare. A fork deploys once it's enabled; everything is set in the GitHub repository (Settings → Secrets and variables →
 Actions):
 
 1. Add the repository secrets `CLOUDFLARE_API_TOKEN` (a Cloudflare token from the "Edit Cloudflare

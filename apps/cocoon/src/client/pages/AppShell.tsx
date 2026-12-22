@@ -4,6 +4,7 @@ import { Castle, Shield, UserRound, Wrench } from "lucide-react";
 import { AccountButton } from "../components/AccountButton";
 import { RefreshNotice } from "../components/RefreshNotice";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { UnsavedNotice } from "../components/UnsavedNotice";
 import { useLoadedGameData } from "../gameData";
 import { cn } from "../ui/cn";
 import { useVillageNameLookup } from "../villageNames";
@@ -90,6 +91,7 @@ export function AppShell() {
         </header>
 
         <main id="main" className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
+          <UnsavedNotice />
           <Outlet />
         </main>
 

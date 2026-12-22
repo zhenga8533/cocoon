@@ -31,6 +31,8 @@ const merged = () =>
     ],
   });
 
+const merged17 = () => VillageExport.parse({ buildings: [{ data: id("town-hall"), lvl: 17 }] });
+
 describe("merged buildings", () => {
   it("know what they're merged from", () => {
     expect(mergeUsesOf(real, id("archer-tower")).map((u) => [u.into.key, u.count])).toEqual(
@@ -86,6 +88,62 @@ describe("merged buildings", () => {
       ...tasks.filter((t) => t.key === "archer-tower" && t.level === 21).map((t) => t.endSeconds),
     );
     for (const build of builds) expect(build.startSeconds).toBeGreaterThanOrEqual(firstTower);
+  });
+
+  it("each wait for their own buildings, not one that's ready already", () => {
+    const village = VillageExport.parse({
+      buildings: [
+        { data: id("town-hall"), lvl: 16 },
+        { data: id("archer-tower"), lvl: 21 },
+        { data: id("archer-tower"), lvl: 20, cnt: 7 },
+      ],
+    });
+    const plan = planVillage(real, village, { builders: 8 });
+    const tasks = plan.schedule.pools.builder.workers.flatMap((w) => w.upgrades);
+    const builds = tasks
+      .filter((t) => t.key === "multi-archer-tower" && t.level === 1)
+      .map((t) => t.startSeconds)
+      .sort((a, b) => a - b);
+    const ready = tasks
+      .filter((t) => t.key === "archer-tower" && t.level === 21)
+      .map((t) => t.endSeconds)
+      .sort((a, b) => a - b);
+    // The first takes the ready tower and one more; the second takes two others.
+    expect(builds[0]).toBeGreaterThanOrEqual(ready[0] as number);
+    expect(builds[1]).toBeGreaterThanOrEqual(ready[2] as number);
+  });
+
+  it("can be planned up to the last hall from any village", () => {
+    for (let hall = 14; hall <= 18; hall++) {
+      for (const strategy of ["max", "rush"] as const) {
+        const plan = planVillage(real, createSampleVillage(real, hall), {
+          targetTownHall: 19,
+          strategy,
+        });
+        expect(plan.townHalls.every((t) => t.endSeconds !== undefined)).toBe(true);
+      }
+    }
+  });
+
+  it("leave nothing to supercharge of what they take", () => {
+    const village = VillageExport.parse({
+      buildings: [
+        { data: id("town-hall"), lvl: 18 },
+        { data: id("archer-tower"), lvl: 21, cnt: 2 },
+        { data: id("scattershot"), lvl: 7, cnt: 2 },
+      ],
+    });
+    const supers = (targetTownHall: number) =>
+      planVillage(real, village, { targetTownHall })
+        .schedule.pools.builder.workers.flatMap((w) => w.upgrades)
+        .filter((t) => t.key === "scattershot" && t.supercharge);
+    expect(supers(18).length).toBeGreaterThan(0);
+    expect(supers(19)).toEqual([]);
+  });
+
+  it("don't make a village look rushed for what its hall merged", () => {
+    const rush = planVillage(real, merged17()).rush;
+    expect(rush?.items.map((i) => i.item.key)).not.toContain("eagle-artillery");
   });
 
   it("are only offered with copies ready, and take them when started", () => {

@@ -69,7 +69,9 @@ kept as a tombstone with its time. `POST /api/villages/sync` takes the device's 
 removals, merges them with the account's (`mergeSynced` in core: per village, the newest change
 wins, an edit or a removal) and answers the merge, which the browser merges back in with the same
 function. The client syncs on sign-in, 1.5 s after a change and when the page comes back into
-view. An account syncs up to 25 villages; tombstones are dropped after 180 days. The current
+view. A change is always dated after the last one
+known, so a device whose clock runs fast can't undo it, and removals are only sent to the account they
+were made under. An account syncs up to 25 villages; tombstones are dropped after 180 days. The current
 village and undo steps stay per device.
 
 ### Clan history
@@ -132,6 +134,7 @@ bundle them, so there is no per-package build step.
 | `components/`      | Pieces shared by pages (village import, sample village)                                |
 | `ui/`              | Cocoon's UI kit: small components on Base UI, styled with the theme tokens             |
 | `villages.ts`      | Saved villages and their plan settings (Zustand, persisted, validated on load)         |
+| `deviceStorage.ts` | Where every saved store is kept: follows other open tabs, reports failed saves           |
 | `villageNames.ts`  | Player names for saved villages, looked up by tag; local, never synced                 |
 | `equipmentPlan.ts` | An equipment ore plan per saved village (Zustand, persisted, validated on load)        |
 | `backup.ts`        | Backup files: what they hold, and what restoring one would change (pure, then applied) |

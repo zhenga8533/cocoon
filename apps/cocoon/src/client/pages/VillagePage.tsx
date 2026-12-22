@@ -87,8 +87,8 @@ export function VillagePage() {
   const townHall = gameData.data ? hallLevelOf(gameData.data, saved.village, village) : 0;
   const planner = gameData.data && (
     <Planner
-      // Each village's plan keeps its own tab state.
-      key={village}
+      // Each village's plan keeps its own tab state, and its own undo.
+      key={`${saved.id} ${village}`}
       bundle={gameData.data}
       saved={saved}
       village={village}

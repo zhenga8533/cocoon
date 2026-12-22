@@ -25,10 +25,10 @@ villageRoutes.post("/sync", async (c: Ctx) => {
   if (!sameOrigin(c)) return fail("forbidden", "Sync from Cocoon itself.", 403);
   const session = await currentSession(c);
   if (!session) return fail("unauthorized", "Sign in to sync your villages.", 401);
+  const tooBig = () => fail("bad_request", "Those villages are too big to sync.", 413);
+  if (Number(c.req.header("Content-Length")) > MAX_BODY_BYTES) return tooBig();
   const text = await c.req.text();
-  if (text.length > MAX_BODY_BYTES) {
-    return fail("bad_request", "Those villages are too big to sync.", 413);
-  }
+  if (text.length > MAX_BODY_BYTES) return tooBig();
   let json: unknown;
   try {
     json = JSON.parse(text);

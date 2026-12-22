@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { deviceStorage, followOtherTabs } from "./deviceStorage";
 
 export type Theme = "system" | "light" | "dark";
 export const THEMES: readonly Theme[] = ["system", "light", "dark"];
@@ -20,7 +21,7 @@ export const useTheme = create<ThemeState>()(
     {
       name: "cocoon:theme",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: deviceStorage,
       merge: (persisted, current) => {
         const theme = (persisted as Partial<ThemeState> | undefined)?.theme;
         return { ...current, theme: theme && THEMES.includes(theme) ? theme : "system" };
@@ -28,6 +29,8 @@ export const useTheme = create<ThemeState>()(
     },
   ),
 );
+
+followOtherTabs(useTheme);
 
 /** Puts the chosen theme on <html>; "system" leaves it to the browser's colour scheme. */
 export function applyTheme(theme: Theme) {

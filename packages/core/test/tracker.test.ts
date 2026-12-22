@@ -11,7 +11,7 @@ import {
   upgradesUnderway,
   workerStatus,
 } from "../src/tracker";
-import type { VillageExport } from "../src/villageExport";
+import { VillageExport } from "../src/villageExport";
 
 const lvl = (level: number, durationSeconds = 0): UpgradeLevel => ({
   level,
@@ -420,5 +420,32 @@ describe("supercharges", () => {
     expect(monolith(started)[0]?.supercharge).toBeUndefined();
     const { village: later } = advanceVillage(real, started, 1_000, 10_000_000);
     expect(monolith(later)).toEqual([{ data: id("monolith"), lvl: 5, cnt: 1 }]);
+  });
+});
+
+describe("a supercharge running while the Town Hall goes up", () => {
+  const real = realBundle as GameDataBundle;
+  const id = (key: string) => real.items.find((i) => i.key === key)?.id as number;
+  const DAY = 86_400;
+  const village = VillageExport.parse({
+    buildings: [
+      { data: id("town-hall"), lvl: 18, timer: DAY },
+      { data: id("x-bow"), lvl: 13, timer: 5 * DAY },
+    ],
+  });
+  const xbow = (v: VillageExport) => v.buildings.find((e) => e.data === id("x-bow"));
+
+  it("is still a supercharge, however often the village is saved", () => {
+    const between = advanceVillage(real, village, 0, 2 * DAY).village;
+    expect(upgradesUnderway(real, between)).toMatchObject([{ fromLevel: 13, supercharge: 1 }]);
+    const after = advanceVillage(real, between, 2 * DAY, 6 * DAY).village;
+    expect(xbow(after)).toEqual({ data: id("x-bow"), lvl: 13, supercharge: 1 });
+    expect(after).toEqual(advanceVillage(real, village, 0, 6 * DAY).village);
+  });
+
+  it("is still one when the Town Hall is finished by hand", () => {
+    const done = finishUpgrade(real, village, { key: "town-hall", fromLevel: 18 });
+    const charged = finishUpgrade(real, done, { key: "x-bow", fromLevel: 13, supercharge: 1 });
+    expect(xbow(charged)).toEqual({ data: id("x-bow"), lvl: 13, supercharge: 1 });
   });
 });

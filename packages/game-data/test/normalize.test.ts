@@ -683,6 +683,22 @@ describe("buildBundle", () => {
     ).toThrow(/globals: missing BOOSTER_BUILDERS_DURATION/);
   });
 
+  it("carries a hall requirement down to levels that leave it blank", () => {
+    const { bundle } = buildBundle({
+      tables: {
+        ...tables,
+        traps: parseSupercellCsv(
+          "Name,TID,BuildResource,BuildCost,TownHallLevel\nString,String,String,int,int\nX,T,Gold,5,2\n,,,6,\n,,,7,4",
+        ),
+      },
+      texts,
+      fingerprint: "x",
+      extractedAt: "2026-12-17T00:00:00Z",
+    });
+    const levels = bundle.items.find((i) => i.key === "x")?.levels;
+    expect(levels?.map((l) => l.hallLevel)).toEqual([2, 2, 4]);
+  });
+
   it("drops levels behind a sentinel hall requirement, with a warning", () => {
     const sentinel = {
       ...tables,

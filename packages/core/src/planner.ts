@@ -25,6 +25,7 @@ import {
   isHall,
   isSupercharging,
   isWall,
+  mergeUsesOf,
 } from "./villages";
 
 /** How the planner groups items; each group is worked on by one kind of worker. */
@@ -355,7 +356,7 @@ export const townHallLevelOf = (bundle: GameDataBundle, village: VillageExport):
 
 /**
  * Copies of a placed item allowed at a Town Hall, less those already merged into the village's
- * merged buildings (see `copiesAllowed`).
+ * merged buildings (see `copiesAllowed`). `mergedHall` is the hall that may have merged some.
  */
 const countAt = (
   bundle: GameDataBundle,
@@ -363,10 +364,41 @@ const countAt = (
   item: Upgradable,
   townHallLevel: number,
   fallback: number,
+  mergedHall = townHallLevel,
 ) =>
-  copiesAllowed(bundle, item, townHallLevel, (into) =>
-    (owned.get(into.id) ?? []).reduce((sum, e) => sum + (e.cnt ?? 1), 0),
+  copiesAllowed(
+    bundle,
+    item,
+    townHallLevel,
+    (into) => (owned.get(into.id) ?? []).reduce((sum, e) => sum + (e.cnt ?? 1), 0),
+    mergedHall,
   ) ?? fallback;
+
+/** How many copies of a building the upgrades up to a target hall merge into others. */
+function mergedByPlan(
+  bundle: GameDataBundle,
+  owned: ReadonlyMap<number, VillageExportItem[]>,
+  item: Upgradable,
+  townHallLevel: number,
+  targetTownHall: number,
+): number {
+  return mergeUsesOf(bundle, item.id).reduce((sum, { into, intoLevel, count }) => {
+    if (isHall(into)) {
+      return sum + (intoLevel > townHallLevel && intoLevel <= targetTownHall ? count : 0);
+    }
+    const have = (owned.get(into.id) ?? []).reduce((n, e) => n + (e.cnt ?? 1), 0);
+    return sum + count * Math.max(0, countAt(bundle, owned, into, targetTownHall, have) - have);
+  }, 0);
+}
+
+/** One copy of a building as the plan takes it on, for the merges that need it. */
+interface MergeSource {
+  level: number;
+  /** The upgrade it's on now; it can be merged once that's done. */
+  underway?: string;
+  /** The planned upgrades to each level, and the hall each waits for. */
+  steps: Map<number, { task: string; townHall: number }>;
+}
 
 /**
  * Everything left to do in a village up to a target Town Hall: what to upgrade, what it costs,
@@ -451,6 +483,9 @@ export function planVillage(
   const reaches = new Map<string, string>();
   /** Tasks that need a building level, for the dependencies added once every task exists. */
   const needs: { task: PlannedTask; id: number; level: number }[] = [];
+  /** Tasks that merge other buildings, and each building's copies, to say which copies they wait for. */
+  const merging: { task: PlannedTask; id: number; level: number; count: number }[] = [];
+  const mergeSources = new Map<number, MergeSource[]>();
   /** Each building's highest level now (upgrades underway not counted). */
   const builtLevel = new Map<number, number>();
   for (const [id, entries] of owned) {
@@ -515,10 +550,25 @@ export function planVillage(
     }
     if (copies.length === 0 || (maxLevel === 0 && copies.every((c) => c.level === 0))) continue;
 
+    // Copies the plan merges into other buildings don't last to be supercharged. Those without
+    // supercharges go first.
+    const superCopies = copies.map((c) => c.count);
+    if (supercharges.length > 0) {
+      const chargesOf = (i: number) =>
+        (copies[i]?.supercharge ?? 0) + (copies[i]?.supercharging ? 1 : 0);
+      let merged = mergedByPlan(bundle, owned, item, townHallLevel, targetTownHall);
+      for (const i of [...copies.keys()].sort((a, b) => chargesOf(a) - chargesOf(b))) {
+        const taken = Math.min(merged, superCopies[i] ?? 0);
+        superCopies[i] = (superCopies[i] ?? 0) - taken;
+        merged -= taken;
+      }
+    }
+
     const category = categoryOf(item);
     const pool = poolOf(category);
     const remaining = emptyTotals();
     copies.forEach((copy, index) => {
+      const superCount = superCopies[index] ?? 0;
       // An upgrade underway is paid for: plan from the level it is heading to.
       const from = copy.inProgressSeconds && !copy.supercharging ? copy.level + 1 : copy.level;
       // A copy keeps its supercharges only if it gets no new level first.
@@ -526,13 +576,13 @@ export function planVillage(
         from === maxLevel ? (copy.supercharge ?? 0) + (copy.supercharging ? 1 : 0) : 0;
       const superTodo = supercharges.filter((s) => s.level > charged);
       for (const s of supercharges) {
-        remaining.total += weight(s) * copy.count;
-        if (s.level <= charged) remaining.done += weight(s) * copy.count;
+        remaining.total += weight(s) * superCount;
+        if (s.level <= charged) remaining.done += weight(s) * superCount;
       }
       for (const s of superTodo) {
-        addLevelCost(remaining, s, copy.count);
-        remaining.durationSeconds += workTime(s, pool) * copy.count;
-        remaining.upgrades += copy.count;
+        addLevelCost(remaining, s, superCount);
+        remaining.durationSeconds += workTime(s, pool) * superCount;
+        remaining.upgrades += superCount;
       }
       const levels = item.levels.filter((l) => l.level <= maxLevel);
       const todo = levels.filter((l) => l.level > from);
@@ -559,6 +609,7 @@ export function planVillage(
           pool,
         };
 
+        const supers = n < superCount ? superTodo : [];
         const superId = (n: number) => `${copyId}:s${n}`;
         const charging = (copy.supercharge ?? 0) + 1;
         if (copy.inProgressSeconds && copy.supercharging) {
@@ -588,12 +639,18 @@ export function planVillage(
           });
         }
         // Longest remaining chain first: the work left from each level to the copy's max.
-        let tail = [...todo, ...superTodo].reduce((sum, level) => sum + workTime(level, pool), 0);
+        let tail = [...todo, ...supers].reduce((sum, level) => sum + workTime(level, pool), 0);
         let previous = !copy.inProgressSeconds
           ? undefined
           : copy.supercharging
             ? superId(charging)
             : idOf(copy.level + 1);
+        const source: MergeSource = {
+          level: from,
+          ...(previous ? { underway: previous } : {}),
+          steps: new Map(),
+        };
+        mergeSources.set(item.id, [...(mergeSources.get(item.id) ?? []), source]);
         for (const level of todo) {
           const townHall = Math.max(level.hallLevel, copy.townHall ?? 0, townHallLevel);
           const after = [
@@ -614,18 +671,17 @@ export function planVillage(
             townHall: isTownHall ? level.level - 1 : townHall,
           };
           tasks.push(task);
+          source.steps.set(level.level, { task: id, townHall });
           if (isPlaced(item)) reached(item, level.level, id);
           if (level.requires) needs.push({ task, ...level.requires });
-          // A merge waits for the buildings it takes to reach the level it needs.
-          for (const merge of level.merges ?? [])
-            needs.push({ task, id: merge.id, level: merge.level });
+          for (const merge of level.merges ?? []) merging.push({ task, ...merge });
           if (pool === "builder" && !isTownHall) {
             builderTasksByHall.set(townHall, [...(builderTasksByHall.get(townHall) ?? []), id]);
           }
           tail -= workTime(level, pool);
           previous = id;
         }
-        for (const s of superTodo) {
+        for (const s of supers) {
           const id = superId(s.level);
           tasks.push({
             ...base,
@@ -653,7 +709,7 @@ export function planVillage(
       item,
       category,
       maxLevel,
-      maxSupercharge: supercharges.length,
+      maxSupercharge: superCopies.some((n) => n > 0) ? supercharges.length : 0,
       copies,
       remaining,
     });
@@ -665,6 +721,25 @@ export function planVillage(
     if ((builtLevel.get(id) ?? 0) >= level) continue;
     const upgrade = reaches.get(`${id}:${level}`);
     if (upgrade) task.after = [...(task.after ?? []), upgrade];
+  }
+
+  // A merge waits for each building it takes to reach the level it needs, the furthest along
+  // first. No two merges take the same one, and none waits for a copy from a later hall.
+  for (const { task, id, level, count } of merging.toSorted(
+    (a, b) => a.task.townHall - b.task.townHall,
+  )) {
+    const sources = mergeSources.get(id) ?? [];
+    const ready = sources
+      .filter(
+        (s) => s.level >= level || (s.steps.get(level)?.townHall ?? Infinity) <= task.townHall,
+      )
+      .toSorted((a, b) => b.level - a.level || (a.underway ? 1 : 0) - (b.underway ? 1 : 0))
+      .slice(0, count);
+    for (const source of ready) {
+      sources.splice(sources.indexOf(source), 1);
+      const last = source.level >= level ? source.underway : source.steps.get(level)?.task;
+      if (last) task.after = [...(task.after ?? []), last];
+    }
   }
 
   if (strategy === "max") {
@@ -913,7 +988,10 @@ function rushCheck(
     const levels = entries
       .flatMap((e) => Array<number>(e.cnt ?? 1).fill((e.lvl ?? 0) + (e.timer ? 1 : 0)))
       .sort((a, b) => b - a);
-    const needed = isPlaced(item) ? countAt(bundle, owned, item, hall, levels.length) : 1;
+    // What the village's own hall has merged is gone, though the hall below still counts it.
+    const needed = isPlaced(item)
+      ? countAt(bundle, owned, item, hall, levels.length, townHallLevel)
+      : 1;
     const copies = Array.from({ length: needed }, (_, i) => levels[i] ?? 0);
     if (copies.length === 0) continue;
 

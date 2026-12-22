@@ -88,13 +88,32 @@ export function buildersOf(
 
 /**
  * Whether an entry's timer is for a supercharge rather than a level: a building can't go past the
- * top level its Town Hall allows, so a timer there is the next supercharge.
+ * top level its Town Hall allows, so a timer there is the next supercharge. One still running when
+ * the hall goes up is marked, as the new hall may allow a higher level (see `markSupercharging`).
  */
 export const isSupercharging = (item: Upgradable, entry: VillageExportItem, hallLevel: number) =>
   Boolean(entry.timer) &&
   Boolean(item.supercharges?.length) &&
   (entry.lvl ?? 0) > 0 &&
-  (entry.lvl ?? 0) >= maxLevelAt(item, hallLevel);
+  (entry.supercharging === true || (entry.lvl ?? 0) >= maxLevelAt(item, hallLevel));
+
+/** A village's supercharges underway marked as such, for when its hall is about to go up. */
+export function markSupercharging(
+  bundle: GameDataBundle,
+  village: VillageExport,
+  which: Village,
+): VillageExport {
+  const byId = new Map(bundle.items.map((item) => [item.id, item]));
+  const hall = hallLevelOf(bundle, village, which);
+  const next = { ...village };
+  for (const list of EXPORT_LISTS[which]) {
+    next[list] = village[list].map((entry) => {
+      const item = byId.get(entry.data);
+      return item && isSupercharging(item, entry, hall) ? { ...entry, supercharging: true } : entry;
+    });
+  }
+  return next;
+}
 
 /** A building merged into another: `count` copies at `level` go into each `into` built. */
 export interface MergeUse {
@@ -131,6 +150,7 @@ export function mergeUsesOf(bundle: GameDataBundle, id: number): readonly MergeU
  * Copies of a building a hall level allows, less those merged into others: into the hall itself
  * from the hall level that merges it, and `count` for each copy of a merged building, of which
  * `mergedCopies` says how many there are (the ones built, or the ones a finished base has).
+ * `mergedHall` is the hall doing the merging, when it isn't the one whose copies are asked for.
  * Undefined when the game data gives no count.
  */
 export function copiesAllowed(
@@ -138,12 +158,17 @@ export function copiesAllowed(
   item: Upgradable,
   hallLevel: number,
   mergedCopies: (into: Upgradable) => number,
+  mergedHall = hallLevel,
 ): number | undefined {
   const allowed = item.countByHall?.[hallLevel - 1];
   if (allowed === undefined) return undefined;
   let gone = 0;
   for (const use of mergeUsesOf(bundle, item.id)) {
-    const copies = isHall(use.into) ? (hallLevel >= use.intoLevel ? 1 : 0) : mergedCopies(use.into);
+    const copies = isHall(use.into)
+      ? mergedHall >= use.intoLevel
+        ? 1
+        : 0
+      : mergedCopies(use.into);
     gone += use.count * copies;
   }
   return Math.max(0, allowed - gone);

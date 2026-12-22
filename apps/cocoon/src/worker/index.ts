@@ -106,11 +106,16 @@ app.get("/clans/:tag/raids", async (c) => {
   });
 });
 
+/** Longer than any clan's name can be. */
+const MAX_CLAN_NAME = 50;
+
 app.get("/clans", async (c) => {
   const name = (c.req.query("name") ?? "").trim();
   if (name.length < 3) {
     return fail("bad_request", "Search with at least three letters of the clan's name.", 400);
   }
+  if (name.length > MAX_CLAN_NAME)
+    return fail("bad_request", "That's too long for a clan's name.", 400);
   const key = `/api/clans?name=${encodeURIComponent(name.toLowerCase())}`;
   return cachedLookup(c, key, CLAN_SEARCH_CACHE_SECONDS, {
     load: (client) => client.searchClans(name),

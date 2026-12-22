@@ -48,6 +48,8 @@ export class Directory extends DurableObject<Env> {
   ): Promise<{ token: string; expiresAt: number }> {
     const token = randomToken();
     const expiresAt = now + SESSION_SECONDS * 1000;
+    // Sessions left to run out are never asked for again, so they're cleared here.
+    this.sql.exec("DELETE FROM sessions WHERE expires_at <= ?", now);
     this.sql.exec(
       "INSERT INTO sessions (id, tag, name, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
       await hashToken(token),

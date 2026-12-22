@@ -35,6 +35,16 @@ describe("mergeSynced", () => {
     const b = state({ x: { updatedAt: 5, name: "b" } });
     expect(mergeSynced(a, b)).toEqual(mergeSynced(b, a));
   });
+
+  it("keeps its own copy when the other only has its keys in another order", () => {
+    const mine = { updatedAt: 5, a: { x: 1, y: 2 } };
+    const theirs = { a: { y: 2, x: 1 }, updatedAt: 5 };
+    const merged = mergeSynced(
+      { items: { v: mine }, removed: {} },
+      { items: { v: theirs }, removed: {} },
+    );
+    expect(merged.items.v).toBe(mine);
+  });
 });
 
 describe("pruneRemoved", () => {

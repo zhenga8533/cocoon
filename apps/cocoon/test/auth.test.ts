@@ -32,6 +32,11 @@ describe("Directory", () => {
     const old = await dir.createSession("#2PP", "Chief", start);
     expect(await dir.session(old.token, start + life + 1)).toBeNull();
 
+    // Ones left to run out are cleared at the next sign-in, even asked for at an earlier time.
+    const forgotten = await dir.createSession("#2PP", "Chief", start);
+    await dir.createSession("#2PP", "Chief", start + life + 1);
+    expect(await dir.session(forgotten.token, start)).toBeNull();
+
     const fresh = await dir.createSession("#2PP", "Chief", start);
     const later = start + life * 0.75;
     expect((await dir.session(fresh.token, later))?.expiresAt).toBe(later + life);

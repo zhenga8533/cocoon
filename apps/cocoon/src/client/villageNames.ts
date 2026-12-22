@@ -3,8 +3,9 @@ import { useQueries } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { z } from "zod";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { fetchPlayer } from "./api";
+import { deviceStorage, followOtherTabs } from "./deviceStorage";
 import { type SavedVillage, useVillages } from "./villages";
 
 const Names = z.record(z.string().max(20), z.string().min(1).max(100));
@@ -31,7 +32,7 @@ export const useVillageNames = create<VillageNamesState>()(
     {
       name: "cocoon:village-names",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: deviceStorage,
       partialize: ({ names }) => ({ names }),
       merge(persisted, current) {
         const parsed = Names.safeParse((persisted as { names?: unknown } | undefined)?.names);
@@ -40,6 +41,8 @@ export const useVillageNames = create<VillageNamesState>()(
     },
   ),
 );
+
+followOtherTabs(useVillageNames);
 
 type Labelled = Pick<SavedVillage, "id" | "label">;
 

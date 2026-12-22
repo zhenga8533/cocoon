@@ -321,6 +321,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     // A blank resource cell means "same as the level above" (Builder's Huts switch from gems to
     // gold at level 2 and leave later rows blank).
     let resourceName = entryValue(entry, "BuildResource");
+    let hall = 1;
     // Art cells left blank repeat the row above, too.
     const art: Record<"file" | "name" | "base", string | undefined> = {
       file: undefined,
@@ -343,6 +344,8 @@ export function buildBundle(input: BundleInput): BundleResult {
       art.base = text(row.ExportNameBase) ?? art.base;
       const look = art.file && art.name ? LevelArt.safeParse(art) : undefined;
       if (look && !look.success) badArt = true;
+      // Left blank when it's the same as the level before.
+      hall = Math.max(1, int(row, "TownHallLevel") ?? hall);
       const alternative = row.AltBuildResource;
       const storage: Partial<Record<Resource, number>> = {};
       for (const [name, resource] of Object.entries(RESOURCES)) {
@@ -372,7 +375,7 @@ export function buildBundle(input: BundleInput): BundleResult {
           ? { alternativeCost: cost(int(row, "BuildCost"), alternative, context) }
           : {}),
         durationSeconds: durationOf(row),
-        hallLevel: Math.max(1, int(row, "TownHallLevel") ?? 1),
+        hallLevel: hall,
         ...(int(row, "Hitpoints") !== undefined ? { hitpoints: int(row, "Hitpoints") } : {}),
         ...((int(row, "DPS") ?? int(row, "Damage")) !== undefined
           ? { dps: int(row, "DPS") ?? int(row, "Damage") }

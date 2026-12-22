@@ -11,6 +11,7 @@ import {
   hallLevelOf,
   isHall,
   isSupercharging,
+  markSupercharging,
   PLACED_LISTS,
 } from "./villages";
 
@@ -69,14 +70,23 @@ export function advanceVillage(
     home: hallLevelOf(bundle, village, "home"),
     builderBase: hallLevelOf(bundle, village, "builderBase"),
   };
+  // A hall that goes up may allow levels past the ones being supercharged.
+  let before = village;
+  for (const which of ["home", "builderBase"] as const) {
+    const hall = village[PLACED_LISTS[which].building].find((entry) => {
+      const item = byId.get(entry.data);
+      return item && isHall(item) && entry.timer && entry.timer <= elapsed;
+    });
+    if (hall) before = markSupercharging(bundle, before, which);
+  }
   const finished: FinishedUpgrade[] = [];
   const next: VillageExport = { ...village, timestamp: now };
   for (const list of LISTS) {
     next[list] = tidy(
-      village[list].map((entry) => {
+      before[list].map((entry) => {
         if (!entry.timer) return entry;
         if (entry.timer > elapsed) return { ...entry, timer: entry.timer - elapsed };
-        const { timer, ...rest } = entry;
+        const { timer, supercharging: _, ...rest } = entry;
         const item = byId.get(entry.data);
         const charged =
           item && isSupercharging(item, entry, halls[item.village])
@@ -240,9 +250,10 @@ export function finishUpgrade(
   const item = bundle.items.find((i) => i.key === key);
   if (!item) throw new TrackerError(`Unknown item: ${key}`);
   const hall = hallLevelOf(bundle, village, item.village);
-  const next: VillageExport = { ...village };
+  const before = isHall(item) ? markSupercharging(bundle, village, item.village) : village;
+  const next: VillageExport = { ...before };
   for (const list of EXPORT_LISTS[item.village]) {
-    const index = village[list].findIndex(
+    const index = before[list].findIndex(
       (e) =>
         e.data === item.id &&
         (e.lvl ?? 0) === fromLevel &&
@@ -252,8 +263,8 @@ export function finishUpgrade(
           : !isSupercharging(item, e, hall)),
     );
     if (index < 0) continue;
-    const { timer: _done, ...rest } = village[list][index] as VillageExportItem;
-    const entries = village[list].slice();
+    const { timer: _done, supercharging: _, ...rest } = before[list][index] as VillageExportItem;
+    const entries = before[list].slice();
     entries[index] = supercharge ? { ...rest, supercharge } : { ...rest, lvl: fromLevel + 1 };
     next[list] = tidy(entries);
     return next;

@@ -2,7 +2,7 @@ import type { GameDataBundle } from "@cocoon/game-data";
 import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import { agendaOf, nextUp } from "../src/agenda";
-import { planVillage } from "../src/planner";
+import { maxLevelAt, planVillage } from "../src/planner";
 import { createSampleVillage } from "../src/sampleVillage";
 import { upgradesUnderway } from "../src/tracker";
 import { VillageExport } from "../src/villageExport";
@@ -40,6 +40,24 @@ describe("nextUp", () => {
       (n) => n.task.key === "cannon" && n.task.level === 2,
     );
     expect(cannons).toMatchObject([{ count: 2 }]);
+  });
+
+  it("places new traps before upgrading them", () => {
+    // A finished Town Hall 10 village, but for its Seeking Air Mines.
+    const maxed = (kind: string) =>
+      bundle.items
+        .filter((i) => i.village === "home" && i.kind === kind && i.key !== "seeking-air-mine")
+        .filter((i) => i.countByHall?.[9] && maxLevelAt(i, 10) > 0)
+        .map((i) => ({ data: i.id, lvl: maxLevelAt(i, 10), cnt: i.countByHall?.[9] }));
+    const village = VillageExport.parse({
+      buildings: [...maxed("building"), { data: id("town-hall"), lvl: 10 }],
+      traps: maxed("trap"),
+    });
+    const mines = nextUp(planVillage(bundle, village))
+      .find((n) => n.pool === "builder")
+      ?.now.filter((n) => n.task.key === "seeking-air-mine");
+    expect(mines?.map((n) => n.task.level)).toEqual([1]);
+    expect(mines?.[0]?.count).toBeGreaterThan(1);
   });
 
   it("says what waits when nothing is affordable yet", () => {
