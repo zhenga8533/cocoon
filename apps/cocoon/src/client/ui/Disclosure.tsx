@@ -9,6 +9,7 @@ export function Disclosure({
   summary,
   icon,
   defaultOpen = false,
+  plain = false,
   className,
   children,
 }: {
@@ -17,6 +18,8 @@ export function Disclosure({
   summary?: ReactNode;
   icon?: ReactNode;
   defaultOpen?: boolean;
+  /** Without its own surface: a fold inside a card rather than a card of its own. */
+  plain?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -24,22 +27,37 @@ export function Disclosure({
     <Collapsible.Root
       defaultOpen={defaultOpen}
       className={cn(
-        "rounded-2xl border border-line bg-surface/85 shadow-card backdrop-blur-sm",
+        plain
+          ? "rounded-xl border border-line"
+          : "rounded-2xl border border-line bg-surface/85 shadow-card backdrop-blur-sm",
         className,
       )}
     >
-      <Collapsible.Trigger className="group flex w-full items-center gap-3 rounded-2xl p-4 text-left hover:bg-surface-2/60">
+      <Collapsible.Trigger
+        className={cn(
+          "group flex w-full items-center gap-3 text-left hover:bg-surface-2/60",
+          plain ? "rounded-xl px-3 py-2" : "rounded-2xl p-4",
+        )}
+      >
         {icon && <span className="text-accent [&_svg]:size-5">{icon}</span>}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-game text-lg leading-tight">{title}</span>
-          {summary && <span className="truncate text-muted text-sm">{summary}</span>}
+          <span className={plain ? "font-medium text-sm" : "text-game text-lg leading-tight"}>
+            {title}
+          </span>
+          {summary && (
+            <span className={cn("truncate text-muted", plain ? "text-xs" : "text-sm")}>
+              {summary}
+            </span>
+          )}
         </span>
         <ChevronDown
           aria-hidden
           className="size-4 shrink-0 text-muted transition-transform group-data-panel-open:rotate-180"
         />
       </Collapsible.Trigger>
-      <Collapsible.Panel className="border-line border-t p-4">{children}</Collapsible.Panel>
+      <Collapsible.Panel className={cn("border-line border-t", plain ? "p-3" : "p-4")}>
+        {children}
+      </Collapsible.Panel>
     </Collapsible.Root>
   );
 }

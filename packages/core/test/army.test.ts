@@ -9,6 +9,7 @@ import {
   armyUnits,
   formatArmyCode,
   parseArmyCode,
+  seasonalItems,
   superTroopItems,
   superTroopKinds,
 } from "../src/army";
@@ -126,6 +127,54 @@ describe("super troops", () => {
     expect(superTroopItems({ ...bundle, superTroopBoosts: undefined } as GameDataBundle)).toEqual(
       [],
     );
+  });
+});
+
+describe("seasonal troops", () => {
+  const groups = armyUnits(bundle);
+  const byName = (name: string) => seasonalItems(bundle).find((item) => item.name === name);
+
+  it("puts event troops and spells in groups of their own", () => {
+    const troops = groups.get("seasonalTroops") ?? [];
+    const spells = groups.get("seasonalSpells") ?? [];
+    expect(troops.map((t) => t.name)).toContain("Ice Wizard");
+    expect(spells.map((s) => s.name)).toContain("Santa's Surprise");
+    expect(troops.every((t) => t.kind === "troop" && t.housingSpace)).toBe(true);
+    expect(spells.every((s) => s.kind === "spell" && s.housingSpace)).toBe(true);
+    // They aren't regular troops too.
+    const regular = (groups.get("elixirTroops") ?? []).map((t) => t.name);
+    expect(regular).not.toContain("Ice Wizard");
+  });
+
+  it("gets the level a Town Hall reaches, from the one that can use it", () => {
+    const yeti = byName("Frost Yeti");
+    expect(yeti).toBeDefined();
+    if (!yeti) return;
+    expect(maxLevelAt(yeti, 5)).toBe(0);
+    // Unlocked at Town Hall 6 with the six levels up to it.
+    expect(maxLevelAt(yeti, 6)).toBe(6);
+    expect(maxLevelAt(yeti, 12)).toBe(12);
+    expect(yeti.levels.every((level) => level.cost.length === 0)).toBe(true);
+  });
+
+  it("counts seasonal spells against spell room", () => {
+    const units = new Map([
+      [1, { group: "seasonalTroops" as const, housingSpace: 4 }],
+      [2, { group: "seasonalSpells" as const, housingSpace: 2 }],
+    ]);
+    expect(
+      armyHousing(
+        [
+          { id: 1, count: 3 },
+          { id: 2, count: 2 },
+        ],
+        units,
+      ),
+    ).toEqual({ troops: 12, spells: 4, siegeMachines: 0 });
+  });
+
+  it("is empty for a bundle without them", () => {
+    expect(seasonalItems({ ...bundle, seasonalTroops: undefined } as GameDataBundle)).toEqual([]);
   });
 });
 

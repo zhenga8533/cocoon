@@ -10,7 +10,14 @@ export interface ArmyRoom {
 
 /** How an army builder sorts what can be trained, by the building that trains it. */
 export type ArmyGroup =
-  "elixirTroops" | "darkTroops" | "superTroops" | "siegeMachines" | "elixirSpells" | "darkSpells";
+  | "elixirTroops"
+  | "darkTroops"
+  | "superTroops"
+  | "siegeMachines"
+  | "elixirSpells"
+  | "darkSpells"
+  | "seasonalTroops"
+  | "seasonalSpells";
 
 /** The building that trains each group, by its key in the game data. */
 const GROUP_BUILDINGS: Readonly<Record<string, ArmyGroup>> = {
@@ -28,7 +35,16 @@ export const ARMY_GROUPS: readonly ArmyGroup[] = [
   "siegeMachines",
   "elixirSpells",
   "darkSpells",
+  "seasonalTroops",
+  "seasonalSpells",
 ];
+
+/** Groups of event troops and spells, which the game offers only while their event runs. */
+export const SEASONAL_GROUPS: readonly ArmyGroup[] = ["seasonalTroops", "seasonalSpells"];
+
+/** Whether a group's units take spell room rather than troop room. */
+export const isSpellGroup = (group: ArmyGroup) =>
+  group === "elixirSpells" || group === "darkSpells" || group === "seasonalSpells";
 
 const CLAN_CASTLE = "clan-castle";
 
@@ -97,8 +113,31 @@ export function superTroopItems(bundle: GameDataBundle): Upgradable[] {
 }
 
 /**
- * Home-village troops, super troops, siege machines and spells by group, with the Town Hall that
- * unlocks each. Anything not trained in one of the five army buildings (such as squads) is left
+ * Seasonal troops and spells as items, so they can be listed like any troop: a Town Hall gets the
+ * highest level it reaches, at no cost (they aren't researched). In the game's order.
+ */
+export function seasonalItems(bundle: GameDataBundle): Upgradable[] {
+  return (bundle.seasonalTroops ?? []).map((unit) => ({
+    id: unit.id,
+    key: unit.key,
+    name: unit.name,
+    ...(unit.tid ? { tid: unit.tid } : {}),
+    kind: unit.kind,
+    village: "home",
+    ...(unit.icon ? { icon: unit.icon } : {}),
+    housingSpace: unit.housingSpace,
+    levels: unit.hallLevels.map((hallLevel, i) => ({
+      level: i + 1,
+      cost: [],
+      durationSeconds: 0,
+      hallLevel,
+    })),
+  }));
+}
+
+/**
+ * Home-village troops, super troops, siege machines, spells and seasonal troops and spells by
+ * group, with the Town Hall that unlocks each. Anything not trained in one of the five army buildings (such as squads) is left
  * out.
  */
 export function armyUnits(bundle: GameDataBundle): Map<ArmyGroup, Upgradable[]> {
@@ -112,6 +151,15 @@ export function armyUnits(bundle: GameDataBundle): Map<ArmyGroup, Upgradable[]> 
     if (group) groups.get(group)?.push(item);
   }
   groups.set("superTroops", superTroopItems(bundle));
+  const seasonal = seasonalItems(bundle);
+  groups.set(
+    "seasonalTroops",
+    seasonal.filter((item) => item.kind === "troop"),
+  );
+  groups.set(
+    "seasonalSpells",
+    seasonal.filter((item) => item.kind === "spell"),
+  );
   return groups;
 }
 
@@ -148,7 +196,7 @@ export function armyHousing(
     const unit = units.get(id);
     if (!unit || count <= 0) continue;
     if (unit.group === "siegeMachines") room.siegeMachines += count;
-    else if (unit.group === "elixirSpells" || unit.group === "darkSpells") {
+    else if (isSpellGroup(unit.group)) {
       room.spells += unit.housingSpace * count;
     } else room.troops += unit.housingSpace * count;
   }
