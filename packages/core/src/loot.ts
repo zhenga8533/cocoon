@@ -63,6 +63,17 @@ export function availableLoot(
 }
 
 /**
+ * The most an attack on a base of a Town Hall level pays in a clan war. War takes nothing from the
+ * defender's storages, and the attacker's own Town Hall makes no difference
+ * (`USE_TOWNHALL_LOOT_PENALTY_IN_WAR` is off). Undefined when the game data has no war loot.
+ */
+export function warLoot(rules: LootRules, base: number): LootAmounts | undefined {
+  const hall = rules.byHall[Math.min(rules.byHall.length, Math.max(1, base)) - 1];
+  if (hall?.warCap === undefined || hall.darkWarCap === undefined) return undefined;
+  return { gold: hall.warCap, elixir: hall.warCap, darkElixir: hall.darkWarCap };
+}
+
+/**
  * What full storages hold at a Town Hall level, with every storage built and maxed for it: the
  * Town Hall and the gold, elixir and dark elixir storages.
  */

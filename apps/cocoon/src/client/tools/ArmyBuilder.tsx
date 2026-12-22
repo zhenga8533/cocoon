@@ -17,7 +17,7 @@ import {
 } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
 import { CalendarDays, Check, Copy, ExternalLink, Plus, Swords, Trash2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { GameIcon } from "../components/GameIcon";
 import { Button, buttonVariants } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -115,6 +115,9 @@ export function ArmyBuilder({
   };
 
   /** The room `unit` takes from its pool's matching capacity. */
+  // Each unit's badges describe its button to screen readers.
+  const countId = useId();
+  const housingId = useId();
   const roomFor = (unit: Unit): keyof ArmyRoom =>
     unit.group === "siegeMachines"
       ? "siegeMachines"
@@ -159,6 +162,12 @@ export function ArmyBuilder({
                   disabled={!roomy || unboosted}
                   onClick={() => setCount(item.id, count + 1)}
                   aria-label={`Add ${item.name}`}
+                  // When it can't be added, the title says why instead.
+                  aria-describedby={
+                    roomy && !unboosted
+                      ? `${countId}-${item.id} ${housingId}-${item.id}`
+                      : undefined
+                  }
                   title={
                     unboosted
                       ? `Only ${maxSupers} super troops can be boosted at once`
@@ -174,7 +183,10 @@ export function ArmyBuilder({
                   )}
                 >
                   {count > 0 && (
-                    <span className="-top-1.5 -left-1.5 absolute rounded-md bg-linear-to-b from-accent-hi to-accent px-1.5 py-px font-display text-accent-fg text-xs tabular-nums shadow-card">
+                    <span
+                      id={`${countId}-${item.id}`}
+                      className="-top-1.5 -left-1.5 absolute rounded-md bg-linear-to-b from-accent-hi to-accent px-1.5 py-px font-display text-accent-fg text-xs tabular-nums shadow-card"
+                    >
                       <span className="sr-only">
                         In your {pool === "army" ? "army" : "Clan Castle"}:{" "}
                       </span>
@@ -186,7 +198,10 @@ export function ArmyBuilder({
                     {item.name}
                   </span>
                   {unit.group !== "siegeMachines" && (
-                    <span className="-top-1.5 -right-1.5 absolute rounded-md bg-surface px-1.5 py-px font-display text-xs tabular-nums shadow-card">
+                    <span
+                      id={`${housingId}-${item.id}`}
+                      className="-top-1.5 -right-1.5 absolute rounded-md bg-surface px-1.5 py-px font-display text-xs tabular-nums shadow-card"
+                    >
                       <span className="sr-only">Housing space </span>
                       {unit.housingSpace}
                     </span>

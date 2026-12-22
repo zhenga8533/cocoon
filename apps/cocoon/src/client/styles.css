@@ -20,7 +20,7 @@
   --color-accent: light-dark(#4c6b10, #b8d46a);
   --color-accent-fg: light-dark(#ffffff, #11140c);
   /* The accent's top highlight and bottom edge, for buttons and bars that look raised. */
-  --color-accent-hi: light-dark(#628a17, #cfe78a);
+  --color-accent-hi: light-dark(#5b8015, #cfe78a);
   --color-accent-edge: light-dark(#334a08, #7d9638);
   --color-edge: light-dark(rgb(30 40 10 / 0.18), rgb(0 0 0 / 0.45));
   --color-danger: light-dark(#b93a26, #e57361);
@@ -104,6 +104,12 @@
 }
 
 html {
+  /* Keeps what the keyboard moves to clear of the header. */
+  scroll-padding-top: 4rem;
+  /* And of the phone tab bar. */
+  @media (width < 40rem) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
   background: var(--color-bg);
   color: var(--color-fg);
   font-family: var(--font-sans);

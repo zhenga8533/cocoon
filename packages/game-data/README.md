@@ -132,8 +132,9 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   `AlternateModeTID`), with `gearUp` when it takes a geared-up building (`GearUpBuilding`). The
   Town Hall's weapon is on its levels instead: each level's `Weapon` names a row of `weapons.csv`,
   read the same way; weapons that only heal (`OnlyHealDamagedTargets`) are left out.
-- **`loot`** holds the multiplayer loot rules: per Town Hall, the percent and cap of storage loot
-  (`ResourceStorageLoot*` and `DarkElixirStorageLoot*` in `townhall_levels.csv`); the share of
+- **`loot`** holds the loot rules: per Town Hall, the percent and cap of storage loot
+  (`ResourceStorageLoot*` and `DarkElixirStorageLoot*` in `townhall_levels.csv`) and the most a base
+  pays in a clan war (`WarPrizeResourceCap` and `WarPrizeDarkElixirCap`); the share of
   collectors and drills (`RESOURCE_PRODUCTION_LOOT_PERCENTAGE*`); and `hallDifference`, the
   percent of loot by the attacker's Town Hall minus the defender's (`LOOT_MULTIPLIER_BY_TH_DIFF`,
   from four below to four above).

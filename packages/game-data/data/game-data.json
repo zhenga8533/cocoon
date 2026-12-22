@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-22T03:08:51.708Z",
+  "extractedAt": "2026-12-22T15:32:10.063Z",
   "items": [
     {
       "id": 1000001,
@@ -64556,115 +64556,153 @@
         "storagePercent": 20,
         "storageCap": 200000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2000
+        "darkStorageCap": 2000,
+        "warCap": 1000,
+        "darkWarCap": 0
       },
       {
         "storagePercent": 20,
         "storageCap": 200000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2000
+        "darkStorageCap": 2000,
+        "warCap": 2500,
+        "darkWarCap": 0
       },
       {
         "storagePercent": 20,
         "storageCap": 200000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2000
+        "darkStorageCap": 2000,
+        "warCap": 6250,
+        "darkWarCap": 0
       },
       {
         "storagePercent": 20,
         "storageCap": 200000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2000
+        "darkStorageCap": 2000,
+        "warCap": 12500,
+        "darkWarCap": 0
       },
       {
         "storagePercent": 20,
         "storageCap": 200000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2000
+        "darkStorageCap": 2000,
+        "warCap": 20000,
+        "darkWarCap": 0
       },
       {
         "storagePercent": 20,
         "storageCap": 200000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2000
+        "darkStorageCap": 2000,
+        "warCap": 30000,
+        "darkWarCap": 0
       },
       {
         "storagePercent": 18,
         "storageCap": 360000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2000
+        "darkStorageCap": 2000,
+        "warCap": 40000,
+        "darkWarCap": 125
       },
       {
         "storagePercent": 16,
         "storageCap": 480000,
         "darkStoragePercent": 6,
-        "darkStorageCap": 2400
+        "darkStorageCap": 2400,
+        "warCap": 55000,
+        "darkWarCap": 200
       },
       {
         "storagePercent": 14,
         "storageCap": 560000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 4700
+        "darkStorageCap": 4700,
+        "warCap": 70000,
+        "darkWarCap": 333
       },
       {
         "storagePercent": 14,
         "storageCap": 595000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 5000
+        "darkStorageCap": 5000,
+        "warCap": 90000,
+        "darkWarCap": 500
       },
       {
         "storagePercent": 14,
         "storageCap": 700000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 5500
+        "darkStorageCap": 5500,
+        "warCap": 110000,
+        "darkWarCap": 600
       },
       {
         "storagePercent": 14,
         "storageCap": 980000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 6000
+        "darkStorageCap": 6000,
+        "warCap": 120000,
+        "darkWarCap": 650
       },
       {
         "storagePercent": 14,
         "storageCap": 1260000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 7500
+        "darkStorageCap": 7500,
+        "warCap": 130000,
+        "darkWarCap": 700
       },
       {
         "storagePercent": 14,
         "storageCap": 1400000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 8700
+        "darkStorageCap": 8700,
+        "warCap": 140000,
+        "darkWarCap": 750
       },
       {
         "storagePercent": 14,
         "storageCap": 1540000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 9200
+        "darkStorageCap": 9200,
+        "warCap": 150000,
+        "darkWarCap": 800
       },
       {
         "storagePercent": 14,
         "storageCap": 1610000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 9500
+        "darkStorageCap": 9500,
+        "warCap": 160000,
+        "darkWarCap": 850
       },
       {
         "storagePercent": 14,
         "storageCap": 1680000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 9800
+        "darkStorageCap": 9800,
+        "warCap": 170000,
+        "darkWarCap": 1000
       },
       {
         "storagePercent": 14,
         "storageCap": 1750000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 10100
+        "darkStorageCap": 10100,
+        "warCap": 180000,
+        "darkWarCap": 1150
       },
       {
         "storagePercent": 14,
         "storageCap": 1820000,
         "darkStoragePercent": 5,
-        "darkStorageCap": 10400
+        "darkStorageCap": 10400,
+        "warCap": 190000,
+        "darkWarCap": 1300
       }
     ],
     "collectorPercent": 50,

@@ -3,7 +3,7 @@ import { Minus, Plus } from "lucide-react";
 import { cn } from "./cn";
 
 const stepper =
-  "flex size-9 items-center justify-center text-muted hover:bg-surface-3 hover:text-fg data-disabled:opacity-50";
+  "flex size-9 items-center justify-center text-muted hover:bg-surface-3 hover:text-fg focus-visible:-outline-offset-2 data-disabled:opacity-50";
 
 /**
  * A whole-number field with steppers. Typing an out-of-range value clamps it on blur; the value
@@ -46,9 +46,12 @@ export function NumberInput({
       }}
       className={className}
     >
-      <NumberField.Group className="flex h-9 overflow-hidden rounded-lg border border-line bg-surface-2">
+      <NumberField.Group className="flex h-9 overflow-hidden rounded-lg border border-line bg-surface-2 outline-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2">
         {steppers && (
-          <NumberField.Decrement aria-label="Decrease" className={stepper}>
+          <NumberField.Decrement
+            aria-label={ariaLabel ? `Decrease ${ariaLabel}` : "Decrease"}
+            className={stepper}
+          >
             <Minus className="size-3.5" />
           </NumberField.Decrement>
         )}
@@ -60,7 +63,10 @@ export function NumberInput({
           )}
         />
         {steppers && (
-          <NumberField.Increment aria-label="Increase" className={stepper}>
+          <NumberField.Increment
+            aria-label={ariaLabel ? `Increase ${ariaLabel}` : "Increase"}
+            className={stepper}
+          >
             <Plus className="size-3.5" />
           </NumberField.Increment>
         )}

@@ -51,7 +51,8 @@ Early scaffold. Working today:
   and seasonal troops and spells included, shared by link or opened in the game), a spell calculator (Lightning and Earthquake
   mixes that destroy a building, after hero equipment such as Fireball or Giant Arrow), a wall
   calculator (gold and elixir to raise walls to a level, in either village), a loot calculator (what an attack can take
-  from your village, by the attacker's Town Hall), a gem calculator (gems to finish an upgrade early
+  from your village, by the attacker's Town Hall, and what each base pays in a clan war, linked
+  from the opponents in a war), a gem calculator (gems to finish an upgrade early
   in either village, or to buy resources and ore, from the game's own price points), an equipment
   ore planner (shiny, glowy and starry
   ore to take each hero's equipment to a goal, and the weeks of clan wars and other income that

@@ -103,11 +103,11 @@ export const rawFiles: Record<keyof Tables, string> = {
     ",3,,,,,",
   ),
   townHallLevels: csv(
-    "Name,Barrack,Cannon,Wall,Bomb,ResourceStorageLootPercentage,ResourceStorageLootCap,DarkElixirStorageLootPercentage,DarkElixirStorageLootCap,WarPrizeCommonOreCap,WarPrizeRareOreCap,WarPrizeEpicOreCap",
-    "String,int,int,int,int,int,int,int,int,int,int,int",
-    "1,1,2,,,20,200000,6,2000,0,0,0",
-    "2,,,25,,,,,,100,,",
-    "3,2,3,50,2,18,360000,5,2400,150,10,2",
+    "Name,Barrack,Cannon,Wall,Bomb,ResourceStorageLootPercentage,ResourceStorageLootCap,DarkElixirStorageLootPercentage,DarkElixirStorageLootCap,WarPrizeCommonOreCap,WarPrizeRareOreCap,WarPrizeEpicOreCap,WarPrizeResourceCap,WarPrizeDarkElixirCap",
+    "String,int,int,int,int,int,int,int,int,int,int,int,int,int",
+    "1,1,2,,,20,200000,6,2000,0,0,0,1000,0",
+    "2,,,25,,,,,,100,,,2500,",
+    "3,2,3,50,2,18,360000,5,2400,150,10,2,6250,125",
     // Blank rows up to hall 15 repeat hall 3's counts; requirements above 15 are sentinels.
     ...Array.from({ length: 12 }, (_, i) => `${i + 4},,,,,,,,`),
   ),
