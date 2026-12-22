@@ -122,6 +122,22 @@ describe("the wall calculator", () => {
     await expect.element(screen.getByText("90,000,000")).toBeVisible();
     await expect.element(screen.getByText("10 of 325 walls placed")).toBeVisible();
   });
+
+  it("does the Builder Base's walls, which take elixir too from level 7", async () => {
+    const { screen } = await renderTools("/tools?view=walls&th=16");
+    await screen.getByRole("combobox", { name: "Village" }).click();
+    await screen.getByRole("option", { name: "Builder Base" }).click();
+    await expect.element(screen.getByRole("combobox", { name: "Builder Hall" })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "Cost to level 10" })).toBeVisible();
+    await screen.getByRole("textbox", { name: "Walls at level 6" }).fill("10");
+    await screen.getByRole("heading", { name: "Your walls" }).click();
+    // Levels 7 to 10: 400,000 + 600,000 + 800,000 + 1,000,000 a wall.
+    await expect.element(screen.getByText("28,000,000")).toBeVisible();
+    await expect.element(screen.getByText("Builder gold or builder elixir")).toBeVisible();
+    await expect.element(screen.getByText("10 of 180 walls placed")).toBeVisible();
+    // Wall Rings pay for Builder Base walls too.
+    await expect.element(screen.getByText(/Wall Ring/)).toBeVisible();
+  });
 });
 
 describe("the spell calculator", () => {

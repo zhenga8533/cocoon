@@ -38,6 +38,8 @@ export const PlanSettings = z.object({
   budgetOn: z.boolean().optional(),
   /** Put the village's helpers to work each day; on unless turned off. */
   helpers: z.boolean().optional(),
+  /** Helper levels by helper id, in place of the village export's; 0 for none. */
+  helperLevels: z.record(z.string().regex(/^\d+$/), z.number().int().min(0).max(99)).optional(),
   budget: z
     .partialRecord(z.enum(BUDGETED), z.object({ stored: amount, perDay: amount }))
     .optional(),

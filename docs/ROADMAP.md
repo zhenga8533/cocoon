@@ -15,7 +15,9 @@
    for the Laboratory, Pet House or Hero Hall level they need; savings stop at what storages
    hold; Books and Hammers go to the longest upgrades they can do; an upgrade tracker keeps the
    village current between exports; guardians (Longshot, Smasher, Logger) take a builder, like
-   heroes; the Builder's Apprentice and Lab Assistant from the export work every day they can;
+   heroes; the Builder's Apprentice and Lab Assistant work every day they can, at the export's
+   level or one picked in the plan's settings; wall levels that take gold or elixir are totalled
+   apart in both villages;
    the Builder Base has a plan and tracker of its own (Builder Hall, Master Builder and O.T.T.O,
    Star Laboratory), with the Clock Tower's free boost each time it's ready and Clock Tower
    Potions; supercharges go on top of a building's top level at the target Town Hall, after any
@@ -27,7 +29,7 @@
 4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
    Hall's room, with super troops (two kinds boosted at most), and shares them by link; a spell
    calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building
-   (Fireball, Giant Arrow, Spiky Ball…); a wall calculator; a loot calculator by the attacker's
+   (Fireball, Giant Arrow, Spiky Ball…); a wall calculator for either village; a loot calculator by the attacker's
    Town Hall; a gem calculator for finishing early and buying resources (and gems to finish each
    upgrade underway in the tracker); an equipment ore planner with the weeks of income a goal takes.
 5. **Accounts and clans** (clan lookup done: profile, members, Town Hall mix, name search, current
