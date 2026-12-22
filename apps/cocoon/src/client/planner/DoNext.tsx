@@ -118,8 +118,8 @@ function TaskRow({ task, count }: { task: Task; count: number }) {
             </span>
           ))}
           <span>
-            {formatDuration(task.durationSeconds)}
-            {count > 1 && " each"}
+            {task.durationSeconds > 0 ? formatDuration(task.durationSeconds) : "done at once"}
+            {count > 1 && task.durationSeconds > 0 && " each"}
           </span>
         </span>
       </span>

@@ -81,6 +81,7 @@ export function useVillageSync() {
       }
     }
 
+    useVillages.getState().startSync(tag);
     void run();
     const unsubscribe = useVillages.subscribe(() => schedule());
     // Another device may have changed something while this page was hidden.

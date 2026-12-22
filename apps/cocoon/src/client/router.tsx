@@ -14,6 +14,17 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { BUILDER_BASE_PARAM, type PlanView, parsePlanView } from "./planner/views";
 import { parseToolsSearch, type ToolsSearch } from "./tools/views";
 
+/**
+ * Leaves everything `parse` didn't take out of a page's search. The router lays a route's search
+ * over the raw one, so a value merely left out would reach the page unchecked.
+ */
+const only =
+  <T extends object>(parse: (search: Record<string, unknown>) => T) =>
+  (search: Record<string, unknown>): T => ({
+    ...Object.fromEntries(Object.keys(search).map((key) => [key, undefined])),
+    ...parse(search),
+  });
+
 const rootRoute = createRootRoute({ component: AppShell, notFoundComponent: NotFoundPage });
 
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: HomePage });
@@ -23,16 +34,13 @@ const villageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/villages/$villageSlug",
   // `?view=` picks the plan's section, the overview needing none; `?village=` the Builder Base.
-  validateSearch: (search: {
-    view?: unknown;
-    village?: unknown;
-  }): { view?: PlanView; village?: typeof BUILDER_BASE_PARAM } => {
+  validateSearch: only((search): { view?: PlanView; village?: typeof BUILDER_BASE_PARAM } => {
     const view = parsePlanView(search.view);
     return {
       ...(view && view !== "overview" ? { view } : {}),
       ...(search.village === BUILDER_BASE_PARAM ? { village: BUILDER_BASE_PARAM } : {}),
     };
-  },
+  }),
   // The planner and its controls load with the first visit to a village.
   component: lazyRouteComponent(() => import("./pages/VillagePage"), "VillagePage"),
 });
@@ -54,8 +62,13 @@ const playerRoute = createRoute({
 const clansRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/clans",
-  validateSearch: (search: { name?: unknown }): { name?: string } =>
-    typeof search.name === "string" && search.name.trim() ? { name: search.name.trim() } : {},
+  validateSearch: only((search): { name?: string } => {
+    // A name of only digits arrives as a number.
+    const name = ["string", "number"].includes(typeof search.name)
+      ? String(search.name).trim()
+      : "";
+    return name ? { name } : {};
+  }),
   component: lazyRouteComponent(() => import("./pages/ClanPage"), "ClanPage"),
 });
 
@@ -64,10 +77,10 @@ const clanRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/clans/$tag",
   // `?view=` picks the page's section; the members need none.
-  validateSearch: (search: { view?: unknown }): { view?: ClanView } => {
+  validateSearch: only((search): { view?: ClanView } => {
     const view = parseClanView(search.view);
     return view && view !== "members" ? { view } : {};
-  },
+  }),
   component: lazyRouteComponent(() => import("./pages/ClanPage"), "ClanPage"),
 });
 
@@ -75,7 +88,7 @@ const clanRoute = createRoute({
 const toolsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/tools",
-  validateSearch: (search: Record<string, unknown>): ToolsSearch => parseToolsSearch(search),
+  validateSearch: only((search): ToolsSearch => parseToolsSearch(search)),
   component: lazyRouteComponent(() => import("./pages/ToolsPage"), "ToolsPage"),
 });
 

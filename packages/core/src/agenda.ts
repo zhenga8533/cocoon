@@ -14,7 +14,7 @@ export interface NextUp {
   workers: number;
   /** Workers without an upgrade underway. */
   free: number;
-  /** What the plan has the free workers start now; the same upgrade on several copies is one. */
+  /** What the plan has the free workers start now, and place at once; the same upgrade on several copies is one. */
   now: { task: ScheduledUpgrade<PlannedTask>; count: number }[];
   /** The first upgrade it starts later: when a worker frees up, or once it's affordable. */
   later: ScheduledUpgrade<PlannedTask> | null;
@@ -25,15 +25,24 @@ export interface NextUp {
 /** What to do now, for each kind of worker the plan has work for. */
 export function nextUp(plan: Plan): NextUp[] {
   return POOLS.flatMap((pool) => {
-    const queues = plan.schedule.pools[pool].workers.map((w) =>
-      w.upgrades.filter((t) => t.durationSeconds > 0),
-    );
-    if (queues.every((queue) => queue.length === 0)) return [];
+    const all = plan.schedule.pools[pool].workers.map((w) => w.upgrades);
+    const queues = all.map((queue) => queue.filter((t) => t.durationSeconds > 0));
+    // Building something new can take no time, such as placing a trap: it's done on the way.
+    const placed = all
+      .flat()
+      .filter((t) => t.durationSeconds === 0 && t.level === 1 && t.startSeconds <= NOW_SECONDS);
+    if (placed.length === 0 && queues.every((queue) => queue.length === 0)) return [];
     const workers = pool === "builder" ? plan.builders : 1;
     const underway = queues.flatMap((queue) => queue.filter((t) => t.inProgress));
     const now = new Map<string, NextUp["now"][number]>();
-    for (const [first] of queues) {
-      if (!first || first.inProgress || first.startSeconds > NOW_SECONDS) continue;
+    // A worker's first job can only follow what's placed just before it, on the same copy.
+    const unplaced = new Set(placed.map((t) => t.copy));
+    const firsts = queues.flatMap(([first]) =>
+      first && !first.inProgress && first.startSeconds <= NOW_SECONDS && !unplaced.has(first.copy)
+        ? [first]
+        : [],
+    );
+    for (const first of [...placed, ...firsts]) {
       const step = `${first.key}:${first.level}:${first.supercharge ?? 0}`;
       const same = now.get(step);
       if (same) same.count += 1;

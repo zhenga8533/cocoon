@@ -16,7 +16,17 @@ if (!root) throw new Error("missing #root element");
 applyTheme(useTheme.getState().theme);
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 60_000, retry: false, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      retry: false,
+      refetchOnWindowFocus: false,
+      // Asked for offline too: the service worker answers for the game data, and lookups fail
+      // with a message rather than waiting.
+      networkMode: "always",
+    },
+    mutations: { networkMode: "always" },
+  },
 });
 const router = createAppRouter();
 

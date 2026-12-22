@@ -3,7 +3,7 @@ import { z } from "zod";
 import { EquipmentPlan, NO_VILLAGE, useEquipmentPlans } from "./equipmentPlan";
 import { SavedLayout, useLayouts } from "./layouts";
 import { PlanSettings } from "./planner/settings";
-import { type SavedVillage, useVillages } from "./villages";
+import { changeTime, type SavedVillage, useVillages } from "./villages";
 
 const BackupVillage = z.object({
   id: z.string().min(1).max(20),
@@ -107,8 +107,9 @@ export function planRestore(current: Kept, backup: Backup, now = Date.now()): Re
     counts.villages[ours ? "updated" : "added"] += 1;
     // Removed since the backup: bringing it back is the newest change, or a sync would undo it.
     const wasRemoved = removed[theirs.id] !== undefined;
+    const updatedAt = changeTime({ villages: {}, removed }, theirs.id, now);
     delete removed[theirs.id];
-    villages[theirs.id] = wasRemoved ? { ...theirs, updatedAt: now } : theirs;
+    villages[theirs.id] = wasRemoved ? { ...theirs, updatedAt } : theirs;
   }
   const layouts = { ...current.layouts };
   for (const theirs of backup.layouts) {

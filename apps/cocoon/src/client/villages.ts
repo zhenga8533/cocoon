@@ -1,7 +1,8 @@
 import { mergeSynced, VillageExport } from "@cocoon/core";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import type { VillageSync } from "../shared/villages";
+import { deviceStorage, followOtherTabs } from "./deviceStorage";
 import { PlanSettings } from "./planner/settings";
 
 export interface SavedVillage {
@@ -21,6 +22,8 @@ interface VillageState {
   /** Villages removed here, by id, with when, so the removal reaches the player's other devices. */
   removed: Record<string, number>;
   currentId: string | null;
+  /** The account these were last synced with, by tag. */
+  syncedTo: string | null;
   /** Saves an export under its tag; one without a tag under `id`, or as a new village. */
   save(village: VillageExport, label?: string, id?: string): string;
   select(id: string | null): void;
@@ -35,10 +38,25 @@ interface VillageState {
   history: Record<string, VillageExport[]>;
   /** Takes in the account's villages, merged with this device's by newest change. */
   applySync(remote: VillageSync): void;
+  /**
+   * Readies this device to sync with an account. Removals made under another account, or none,
+   * are forgotten: they were never meant for this one's villages.
+   */
+  startSync(tag: string): void;
 }
 
 /** How many tracked changes can be undone. */
 const UNDO_LIMIT = 20;
+
+/**
+ * When a change to a village happens, in ms since the epoch: now, but always after its last
+ * change or removal, which another device whose clock runs ahead may have dated later.
+ */
+export const changeTime = (
+  state: Pick<VillageState, "villages" | "removed">,
+  id: string,
+  now = Date.now(),
+) => Math.max(now, (state.villages[id]?.updatedAt ?? 0) + 1, (state.removed[id] ?? 0) + 1);
 
 const STORAGE_KEY = "cocoon:villages";
 
@@ -49,10 +67,10 @@ export const useVillages = create<VillageState>()(
       villages: {},
       removed: {},
       currentId: null,
+      syncedTo: null,
       history: {},
       save(village, label, replaceId) {
         const id = village.tag ?? replaceId ?? newUntaggedId();
-        const now = Date.now();
         set((state) => ({
           villages: {
             ...state.villages,
@@ -61,8 +79,8 @@ export const useVillages = create<VillageState>()(
               label:
                 label ??
                 (village.tag ? id : (state.villages[id]?.label ?? untaggedLabel(state.villages))),
-              savedAt: new Date(now).toISOString(),
-              updatedAt: now,
+              savedAt: new Date().toISOString(),
+              updatedAt: changeTime(state, id),
               village,
               // Keep the plan settings chosen before, when re-importing the same village.
               ...(state.villages[id]?.settings ? { settings: state.villages[id].settings } : {}),
@@ -83,7 +101,7 @@ export const useVillages = create<VillageState>()(
           const remaining = Object.keys(villages);
           return {
             villages,
-            removed: { ...state.removed, [id]: Date.now() },
+            removed: { ...state.removed, [id]: changeTime(state, id) },
             currentId: state.currentId === id ? (remaining[0] ?? null) : state.currentId,
           };
         }),
@@ -92,7 +110,10 @@ export const useVillages = create<VillageState>()(
           const saved = state.villages[id];
           if (!saved) return state;
           return {
-            villages: { ...state.villages, [id]: { ...saved, village, updatedAt: Date.now() } },
+            villages: {
+              ...state.villages,
+              [id]: { ...saved, village, updatedAt: changeTime(state, id) },
+            },
             history: {
               ...state.history,
               [id]: [...(state.history[id] ?? []), saved.village].slice(-UNDO_LIMIT),
@@ -108,7 +129,7 @@ export const useVillages = create<VillageState>()(
           return {
             villages: {
               ...state.villages,
-              [id]: { ...saved, village: previous, updatedAt: Date.now() },
+              [id]: { ...saved, village: previous, updatedAt: changeTime(state, id) },
             },
             history: { ...state.history, [id]: past.slice(0, -1) },
           };
@@ -124,10 +145,12 @@ export const useVillages = create<VillageState>()(
           return {
             villages: {
               ...state.villages,
-              [id]: { ...saved, settings: parsed.data, updatedAt: Date.now() },
+              [id]: { ...saved, settings: parsed.data, updatedAt: changeTime(state, id) },
             },
           };
         }),
+      startSync: (tag) =>
+        set((state) => (state.syncedTo === tag ? state : { syncedTo: tag, removed: {} })),
       applySync: (remote) =>
         set((state) => {
           const merged = mergeSynced(
@@ -162,8 +185,13 @@ export const useVillages = create<VillageState>()(
     {
       name: STORAGE_KEY,
       version: 2,
-      storage: createJSONStorage(() => localStorage),
-      partialize: ({ villages, removed, currentId }) => ({ villages, removed, currentId }),
+      storage: deviceStorage,
+      partialize: ({ villages, removed, currentId, syncedTo }) => ({
+        villages,
+        removed,
+        currentId,
+        syncedTo,
+      }),
       // Version 1 kept a builder count beside the village; merge moves it into the settings.
       migrate(persisted) {
         return persisted;
@@ -175,9 +203,16 @@ export const useVillages = create<VillageState>()(
           villages?: Record<string, SavedVillage & { builders?: number }>;
           removed?: Record<string, unknown>;
           currentId?: string | null;
+          syncedTo?: unknown;
         };
         const villages: Record<string, SavedVillage> = {};
         for (const [id, saved] of Object.entries(stored.villages ?? {})) {
+          // Read back after another tab's change: what it left alone stays as it is here.
+          const ours = current.villages[id];
+          if (ours && ours.updatedAt === saved?.updatedAt) {
+            villages[id] = ours;
+            continue;
+          }
           const parsed = VillageExport.safeParse(saved?.village);
           if (!parsed.success) continue;
           const { builders, settings, ...rest } = saved;
@@ -194,16 +229,25 @@ export const useVillages = create<VillageState>()(
             ...(parsedSettings.success ? { settings: parsedSettings.data } : {}),
           };
         }
-        const currentId = stored.currentId && villages[stored.currentId] ? stored.currentId : null;
+        // Each open tab keeps the village it's on.
+        const currentId =
+          [current.currentId, stored.currentId].find((id) => id && villages[id]) ?? null;
         const removed: Record<string, number> = {};
         for (const [id, at] of Object.entries(stored.removed ?? {})) {
           if (typeof at === "number") removed[id] = at;
         }
-        return { ...current, villages, removed, currentId };
+        const syncedTo = typeof stored.syncedTo === "string" ? stored.syncedTo : null;
+        // Undo steps belong to the copy they were made on.
+        const history = Object.fromEntries(
+          Object.entries(current.history).filter(([id]) => villages[id] === current.villages[id]),
+        );
+        return { ...current, villages, removed, currentId, syncedTo, history };
       },
     },
   ),
 );
+
+followOtherTabs(useVillages);
 
 /** Exports without a tag are saved under one of these, which no player tag can be. */
 const UNTAGGED = "#VILLAGE";

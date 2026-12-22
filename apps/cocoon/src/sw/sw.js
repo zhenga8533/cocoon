@@ -59,15 +59,13 @@ async function fromCache(request, options = MATCH) {
   return (await cache.match(request, options)) ?? caches.match(request, options);
 }
 
-/** A page, fresh when online; offline, the cached shell, which routes it in the browser. */
+/**
+ * A page, fresh when online; offline, the shell cached at install, which routes it in the browser.
+ * A fresh page is never kept as the shell: after a deploy its scripts wouldn't be cached.
+ */
 async function page(request) {
   try {
-    const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(APP_CACHE);
-      await cache.put(SHELL, response.clone());
-    }
-    return response;
+    return await fetch(request);
   } catch {
     const cached = await fromCache(SHELL);
     if (cached) return cached;
@@ -79,7 +77,8 @@ async function cacheFirst(name, request) {
   const cached = await caches.match(request, MATCH);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) {
+  // A missing file is answered with the app's page, which mustn't stand in for an icon.
+  if (response.ok && response.headers.get("Content-Type")?.startsWith("image/")) {
     const cache = await caches.open(name);
     await cache.put(request, response.clone());
   }

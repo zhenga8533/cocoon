@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { deviceStorage, followOtherTabs } from "./deviceStorage";
 import { useVillages } from "./villages";
 
 const Level = z.number().int().min(0).max(99);
@@ -54,7 +55,7 @@ export const useEquipmentPlans = create<EquipmentPlanState>()(
     {
       name: "cocoon:equipment",
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      storage: deviceStorage,
       partialize: ({ plans }) => ({ plans }),
       // Version 1 kept one plan for every village: it goes to the one opened last.
       migrate: (persisted, version) =>
@@ -74,6 +75,8 @@ export const useEquipmentPlans = create<EquipmentPlanState>()(
     },
   ),
 );
+
+followOtherTabs(useEquipmentPlans);
 
 // A removed village takes its plan with it.
 useVillages.subscribe(({ villages }, previous) => {

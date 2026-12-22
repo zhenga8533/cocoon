@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { deviceStorage, followOtherTabs } from "./deviceStorage";
 
 /** How many lookups each list remembers. */
 const LIMIT = 6;
@@ -18,7 +19,7 @@ export function createRecentStore<T extends { tag: string }>(
   name: string,
   isValid: (value: unknown) => value is T,
 ) {
-  return create<RecentState<T>>()(
+  const store = create<RecentState<T>>()(
     persist(
       (set) => ({
         items: [],
@@ -31,7 +32,7 @@ export function createRecentStore<T extends { tag: string }>(
       {
         name,
         version: 1,
-        storage: createJSONStorage(() => localStorage),
+        storage: deviceStorage,
         partialize: (state) => ({ items: state.items }),
         merge: (persisted, current) => {
           // The first recent-players list stored its entries as `players`.
@@ -45,4 +46,6 @@ export function createRecentStore<T extends { tag: string }>(
       },
     ),
   );
+  followOtherTabs(store);
+  return store;
 }

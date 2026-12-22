@@ -17,14 +17,18 @@ import { ApiRequestError, fetchClanWar, fetchLeague, fetchPlayer, fetchRaids } f
 import { ClanBadge } from "../clans/ClanBadge";
 import type { ClanView } from "../clans/views";
 import { formatAmount, formatWhole } from "../format";
+import { useClock } from "../planner/live";
 import { Card } from "../ui/Card";
 import { Skeleton } from "../ui/Skeleton";
 
 /** The signed-in player's day: their war, the raid weekend and their season, each in a card. */
-export function Today({ account, now = Date.now() }: { account: Account; now?: number }) {
+export function Today({ account, now: at }: { account: Account; now?: number }) {
+  const clock = useClock();
+  const now = at ?? clock;
   const player = useQuery({
     queryKey: ["player", account.tag],
     queryFn: () => fetchPlayer(account.tag),
+    refetchOnWindowFocus: true,
   });
   const clanTag = player.data?.clan?.tag;
   return (
@@ -73,6 +77,8 @@ function WarCard({ clanTag, playerTag, now }: { clanTag: string; playerTag: stri
     queryKey: ["clan-war", clanTag],
     queryFn: () => fetchClanWar(clanTag),
     retry: false,
+    refetchInterval: 120_000,
+    refetchOnWindowFocus: true,
   });
   // League wars aren't the clan's current war, so the league is asked for when there's none,
   // or when the war log is private (the league may still answer).
@@ -82,6 +88,8 @@ function WarCard({ clanTag, playerTag, now }: { clanTag: string; playerTag: stri
     queryFn: () => fetchLeague(clanTag),
     enabled: notAtWar,
     retry: false,
+    refetchInterval: (query) => (query.state.data?.state === "inWar" ? 120_000 : false),
+    refetchOnWindowFocus: true,
   });
 
   if (war.isPending || (notAtWar && league.isPending)) {
@@ -197,6 +205,8 @@ function RaidCard({
     queryKey: ["clan-raids", clanTag],
     queryFn: () => fetchRaids(clanTag),
     retry: false,
+    refetchInterval: (query) => (query.state.data?.[0]?.state === "ongoing" ? 300_000 : false),
+    refetchOnWindowFocus: true,
   });
   if (raids.isPending) return <Skeleton className="h-44 rounded-2xl" />;
   if (raids.isError) {

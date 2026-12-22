@@ -1371,5 +1371,17 @@ describe("the app", () => {
       await screen.getByRole("button", { name: "Look up" }).click();
       await expect.element(screen.getByText(/at least three letters/)).toBeVisible();
     });
+
+    it("drops values it can't use from the URL", async () => {
+      const fetchSpy = mockApi();
+      try {
+        const { router } = await renderApp("/clans?name=123");
+        await expect.poll(() => router.state.location.search).toEqual({ name: "123" });
+        await router.navigate({ to: "/tools", search: { th: "abc", view: "walls" } as never });
+        expect(router.state.matches.at(-1)?.search).toEqual({ view: "walls", th: undefined });
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
   });
 });

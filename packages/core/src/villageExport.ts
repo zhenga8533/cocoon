@@ -12,11 +12,13 @@ export const VillageExportItem = z.looseObject({
   data: z.number().int().nonnegative(),
   lvl: z.number().int().nonnegative().optional(),
   /** How many of this item are at this level (walls, for example). */
-  cnt: z.number().int().positive().optional(),
+  cnt: z.number().int().positive().max(1000).optional(),
   /** Seconds left on an upgrade in progress (or a supercharge, for a building at its max). */
   timer: z.number().nonnegative().optional(),
   /** Supercharges done on a building at the top level its Town Hall allows. */
   supercharge: z.number().int().nonnegative().optional(),
+  /** Added by Cocoon: the timer is a supercharge's, begun before the Town Hall last went up. */
+  supercharging: z.boolean().optional(),
 });
 export type VillageExportItem = z.infer<typeof VillageExportItem>;
 

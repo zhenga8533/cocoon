@@ -6,6 +6,7 @@ import {
   finishUpgrade,
   formatDuration,
   gemsToFinish,
+  isHall,
   type Plan,
   type Pool,
   startUpgrade,
@@ -64,6 +65,11 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
     [bundle, live.village, which],
   );
   const next = useMemo(() => suggestions(plan, available), [plan, available]);
+
+  // What a new hall unlocks, such as troops and heroes, only shows in the next export.
+  const hallUp =
+    underway.some((u) => isHall(u.item)) ||
+    live.finished.some((f) => bundle.items.some((i) => i.key === f.key && isHall(i)));
 
   const busy = (pool: Pool) =>
     underway.filter((u) => u.pool === pool).reduce((sum, u) => sum + u.count, 0);
@@ -145,6 +151,12 @@ export function UpgradeTracker({ bundle, plan, saved, live, timeReduction }: Pro
             ),
           )}
         </ul>
+        {hallUp && (
+          <p className="text-muted text-sm">
+            A new {words.hall} unlocks things this village doesn't list yet. Once it's done, import
+            the village from the game again so the plan includes them.
+          </p>
+        )}
         {underway.length === 0 ? (
           <p className="text-muted text-sm">Nothing is upgrading. Start something below.</p>
         ) : (

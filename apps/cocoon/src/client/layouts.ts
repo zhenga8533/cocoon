@@ -10,7 +10,8 @@ import {
 import type { GameDataBundle, Village } from "@cocoon/game-data";
 import { z } from "zod";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { deviceStorage, followOtherTabs } from "./deviceStorage";
 
 const Placement = z.object({
   id: z.number().int().nonnegative(),
@@ -97,6 +98,8 @@ export const useLayouts = create<LayoutState>()(
           if (!saved) return state;
           const { gameLink: _, ...rest } = saved;
           const url = link === null ? undefined : readGameLayoutLink(link)?.url;
+          // A link that wouldn't be read back would take the whole layout with it.
+          if (!SavedLayout.shape.gameLink.safeParse(url).success) return state;
           return {
             layouts: {
               ...state.layouts,
@@ -125,7 +128,7 @@ export const useLayouts = create<LayoutState>()(
     {
       name: "cocoon:layouts",
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      storage: deviceStorage,
       // Version 1 stored buildings and traps under old, row-based ids.
       migrate(persisted, version) {
         if (version >= 2) return persisted;
@@ -156,6 +159,8 @@ export const useLayouts = create<LayoutState>()(
     },
   ),
 );
+
+followOtherTabs(useLayouts);
 
 /** The layouts made for one of a saved village's two villages, last changed first. */
 export const layoutsFor = (

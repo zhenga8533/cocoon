@@ -34,7 +34,7 @@ export function mergeSynced<T extends Synced>(a: SyncState<T>, b: SyncState<T>):
           ? x.updatedAt > y.updatedAt
             ? x
             : y
-          : JSON.stringify(x) >= JSON.stringify(y)
+          : stable(x) >= stable(y)
             ? x
             : y
         : (x ?? y);
@@ -44,6 +44,14 @@ export function mergeSynced<T extends Synced>(a: SyncState<T>, b: SyncState<T>):
   }
   return { items, removed };
 }
+
+/** JSON with its keys in order: a copy that's been through a server can have them in another. */
+const stable = (value: unknown) =>
+  JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+      : v,
+  );
 
 /** Removals older than `maxAge` ms dropped: every device has long since seen them. */
 export function pruneRemoved<T extends Synced>(
