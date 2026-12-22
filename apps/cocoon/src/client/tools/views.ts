@@ -1,3 +1,5 @@
+import { BUILDER_BASE_PARAM } from "../planner/views";
+
 /** The calculators on the Tools page, each a tab and a `?view=` value in the URL. */
 export const TOOL_VIEWS = [
   "army",
@@ -17,8 +19,10 @@ export function parseToolView(value: unknown): ToolView | undefined {
 /** What the Tools page keeps in its URL, so a calculation can be shared. */
 export interface ToolsSearch {
   view?: ToolView;
-  /** Town Hall level. */
+  /** Town Hall level, when it isn't the picked village's own. */
   th?: number;
+  /** The Builder Base rather than the home village, for walls and layouts. */
+  village?: typeof BUILDER_BASE_PARAM;
   /** The army builder's army, in the game's army link format. */
   army?: string;
   /** The army builder's Clan Castle, in the same format. */
@@ -47,6 +51,7 @@ export function parseToolsSearch(search: Record<string, unknown>): ToolsSearch {
   return {
     ...(view && view !== TOOL_VIEWS[0] ? { view } : {}),
     ...(Number.isInteger(th) && th >= 1 && th <= 99 ? { th } : {}),
+    ...(search.village === BUILDER_BASE_PARAM ? { village: BUILDER_BASE_PARAM } : {}),
     ...(army ? { army } : {}),
     ...(cc ? { cc } : {}),
     ...(layout ? { layout } : {}),

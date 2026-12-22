@@ -1,6 +1,6 @@
 import { hallLevelOf, isWall, maxLevelAt, wallCountsOf, wallUpgradeCost } from "@cocoon/core";
 import type { GameDataBundle, Resource, Village } from "@cocoon/game-data";
-import { BrickWall, Coins, Download } from "lucide-react";
+import { BrickWall, Coins, Undo2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { GameIcon } from "../components/GameIcon";
 import { formatWhole, resourcesOr } from "../format";
@@ -13,33 +13,31 @@ import { cn } from "../ui/cn";
 import { Field } from "../ui/Field";
 import { NumberInput } from "../ui/NumberInput";
 import { Select } from "../ui/Select";
-import { useVillages } from "../villages";
+import type { SavedVillage } from "../villages";
 import { TownHallSelect } from "./TownHallSelect";
-
-const VILLAGES = [
-  { value: "home" as const, label: "Home village" },
-  { value: "builderBase" as const, label: "Builder Base" },
-];
+import { VILLAGE_OPTIONS } from "./villages";
 
 /**
  * What raising walls to a level costs, in either village: enter walls per level, or take them
- * from a saved village.
+ * from the picked saved village.
  */
 export function WallCalculator({
   bundle,
   townHall,
   maxTownHall,
   onTownHallChange,
+  village,
+  onVillageChange,
+  saved,
 }: {
   bundle: GameDataBundle;
   townHall: number;
   maxTownHall: number;
   onTownHallChange: (level: number) => void;
+  village: Village;
+  onVillageChange: (village: Village) => void;
+  saved: SavedVillage | undefined;
 }) {
-  const saved = useVillages((state) =>
-    state.currentId ? state.villages[state.currentId] : undefined,
-  );
-  const [village, setVillage] = useState<Village>("home");
   const maxBuilderHall = maxHallLevel(bundle, "builderBase");
   const [builderHall, setBuilderHall] = useState(
     () => (saved && hallLevelOf(bundle, saved.village, "builderBase")) || maxBuilderHall,
@@ -47,7 +45,7 @@ export function WallCalculator({
   const home = village === "home";
   const villagePicker = (
     <Field label="Village">
-      <Select value={village} onValueChange={setVillage} options={VILLAGES} />
+      <Select value={village} onValueChange={onVillageChange} options={VILLAGE_OPTIONS} />
     </Field>
   );
   return (
@@ -55,6 +53,7 @@ export function WallCalculator({
       // Each village keeps its own counts while it's open.
       key={village}
       bundle={bundle}
+      saved={saved}
       village={village}
       hall={home ? townHall : builderHall}
       maxHall={home ? maxTownHall : maxBuilderHall}
@@ -66,6 +65,7 @@ export function WallCalculator({
 
 function Walls({
   bundle,
+  saved,
   village,
   hall: townHall,
   maxHall,
@@ -73,6 +73,7 @@ function Walls({
   villagePicker,
 }: {
   bundle: GameDataBundle;
+  saved: SavedVillage | undefined;
   village: Village;
   hall: number;
   maxHall: number;
@@ -81,12 +82,13 @@ function Walls({
 }) {
   const words = VILLAGE_WORDS[village];
   const wall = bundle.items.find((i) => isWall(i) && i.village === village);
-  const saved = useVillages((state) =>
-    state.currentId ? state.villages[state.currentId] : undefined,
+  const own = useMemo<Map<number, number>>(
+    () => (wall && saved ? wallCountsOf(wall, saved.village) : new Map()),
+    [wall, saved],
   );
-  const [counts, setCounts] = useState<Map<number, number>>(() =>
-    wall && saved ? wallCountsOf(wall, saved.village) : new Map(),
-  );
+  /** Counts typed in, over the village's own. */
+  const [typed, setTyped] = useState<Map<number, number> | null>(null);
+  const counts = typed ?? own;
   const [chosenTarget, setTarget] = useState<number | null>(null);
 
   const maxLevel = wall ? maxLevelAt(wall, townHall) : 0;
@@ -103,8 +105,7 @@ function Walls({
   const highest = Math.max(maxLevel, ...[...counts].filter(([, n]) => n > 0).map(([l]) => l));
   const levels = Array.from({ length: highest }, (_, i) => i + 1);
 
-  const setCount = (level: number, count: number) =>
-    setCounts((prev) => new Map(prev).set(level, count));
+  const setCount = (level: number, count: number) => setTyped(new Map(counts).set(level, count));
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -113,14 +114,11 @@ function Walls({
         icon={<BrickWall />}
         description="How many walls you have at each level."
         actions={
-          saved && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setCounts(wallCountsOf(wall, saved.village))}
-            >
-              <Download aria-hidden />
-              Load {saved.label}
+          saved &&
+          typed && (
+            <Button variant="ghost" size="sm" onClick={() => setTyped(null)}>
+              <Undo2 aria-hidden />
+              Back to your village's
             </Button>
           )
         }

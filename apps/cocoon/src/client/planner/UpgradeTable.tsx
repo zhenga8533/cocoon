@@ -1,4 +1,5 @@
 import { CATEGORIES, type Category, formatDuration, type ItemPlan, type Plan } from "@cocoon/core";
+import { Link } from "@tanstack/react-router";
 import { ListChecks } from "lucide-react";
 import { useState } from "react";
 import { useArt } from "../art";
@@ -7,6 +8,7 @@ import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER, resourcesOr } from "../f
 import { Card } from "../ui/Card";
 import { Tabs } from "../ui/Tabs";
 import { CATEGORY_LABELS } from "./categories";
+import { BUILDER_BASE_PARAM } from "./views";
 import { VILLAGE_WORDS } from "./village";
 
 type Copy = ItemPlan["copies"][number];
@@ -124,7 +126,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
                           fallback={art ? <span className="size-7 shrink-0" /> : null}
                         />
                         <span>
-                          {item.item.name}
+                          <ToolLink plan={plan} item={item} />
                           {note(item, hall) && (
                             <span className="ml-2 text-muted text-xs">{note(item, hall)}</span>
                           )}
@@ -155,5 +157,28 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
         )}
       </Tabs>
     </Card>
+  );
+}
+
+/** An item's name, linking to the calculator that goes into its cost: walls' or equipment's. */
+function ToolLink({ plan, item }: { plan: Plan; item: ItemPlan }) {
+  const view =
+    item.category === "walls" ? "walls" : item.category === "equipment" ? "equipment" : null;
+  if (!view) return item.item.name;
+  const home = plan.village === "home";
+  return (
+    <Link
+      to="/tools"
+      search={{
+        view,
+        // The plan's Town Hall, when it's looking ahead of the village's own.
+        ...(home && plan.targetTownHall !== plan.townHallLevel ? { th: plan.targetTownHall } : {}),
+        ...(home ? {} : { village: BUILDER_BASE_PARAM }),
+      }}
+      title={`Open in the ${view === "walls" ? "wall calculator" : "equipment ore planner"}`}
+      className="underline decoration-muted/50 underline-offset-2 hover:decoration-current"
+    >
+      {item.item.name}
+    </Link>
   );
 }

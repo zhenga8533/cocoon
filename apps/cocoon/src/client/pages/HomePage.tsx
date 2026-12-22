@@ -19,6 +19,7 @@ import { Today } from "../home/Today";
 import { currentVillage } from "../planner/live";
 import { Skeleton } from "../ui/Skeleton";
 import { useTitle } from "../useTitle";
+import { useVillageLabel } from "../villageNames";
 import { type SavedVillage, useVillages, villageSlug } from "../villages";
 
 export function HomePage() {
@@ -27,6 +28,7 @@ export function HomePage() {
   const villages = Object.values(useVillages((state) => state.villages)).toSorted((a, b) =>
     b.savedAt.localeCompare(a.savedAt),
   );
+  const labelOf = useVillageLabel();
   const account = useAccount();
   const navigate = useNavigate();
   const open = (id: string) =>
@@ -73,7 +75,7 @@ export function HomePage() {
                     }
                   />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate font-medium">{saved.label}</span>
+                    <span className="truncate font-medium">{labelOf(saved)}</span>
                     <span className="text-muted text-sm">
                       {townHall > 0 && <>Town Hall {townHall} · </>}
                       saved {new Date(saved.savedAt).toLocaleDateString()}

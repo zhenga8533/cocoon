@@ -21,7 +21,8 @@ interface VillageState {
   /** Villages removed here, by id, with when, so the removal reaches the player's other devices. */
   removed: Record<string, number>;
   currentId: string | null;
-  save(village: VillageExport, label?: string): string;
+  /** Saves an export under its tag; one without a tag under `id`, or as a new village. */
+  save(village: VillageExport, label?: string, id?: string): string;
   select(id: string | null): void;
   remove(id: string): void;
   /** Merges changes into a village's settings; an `undefined` value clears that setting. */
@@ -49,15 +50,17 @@ export const useVillages = create<VillageState>()(
       removed: {},
       currentId: null,
       history: {},
-      save(village, label) {
-        const id = village.tag ?? "#VILLAGE";
+      save(village, label, replaceId) {
+        const id = village.tag ?? replaceId ?? newUntaggedId();
         const now = Date.now();
         set((state) => ({
           villages: {
             ...state.villages,
             [id]: {
               id,
-              label: label ?? id,
+              label:
+                label ??
+                (village.tag ? id : (state.villages[id]?.label ?? untaggedLabel(state.villages))),
               savedAt: new Date(now).toISOString(),
               updatedAt: now,
               village,
@@ -145,9 +148,14 @@ export const useVillages = create<VillageState>()(
               ([id]) => merged.items[id] && merged.items[id] === state.villages[id],
             ),
           );
-          const ids = Object.keys(merged.items);
+          // None picked stays that way, unless these are the first villages here.
+          const picked = state.currentId !== null || Object.keys(state.villages).length === 0;
           const currentId =
-            state.currentId && merged.items[state.currentId] ? state.currentId : (ids[0] ?? null);
+            state.currentId && merged.items[state.currentId]
+              ? state.currentId
+              : picked
+                ? (Object.keys(merged.items)[0] ?? null)
+                : null;
           return { villages: merged.items, removed: merged.removed, history, currentId };
         }),
     }),
@@ -196,6 +204,20 @@ export const useVillages = create<VillageState>()(
     },
   ),
 );
+
+/** Exports without a tag are saved under one of these, which no player tag can be. */
+const UNTAGGED = "#VILLAGE";
+export const isUntagged = (id: string) => id.startsWith(UNTAGGED);
+
+/** Random, so two devices' untagged villages don't pass for one when they sync. */
+const newUntaggedId = () => `${UNTAGGED}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
+function untaggedLabel(villages: Record<string, SavedVillage>): string {
+  const labels = new Set(Object.values(villages).map((v) => v.label));
+  let n = 1;
+  while (labels.has(`Village ${n}`)) n++;
+  return `Village ${n}`;
+}
 
 function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
   const { [key]: _dropped, ...rest } = record;

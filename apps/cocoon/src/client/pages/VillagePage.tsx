@@ -1,7 +1,7 @@
 import { hallLevelOf } from "@cocoon/core";
 import type { Village } from "@cocoon/game-data";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { Plus, RotateCw, Trash2 } from "lucide-react";
+import { BrickWall, Hammer, LayoutGrid, Plus, RotateCw, Swords, Trash2, Zap } from "lucide-react";
 import { useEffect } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { GameIcon } from "../components/GameIcon";
@@ -16,7 +16,17 @@ import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import { useTitle } from "../useTitle";
+import { useVillageLabel } from "../villageNames";
 import { useVillages, villageIdFromSlug, villageSlug } from "../villages";
+
+/** The tools that fill in from a village; the Builder Base has some of them. */
+const TOOLS = [
+  { view: "army", label: "Army", icon: Swords, builderBase: false },
+  { view: "spells", label: "Spells", icon: Zap, builderBase: false },
+  { view: "walls", label: "Walls", icon: BrickWall, builderBase: true },
+  { view: "equipment", label: "Equipment", icon: Hammer, builderBase: false },
+  { view: "layouts", label: "Layouts", icon: LayoutGrid, builderBase: true },
+] as const;
 
 export function VillagePage() {
   const { villageSlug: slug } = useParams({ from: "/villages/$villageSlug" });
@@ -28,9 +38,11 @@ export function VillagePage() {
   const select = useVillages((state) => state.select);
   const remove = useVillages((state) => state.remove);
   const saved = villages[id];
+  const labelOf = useVillageLabel();
+  const label = saved && labelOf(saved);
   const gameData = useGameData();
   const navigate = useNavigate({ from: "/villages/$villageSlug" });
-  useTitle(saved?.label ?? "Village not found");
+  useTitle(label ?? "Village not found");
 
   // Remember the last village opened.
   useEffect(() => {
@@ -92,9 +104,7 @@ export function VillagePage() {
         <div className="flex min-w-0 items-center gap-3">
           {townHall > 0 && <GameIcon artKey={words.hallArt} level={townHall} className="size-16" />}
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="line-clamp-2 break-words text-3xl text-game sm:text-4xl">
-              {saved.label}
-            </h1>
+            <h1 className="line-clamp-2 break-words text-3xl text-game sm:text-4xl">{label}</h1>
             <p className="text-muted text-sm">
               {townHall > 0 && (
                 <>
@@ -111,7 +121,7 @@ export function VillagePage() {
             <Select
               aria-label="Switch village"
               value={saved.id}
-              options={others.map((v) => ({ value: v.id, label: v.label }))}
+              options={others.map((v) => ({ value: v.id, label: labelOf(v) }))}
               onValueChange={(next) =>
                 // Keep the section open when switching villages.
                 navigate({ params: { villageSlug: villageSlug(next) }, search: (prev) => prev })
@@ -130,7 +140,7 @@ export function VillagePage() {
                 Remove
               </Button>
             }
-            title={`Remove ${saved.label}?`}
+            title={`Remove ${label}?`}
             description="It's deleted along with its plan settings, here and on your other devices if you're signed in. You can import it again later."
             confirmLabel="Remove"
             onConfirm={() => {
@@ -140,6 +150,23 @@ export function VillagePage() {
           />
         </div>
       </header>
+      <nav aria-label="Tools for this village" className="flex flex-wrap items-center gap-2">
+        <span className="text-muted text-sm">Tools for this village</span>
+        {TOOLS.filter((tool) => village === "home" || tool.builderBase).map((tool) => (
+          <Link
+            key={tool.view}
+            to="/tools"
+            search={{
+              view: tool.view,
+              ...(village === "builderBase" ? { village: BUILDER_BASE_PARAM } : {}),
+            }}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
+            <tool.icon aria-hidden />
+            {tool.label}
+          </Link>
+        ))}
+      </nav>
 
       {gameData.isError && (
         <p className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4 text-danger">

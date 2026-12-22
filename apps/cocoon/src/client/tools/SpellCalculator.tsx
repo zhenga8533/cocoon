@@ -1,4 +1,4 @@
-import { armyCapacity, maxLevelAt, zapQuake } from "@cocoon/core";
+import { armyCapacity, maxLevelAt, unitLevelOf, zapQuake } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
 import { Crosshair, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -7,6 +7,7 @@ import { formatWhole } from "../format";
 import { Card } from "../ui/Card";
 import { Field } from "../ui/Field";
 import { Select } from "../ui/Select";
+import type { SavedVillage } from "../villages";
 import { TownHallSelect } from "./TownHallSelect";
 
 const DEFAULT_TARGET = "air-defense";
@@ -21,11 +22,14 @@ export function SpellCalculator({
   townHall,
   maxTownHall,
   onTownHallChange,
+  saved,
 }: {
   bundle: GameDataBundle;
   townHall: number;
   maxTownHall: number;
   onTownHallChange: (level: number) => void;
+  /** The picked village, for the levels its spells and equipment are at. */
+  saved: SavedVillage | undefined;
 }) {
   const home = (key: string) => bundle.items.find((i) => i.key === key && i.village === "home");
   const lightning = home("lightning-spell");
@@ -65,8 +69,10 @@ export function SpellCalculator({
 
   const zapMax = maxLevelAt(lightning, townHall);
   const quakeMax = maxLevelAt(earthquake, townHall);
-  const zapLevel = Math.min(chosenZapLevel ?? zapMax, zapMax);
-  const quakeLevel = Math.min(chosenQuakeLevel ?? quakeMax, quakeMax);
+  /** The level the picked village has something at; 0 when it hasn't or none is picked. */
+  const own = (item: Upgradable) => (saved ? unitLevelOf(saved.village, item) : 0);
+  const zapLevel = Math.min(chosenZapLevel ?? (own(lightning) || zapMax), zapMax);
+  const quakeLevel = Math.min(chosenQuakeLevel ?? (own(earthquake) || quakeMax), quakeMax);
   const targetLevel = Math.min(
     chosenTargetLevel ?? (maxLevelAt(target, townHall) || target.levels.length),
     target.levels.length,
@@ -109,6 +115,7 @@ export function SpellCalculator({
           label="Lightning Spell"
           item={lightning}
           max={zapMax}
+          own={own(lightning)}
           value={zapLevel}
           onValueChange={setZapLevel}
         />
@@ -116,6 +123,7 @@ export function SpellCalculator({
           label="Earthquake Spell"
           item={earthquake}
           max={quakeMax}
+          own={own(earthquake)}
           value={quakeLevel}
           onValueChange={setQuakeLevel}
         />
@@ -132,6 +140,7 @@ export function SpellCalculator({
               <StrikeSelect
                 key={item.key}
                 item={item}
+                own={own(item)}
                 max={maxLevelAt(item, townHall)}
                 value={Math.min(strikeLevels[item.key] ?? 0, maxLevelAt(item, townHall))}
                 onValueChange={(level) =>
@@ -225,14 +234,19 @@ export function SpellCalculator({
   );
 }
 
+const yours = (level: number, own: number) => (level === own ? " (yours)" : "");
+
 /** A striking piece of hero equipment: not used, or at a level. */
 function StrikeSelect({
   item,
+  own,
   max,
   value,
   onValueChange,
 }: {
   item: Upgradable;
+  /** The level the picked village has it at, marked in the list. */
+  own: number;
   max: number;
   value: number;
   onValueChange: (level: number) => void;
@@ -265,7 +279,10 @@ function StrikeSelect({
           ...Array.from({ length: max }, (_, i) => {
             const level = max - i;
             const damage = item.levels[level - 1]?.strikeDamage ?? 0;
-            return { value: level, label: `Level ${level} · ${formatWhole(damage)}` };
+            return {
+              value: level,
+              label: `Level ${level} · ${formatWhole(damage)}${yours(level, own)}`,
+            };
           }),
         ]}
       />
@@ -276,6 +293,7 @@ function StrikeSelect({
 function LevelSelect({
   label,
   item,
+  own = 0,
   max,
   value,
   onValueChange,
@@ -283,6 +301,8 @@ function LevelSelect({
 }: {
   label: string;
   item: Upgradable;
+  /** The level the picked village has it at, marked in the list. */
+  own?: number;
   max: number;
   value: number;
   onValueChange: (level: number) => void;
@@ -303,7 +323,7 @@ function LevelSelect({
         onValueChange={onValueChange}
         options={Array.from({ length: max }, (_, i) => ({
           value: max - i,
-          label: `Level ${max - i}`,
+          label: `Level ${max - i}${yours(max - i, own)}`,
         }))}
       />
     </Field>

@@ -8,6 +8,7 @@ import { render } from "vitest-browser-react";
 import { useRecentClans } from "./clans/recentClans";
 import { useRecentPlayers } from "./players/recentPlayers";
 import { createAppRouter } from "./router";
+import { useVillageNames } from "./villageNames";
 import { useVillages } from "./villages";
 
 async function renderApp(path = "/") {
@@ -24,6 +25,7 @@ async function renderApp(path = "/") {
 beforeEach(() => {
   localStorage.clear();
   useVillages.setState({ villages: {}, removed: {}, currentId: null, history: {} });
+  useVillageNames.setState({ names: {} });
   useRecentPlayers.setState({ items: [] });
   useRecentClans.setState({ items: [] });
 });
@@ -266,6 +268,99 @@ describe("the app", () => {
     await expect.element(screen.getByRole("heading", { name: /Plan every upgrade/ })).toBeVisible();
     expect(router.state.location.pathname).toBe("/");
     expect(useVillages.getState().villages).toEqual({});
+  });
+
+  it("links a village's page and its walls to the tools", async () => {
+    const { screen, router } = await trySample();
+    await screen.getByRole("tab", { name: /^Upgrades/ }).click();
+    await screen.getByRole("tab", { name: /^Walls/ }).click();
+    await screen.getByRole("link", { name: "Wall", exact: true }).click();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Fill in from" }))
+      .toHaveTextContent("Sample Town Hall 14 · TH 14");
+    expect(router.state.location.search).toMatchObject({ view: "walls" });
+    await screen.getByRole("link", { name: "Open its plan" }).click();
+    await screen
+      .getByRole("navigation", { name: "Tools for this village" })
+      .getByRole("link", { name: "Equipment" })
+      .click();
+    await expect.element(screen.getByRole("heading", { name: "Your equipment" })).toBeVisible();
+  });
+
+  it("keeps exports without a tag apart, or updates the one picked", async () => {
+    const { screen, router } = await renderApp();
+    const paste = async (lvl: number) => {
+      await screen
+        .getByLabelText("Village data")
+        .fill(JSON.stringify({ buildings: [{ data: 1000001, lvl }] }));
+    };
+    const saved = () => Object.values(useVillages.getState().villages);
+    await paste(9);
+    await screen.getByRole("button", { name: "Save and plan" }).click();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Village 1" }))
+      .toBeVisible();
+    await router.navigate({ to: "/" });
+    await paste(10);
+    await screen.getByRole("button", { name: "Save and plan" }).click();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Village 2" }))
+      .toBeVisible();
+    await router.navigate({ to: "/" });
+    await paste(11);
+    await screen.getByRole("combobox", { name: "Save as" }).click();
+    await screen.getByRole("option", { name: "Update Village 1" }).click();
+    await screen.getByRole("button", { name: "Save and plan" }).click();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Village 1" }))
+      .toBeVisible();
+    expect(saved().map((v) => [v.label, v.village.buildings[0]?.lvl])).toEqual([
+      ["Village 1", 11],
+      ["Village 2", 10],
+    ]);
+  });
+
+  it("names a saved village after its player and links the two", async () => {
+    const player = (tag: string, name: string) => ({
+      tag,
+      name,
+      expLevel: 200,
+      townHallLevel: 9,
+      trophies: 5100,
+      bestTrophies: 5500,
+      donations: 0,
+      donationsReceived: 0,
+      attackWins: 0,
+      heroes: [],
+      troops: [],
+      spells: [],
+      heroEquipment: [],
+      labels: [],
+      achievements: [],
+    });
+    const players: Record<string, unknown> = {
+      "/api/players/%232PP": player("#2PP", "Chief"),
+      "/api/players/%239QQ": player("#9QQ", "Stranger"),
+    };
+    const realFetch = window.fetch;
+    const spy = vi.spyOn(window, "fetch").mockImplementation(async (input, init) => {
+      const body = players[String(input)];
+      return body ? Response.json(body) : realFetch(input, init);
+    });
+    try {
+      useVillages
+        .getState()
+        .save(VillageExport.parse({ tag: "#2PP", buildings: [{ data: 1000001, lvl: 9 }] }));
+      const { screen, router } = await renderApp("/players/2PP");
+      await screen.getByRole("link", { name: "Open plan" }).click();
+      await expect.element(screen.getByRole("heading", { level: 1, name: "Chief" })).toBeVisible();
+      // Learning the name isn't a change to the village.
+      expect(useVillages.getState().villages["#2PP"]?.label).toBe("#2PP");
+      await router.navigate({ to: "/players/$tag", params: { tag: "9QQ" } });
+      await expect.element(screen.getByRole("link", { name: "Add this village" })).toBeVisible();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("keeps the plan's section in the URL", async () => {

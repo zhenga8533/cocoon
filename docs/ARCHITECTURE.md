@@ -127,6 +127,8 @@ bundle them, so there is no per-package build step.
 | `components/` | Pieces shared by pages (village import, sample village)                              |
 | `ui/`         | Cocoon's UI kit: small components on Base UI, styled with the theme tokens           |
 | `villages.ts` | Saved villages and their plan settings (Zustand, persisted, validated on load)       |
+| `villageNames.ts` | Player names for saved villages, looked up by tag; local, never synced          |
+| `equipmentPlan.ts` | An equipment ore plan per saved village (Zustand, persisted, validated on load) |
 | `theme.ts`    | The light / dark / system theme choice (Zustand, persisted)                          |
 
 - **UI kit.** Pages use `ui/` components rather than raw form elements: Base UI handles keyboard,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useVillages } from "./villages";
 
 const Level = z.number().int().min(0).max(99);
 const Amount = z.number().int().min(0).max(1_000_000);
@@ -15,42 +16,67 @@ export const EquipmentPlan = z.object({
   warResult: z.enum(["win", "draw", "lose"]),
   /** Ore a week from anything but wars: Star Bonuses, the Trader, events. */
   other: z.object({ shinyOre: Amount, glowyOre: Amount, starryOre: Amount }),
+  /** `savedAt` of the export the levels were taken from, so a newer import refreshes them. */
+  loadedFrom: z.string().max(40).optional(),
 });
 export type EquipmentPlan = z.infer<typeof EquipmentPlan>;
 
-const DEFAULTS: EquipmentPlan = {
+export const DEFAULT_EQUIPMENT_PLAN: EquipmentPlan = {
   pieces: {},
   warsPerWeek: 2,
   warResult: "win",
   other: { shinyOre: 0, glowyOre: 0, starryOre: 0 },
 };
 
-interface EquipmentPlanState extends EquipmentPlan {
-  set(changes: Partial<EquipmentPlan>): void;
+/** The plan kept when no saved village is picked. */
+export const NO_VILLAGE = "none";
+
+interface EquipmentPlanState {
+  /** A plan per saved village, by its id, and one under `NO_VILLAGE`. */
+  plans: Record<string, EquipmentPlan>;
+  set(id: string, changes: Partial<EquipmentPlan>): void;
 }
 
-/** The equipment ore planner's levels and income, kept in this browser. */
-export const useEquipmentPlan = create<EquipmentPlanState>()(
+/** Only the plans whose village is still saved. */
+const keepSaved = (plans: Record<string, EquipmentPlan>, villages: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(plans).filter(([id]) => id === NO_VILLAGE || villages[id]));
+
+/** The equipment ore planner's levels, goals and income, kept in this browser. */
+export const useEquipmentPlans = create<EquipmentPlanState>()(
   persist(
     (set) => ({
-      ...DEFAULTS,
-      set: (changes) => set(changes),
+      plans: {},
+      set: (id, changes) =>
+        set(({ plans }) => ({
+          plans: { ...plans, [id]: { ...DEFAULT_EQUIPMENT_PLAN, ...plans[id], ...changes } },
+        })),
     }),
     {
       name: "cocoon:equipment",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ pieces, warsPerWeek, warResult, other }) => ({
-        pieces,
-        warsPerWeek,
-        warResult,
-        other,
-      }),
-      // Start over from the defaults when what's stored doesn't parse.
+      partialize: ({ plans }) => ({ plans }),
+      // Version 1 kept one plan for every village: it goes to the one opened last.
+      migrate: (persisted, version) =>
+        version < 2
+          ? { plans: { [useVillages.getState().currentId ?? NO_VILLAGE]: persisted } }
+          : persisted,
+      // Leave out plans that don't parse, and those of villages since removed.
       merge(persisted, current) {
-        const parsed = EquipmentPlan.safeParse(persisted);
-        return parsed.success ? { ...current, ...parsed.data } : current;
+        const stored = (persisted as { plans?: Record<string, unknown> } | undefined)?.plans ?? {};
+        const plans: Record<string, EquipmentPlan> = {};
+        for (const [id, plan] of Object.entries(stored)) {
+          const parsed = EquipmentPlan.safeParse(plan);
+          if (parsed.success) plans[id] = parsed.data;
+        }
+        return { ...current, plans: keepSaved(plans, useVillages.getState().villages) };
       },
     },
   ),
 );
+
+// A removed village takes its plan with it.
+useVillages.subscribe(({ villages }, previous) => {
+  if (Object.keys(previous.villages).every((id) => villages[id])) return;
+  useEquipmentPlans.setState(({ plans }) => ({ plans: keepSaved(plans, villages) }));
+});

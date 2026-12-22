@@ -6,6 +6,7 @@ import {
   equipmentLevelsOf,
   oreToLevel,
   oreWeeks,
+  unitLevelOf,
   warOrePerWeek,
 } from "../src/equipment";
 import { VillageExport } from "../src/villageExport";
@@ -58,6 +59,14 @@ describe("equipmentLevelsOf", () => {
         [item("giant-gauntlet").id, 15],
       ]),
     );
+  });
+});
+
+describe("unitLevelOf", () => {
+  it("reads a spell's level, and 0 for what the village hasn't", () => {
+    const village = VillageExport.parse({ spells: [{ data: item("lightning-spell").id, lvl: 7 }] });
+    expect(unitLevelOf(village, item("lightning-spell"))).toBe(7);
+    expect(unitLevelOf(village, item("earthquake-spell"))).toBe(0);
   });
 });
 

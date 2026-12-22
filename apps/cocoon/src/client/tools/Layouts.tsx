@@ -2,6 +2,7 @@ import {
   decodeLayout,
   encodeLayout,
   generateLayout,
+  hallLevelOf,
   isHall,
   LAYOUT_SIZE,
   type Layout,
@@ -31,8 +32,10 @@ import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { Field } from "../ui/Field";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
+import type { SavedVillage } from "../villages";
 import { LayoutEditor } from "./LayoutEditor";
 import { TownHallSelect } from "./TownHallSelect";
+import { VILLAGE_OPTIONS } from "./villages";
 
 /** A fresh layout: the hall in the middle of the map. */
 function newLayout(bundle: GameDataBundle, townHall: number, village: Village): Layout {
@@ -46,11 +49,6 @@ function newLayout(bundle: GameDataBundle, townHall: number, village: Village): 
   };
 }
 
-const VILLAGES = [
-  { value: "home" as const, label: "Home village" },
-  { value: "builderBase" as const, label: "Builder Base" },
-];
-
 /**
  * Base layouts: the saved ones, one open in the editor, or one opened from a shared link. The
  * open layout lives in the URL by id; a shared one by its code.
@@ -60,6 +58,9 @@ export function Layouts({
   townHall,
   maxTownHall,
   onTownHallChange,
+  village,
+  onVillageChange,
+  saved: picked,
   layoutId,
   share,
 }: {
@@ -67,6 +68,10 @@ export function Layouts({
   townHall: number;
   maxTownHall: number;
   onTownHallChange: (level: number) => void;
+  village: Village;
+  onVillageChange: (village: Village) => void;
+  /** The picked saved village, for its Builder Hall. */
+  saved: SavedVillage | undefined;
   layoutId: string | undefined;
   share: string | undefined;
 }) {
@@ -75,7 +80,11 @@ export function Layouts({
   if (saved) return <SavedLayoutEditor bundle={bundle} saved={saved} />;
   return (
     <LayoutList
+      key={picked?.id}
       bundle={bundle}
+      village={village}
+      onVillageChange={onVillageChange}
+      saved={picked}
       townHall={townHall}
       maxTownHall={maxTownHall}
       onTownHallChange={onTownHallChange}
@@ -89,12 +98,18 @@ function LayoutList({
   townHall,
   maxTownHall,
   onTownHallChange,
+  village,
+  onVillageChange,
+  saved,
   missing,
 }: {
   bundle: GameDataBundle;
   townHall: number;
   maxTownHall: number;
   onTownHallChange: (level: number) => void;
+  village: Village;
+  onVillageChange: (village: Village) => void;
+  saved: SavedVillage | undefined;
   missing: boolean;
 }) {
   const navigate = useNavigate({ from: "/tools" });
@@ -102,9 +117,11 @@ function LayoutList({
   const create = useLayouts((state) => state.create);
   const remove = useLayouts((state) => state.remove);
   const list = Object.values(layouts).toSorted((a, b) => b.updatedAt - a.updatedAt);
-  const [village, setVillage] = useState<Village>("home");
   const maxBuilderHall = maxHallLevel(bundle, "builderBase");
-  const [builderHall, setBuilderHall] = useState(maxBuilderHall);
+  const [chosenBuilderHall, setBuilderHall] = useState<number | null>(null);
+  const builderHall =
+    chosenBuilderHall ??
+    ((saved && hallLevelOf(bundle, saved.village, "builderBase")) || maxBuilderHall);
   const level = village === "home" ? townHall : Math.min(builderHall, maxBuilderHall);
   const hall = hallName(village);
 
@@ -126,7 +143,7 @@ function LayoutList({
         description="Draw a base on the village map, or start from a generated one."
       >
         <Field label="Village">
-          <Select value={village} onValueChange={setVillage} options={VILLAGES} />
+          <Select value={village} onValueChange={onVillageChange} options={VILLAGE_OPTIONS} />
         </Field>
         {village === "home" ? (
           <TownHallSelect value={townHall} max={maxTownHall} onValueChange={onTownHallChange} />

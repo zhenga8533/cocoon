@@ -65,6 +65,7 @@ export {
   type OreAmounts,
   oreToLevel,
   oreWeeks,
+  unitLevelOf,
   type WarResult,
   warOrePerWeek,
 } from "./equipment";

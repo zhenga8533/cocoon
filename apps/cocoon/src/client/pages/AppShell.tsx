@@ -5,6 +5,7 @@ import { AccountButton } from "../components/AccountButton";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useLoadedGameData } from "../gameData";
 import { cn } from "../ui/cn";
+import { useVillageNameLookup } from "../villageNames";
 import { useVillageSync } from "../villageSync";
 
 const NAV = [
@@ -43,6 +44,7 @@ const REPO_URL = "https://github.com/zhenga8533/cocoon";
  */
 export function AppShell() {
   useVillageSync();
+  useVillageNameLookup();
   const gameData = useLoadedGameData();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
