@@ -27,7 +27,8 @@
    timeline marks the boosts a plan counts on (potions, helpers' stints, the Clock Tower's boosts). Next: a real
    village export to test the assumptions against.
 4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
-   Hall's room, with super troops (two kinds boosted at most), and shares them by link; a spell
+   Hall's room, with super troops (two kinds boosted at most) and seasonal troops and spells (at the
+   level the Town Hall gets), and shares them by link; a spell
    calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building
    (Fireball, Giant Arrow, Spiky Ball…); a wall calculator for either village; a loot calculator by the attacker's
    Town Hall; a gem calculator for finishing early and buying resources (and gems to finish each

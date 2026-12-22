@@ -55,6 +55,29 @@ describe("the army builder", () => {
     expect(router.state.location.search).toMatchObject({ army: "u2x3" });
   });
 
+  it("keeps seasonal troops and spells in a fold of their own", async () => {
+    const { screen, router } = await renderTools("/tools?th=16");
+    const fold = screen.getByRole("button", { name: /^Seasonal \(\d+\)/ });
+    await expect.element(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.click();
+    await screen.getByRole("button", { name: "Add Ice Wizard" }).click();
+    await expect
+      .element(screen.getByRole("meter", { name: "Troops" }))
+      .toHaveAttribute("aria-valuetext", "4 of 320");
+    expect(router.state.location.search).toMatchObject({ army: expect.stringMatching(/^u1x\d+$/) });
+  });
+
+  it("opens the seasonal fold for a shared army that has one", async () => {
+    const { screen } = await renderTools("/tools?th=16&army=s1x6");
+    await expect
+      .element(screen.getByRole("button", { name: /^Seasonal/ }))
+      .toHaveAttribute("aria-expanded", "true");
+    // Santa's Surprise takes two spell slots.
+    await expect
+      .element(screen.getByRole("meter", { name: "Spells" }))
+      .toHaveAttribute("aria-valuetext", "2 of 11");
+  });
+
   it("fills the Clan Castle separately", async () => {
     const { screen, router } = await renderTools("/tools?th=16");
     await screen.getByRole("tab", { name: "Clan Castle" }).click();

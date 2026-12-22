@@ -25,7 +25,10 @@ export {
   armyLink,
   armyUnits,
   formatArmyCode,
+  isSpellGroup,
   parseArmyCode,
+  SEASONAL_GROUPS,
+  seasonalItems,
   superTroopItems,
   superTroopKinds,
 } from "./army";

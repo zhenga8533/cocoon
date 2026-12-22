@@ -9,17 +9,20 @@ import {
   armyLink,
   armyUnits,
   formatArmyCode,
+  isSpellGroup,
   maxLevelAt,
   parseArmyCode,
+  SEASONAL_GROUPS,
   superTroopKinds,
 } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
-import { Check, Copy, ExternalLink, Plus, Swords, Trash2, X } from "lucide-react";
+import { CalendarDays, Check, Copy, ExternalLink, Plus, Swords, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { GameIcon } from "../components/GameIcon";
 import { Button, buttonVariants } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
+import { Disclosure } from "../ui/Disclosure";
 import { NumberInput } from "../ui/NumberInput";
 import { Tabs } from "../ui/Tabs";
 import { TownHallSelect } from "./TownHallSelect";
@@ -33,6 +36,8 @@ const GROUP_LABELS: Record<ArmyGroup, string> = {
   siegeMachines: "Siege machines",
   elixirSpells: "Spells",
   darkSpells: "Dark spells",
+  seasonalTroops: "Seasonal troops",
+  seasonalSpells: "Seasonal spells",
 };
 
 const ROOM_LABELS: Record<keyof ArmyRoom, string> = {
@@ -113,7 +118,7 @@ export function ArmyBuilder({
   const roomFor = (unit: Unit): keyof ArmyRoom =>
     unit.group === "siegeMachines"
       ? "siegeMachines"
-      : unit.group === "elixirSpells" || unit.group === "darkSpells"
+      : isSpellGroup(unit.group)
         ? "spells"
         : "troops";
   const cost = (unit: Unit) => (unit.group === "siegeMachines" ? 1 : unit.housingSpace);
@@ -121,6 +126,86 @@ export function ArmyBuilder({
     const kind = roomFor(unit);
     return used[pool][kind] + cost(unit) <= room[kind];
   };
+
+  const renderGroup = (group: ArmyGroup) => {
+    const available = (groups.get(group) ?? []).filter((item) => maxLevelAt(item, townHall) > 0);
+    if (!available.length) return null;
+    return (
+      <section key={group} aria-label={GROUP_LABELS[group]} className="flex flex-col gap-2">
+        <h3 className="font-medium text-sm">
+          {GROUP_LABELS[group]}
+          {group === "superTroops" && (
+            <span className="ml-2 font-normal text-muted text-xs">
+              {pool === "army"
+                ? `Boost up to ${maxSupers} at once (${supers.length} of ${maxSupers})`
+                : "From clanmates' boosts"}
+            </span>
+          )}
+        </h3>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-2">
+          {available.map((item) => {
+            const unit = units.get(item.id) as Unit;
+            const roomy = fits(unit);
+            const count = slots[pool].find((s) => s.id === item.id)?.count ?? 0;
+            const unboosted =
+              pool === "army" &&
+              group === "superTroops" &&
+              count === 0 &&
+              supers.length >= maxSupers;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  disabled={!roomy || unboosted}
+                  onClick={() => setCount(item.id, count + 1)}
+                  aria-label={`Add ${item.name}`}
+                  title={
+                    unboosted
+                      ? `Only ${maxSupers} super troops can be boosted at once`
+                      : roomy
+                        ? `Add ${item.name}`
+                        : `No room for ${item.name}`
+                  }
+                  className={cn(
+                    "relative flex w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-1 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:bg-surface-2/80",
+                    count > 0
+                      ? "border-accent disabled:hover:border-accent"
+                      : "border-line disabled:hover:border-line",
+                  )}
+                >
+                  {count > 0 && (
+                    <span className="-top-1.5 -left-1.5 absolute rounded-md bg-linear-to-b from-accent-hi to-accent px-1.5 py-px font-display text-accent-fg text-xs tabular-nums shadow-card">
+                      <span className="sr-only">
+                        In your {pool === "army" ? "army" : "Clan Castle"}:{" "}
+                      </span>
+                      ×{count}
+                    </span>
+                  )}
+                  <UnitIcon item={item} level={maxLevelAt(item, townHall)} className="size-11" />
+                  <span className="w-full truncate text-center text-[11px] text-muted leading-tight">
+                    {item.name}
+                  </span>
+                  {unit.group !== "siegeMachines" && (
+                    <span className="-top-1.5 -right-1.5 absolute rounded-md bg-surface px-1.5 py-px font-display text-xs tabular-nums shadow-card">
+                      <span className="sr-only">Housing space </span>
+                      {unit.housingSpace}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  };
+  const seasonalCount = SEASONAL_GROUPS.flatMap((group) => groups.get(group) ?? []).filter(
+    (item) => maxLevelAt(item, townHall) > 0,
+  ).length;
+  const seasonalInUse = [...slots.army, ...slots.clanCastle].some((slot) => {
+    const group = units.get(slot.id)?.group;
+    return group !== undefined && SEASONAL_GROUPS.includes(group);
+  });
 
   const copyLink = async () => {
     await navigator.clipboard?.writeText(window.location.href);
@@ -137,84 +222,19 @@ export function ArmyBuilder({
         icon={<Plus />}
         description={`Tap to add to your ${pool === "army" ? "army" : "Clan Castle"}.`}
       >
-        {ARMY_GROUPS.map((group) => {
-          const available = (groups.get(group) ?? []).filter(
-            (item) => maxLevelAt(item, townHall) > 0,
-          );
-          if (!available.length) return null;
-          return (
-            <section key={group} aria-label={GROUP_LABELS[group]} className="flex flex-col gap-2">
-              <h3 className="font-medium text-sm">
-                {GROUP_LABELS[group]}
-                {group === "superTroops" && (
-                  <span className="ml-2 font-normal text-muted text-xs">
-                    {pool === "army"
-                      ? `Boost up to ${maxSupers} at once (${supers.length} of ${maxSupers})`
-                      : "From clanmates' boosts"}
-                  </span>
-                )}
-              </h3>
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-2">
-                {available.map((item) => {
-                  const unit = units.get(item.id) as Unit;
-                  const roomy = fits(unit);
-                  const count = slots[pool].find((s) => s.id === item.id)?.count ?? 0;
-                  const unboosted =
-                    pool === "army" &&
-                    group === "superTroops" &&
-                    count === 0 &&
-                    supers.length >= maxSupers;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        disabled={!roomy || unboosted}
-                        onClick={() => setCount(item.id, count + 1)}
-                        aria-label={`Add ${item.name}`}
-                        title={
-                          unboosted
-                            ? `Only ${maxSupers} super troops can be boosted at once`
-                            : roomy
-                              ? `Add ${item.name}`
-                              : `No room for ${item.name}`
-                        }
-                        className={cn(
-                          "relative flex w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-1 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:bg-surface-2/80",
-                          count > 0
-                            ? "border-accent disabled:hover:border-accent"
-                            : "border-line disabled:hover:border-line",
-                        )}
-                      >
-                        {count > 0 && (
-                          <span className="-top-1.5 -left-1.5 absolute rounded-md bg-linear-to-b from-accent-hi to-accent px-1.5 py-px font-display text-accent-fg text-xs tabular-nums shadow-card">
-                            <span className="sr-only">
-                              In your {pool === "army" ? "army" : "Clan Castle"}:{" "}
-                            </span>
-                            ×{count}
-                          </span>
-                        )}
-                        <UnitIcon
-                          item={item}
-                          level={maxLevelAt(item, townHall)}
-                          className="size-11"
-                        />
-                        <span className="w-full truncate text-center text-[11px] text-muted leading-tight">
-                          {item.name}
-                        </span>
-                        {unit.group !== "siegeMachines" && (
-                          <span className="-top-1.5 -right-1.5 absolute rounded-md bg-surface px-1.5 py-px font-display text-xs tabular-nums shadow-card">
-                            <span className="sr-only">Housing space </span>
-                            {unit.housingSpace}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
+        {ARMY_GROUPS.filter((group) => !SEASONAL_GROUPS.includes(group)).map(renderGroup)}
+        {seasonalCount > 0 && (
+          <Disclosure
+            plain
+            // Open when the army already holds some, as a shared link may.
+            defaultOpen={seasonalInUse}
+            title={`Seasonal (${seasonalCount})`}
+            summary="Only while the game runs their event"
+            icon={<CalendarDays />}
+          >
+            <div className="flex flex-col gap-4">{SEASONAL_GROUPS.map(renderGroup)}</div>
+          </Disclosure>
+        )}
       </Card>
 
       <Card
