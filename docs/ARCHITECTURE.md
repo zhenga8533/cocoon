@@ -49,7 +49,7 @@ the site's own origin. `GET /api/auth/me` answers the account or `null`; `POST
 ### Installing and offline
 
 The app installs to a phone's home screen or as a desktop app (`public/manifest.webmanifest`,
-with icons drawn from the logo by `apps/cocoon/scripts/app-icons.mjs`). A service worker,
+with the logo and icons drawn from `public/egg.svg` by `apps/cocoon/scripts/app-icons.mjs`). A service worker,
 `src/sw/sw.js`, is emitted as `/sw.js` by a small Vite plugin in `vite.config.ts` that fills in
 the build's scripts, styles and fonts and a version hashed from them. It caches those at install,
 so the planner and tools work offline: pages are fetched fresh and fall back to the cached app
