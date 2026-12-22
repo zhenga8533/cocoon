@@ -15,6 +15,7 @@ import { Hero } from "../components/Hero";
 import { SampleVillage } from "../components/SampleVillage";
 import { VillageImport } from "../components/VillageImport";
 import { useGameData } from "../gameData";
+import { Agenda } from "../home/Agenda";
 import { Today } from "../home/Today";
 import { currentVillage } from "../planner/live";
 import { Skeleton } from "../ui/Skeleton";
@@ -48,6 +49,10 @@ export function HomePage() {
         </section>
       ) : (
         !account.data && <Hero />
+      )}
+
+      {villages.length > 1 && gameData.data && (
+        <Agenda bundle={gameData.data} villages={villages} />
       )}
 
       {villages.length > 0 && (
@@ -129,11 +134,22 @@ function Workers({ bundle, saved }: { bundle: GameDataBundle; saved: SavedVillag
   const cooldown = village.boosts?.clocktower_cooldown ?? 0;
   return (
     <>
-      <WorkerLine status={workerStatus(bundle, village)} lab="lab" />
+      <WorkerLine
+        status={workerStatus(bundle, village, "home", saved.settings?.builders)}
+        lab="lab"
+      />
       {builderHall > 0 && (
         <span className="text-sm">
           <span className="text-muted">Builder Hall {builderHall}: </span>
-          <WorkerLine status={workerStatus(bundle, village, "builderBase")} lab="star lab" />
+          <WorkerLine
+            status={workerStatus(
+              bundle,
+              village,
+              "builderBase",
+              saved.settings?.builderBase?.builders,
+            )}
+            lab="star lab"
+          />
           {hasClockTower && (
             <span className="text-muted">
               {" · "}

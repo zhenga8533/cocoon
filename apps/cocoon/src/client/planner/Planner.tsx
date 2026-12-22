@@ -20,6 +20,7 @@ import { Tabs } from "../ui/Tabs";
 import { useMediaQuery, WIDE } from "../useMediaQuery";
 import { type SavedVillage, useVillages } from "../villages";
 import { BuilderTimeline } from "./BuilderTimeline";
+import { DoNext } from "./DoNext";
 import { type LiveVillage, useLiveVillage } from "./live";
 import { PlanSettingsForm, settingsSummary } from "./PlanSettingsForm";
 import { ProgressMeters } from "./ProgressMeters";
@@ -146,6 +147,7 @@ export function Planner({ bundle, saved, village, view, onViewChange }: Props) {
         {live.finished.length > 0 && (
           <FinishedNotice live={live} onUpdate={() => updateVillage(saved.id, live.village)} />
         )}
+        <DoNext plan={plan} onTrack={() => onViewChange("track")} />
         <TimeTiles plan={plan} />
         {unaffordable > 0 && (
           <p className="overflow-hidden rounded-2xl border border-line bg-surface/85 text-sm shadow-card">

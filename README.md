@@ -22,6 +22,9 @@ Early scaffold. Working today:
   The Builder Base gets its own plan up to any Builder Hall, with the Master Builder and O.T.T.O,
   the Star Laboratory, and the Clock Tower's free boosts and potions. Villages are saved in your browser, and synced across your devices
   once you sign in.
+- **Do next:** every plan opens with what each free builder, the Laboratory and the Pet House should
+  start now; with several villages, the home page lists who's free and what finishes next in all of
+  them.
 - **Upgrade tracker:** a saved village's timers keep running after the export, so the plan always
   starts from now. Mark upgrades started or finished early as you go, and the plan follows without
   a new export.

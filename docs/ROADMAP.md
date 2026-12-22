@@ -24,7 +24,8 @@
    new level (which clears them), and Books and Hammers leave them to the builders; merged buildings
    (Multi-Archer Tower, Ricochet Cannon and so on, and the Town Hall taking the Eagle Artillery)
    take the copies they're made from, waiting for them to reach the level the merge needs; the
-   timeline marks the boosts a plan counts on (potions, helpers' stints, the Clock Tower's boosts). Next: a real
+   timeline marks the boosts a plan counts on (potions, helpers' stints, the Clock Tower's boosts);
+   each plan opens with what every free worker should start, and the home page sums up all villages. Next: a real
    village export to test the assumptions against.
 4. **Calculators** (done), filled in from the saved village picked at the top and linked from its
    page: an army builder that counts an army and Clan Castle against a Town

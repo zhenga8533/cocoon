@@ -15,6 +15,7 @@ export {
   playedBetween,
   playerCounters,
 } from "./activity";
+export { type Agenda, type AgendaVillage, agendaOf, type NextUp, nextUp } from "./agenda";
 export {
   ARMY_GROUPS,
   type ArmyGroup,
