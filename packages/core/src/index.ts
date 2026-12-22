@@ -111,6 +111,7 @@ export {
   hallDifferencePercent,
   type LootAmounts,
   type VillageLoot,
+  warLoot,
 } from "./loot";
 export {
   applyMagicItems,

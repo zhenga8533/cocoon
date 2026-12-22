@@ -60,7 +60,7 @@ export function VillagePicker({
         <Link
           to="/villages/$villageSlug"
           params={{ villageSlug: villageSlug(currentId) }}
-          className="text-muted text-sm underline underline-offset-2 hover:text-fg"
+          className="py-0.5 text-muted text-sm underline underline-offset-2 hover:text-fg"
         >
           Open its plan
         </Link>

@@ -23,6 +23,8 @@ export interface ToolsSearch {
   th?: number;
   /** The Builder Base rather than the home village, for walls and layouts. */
   village?: typeof BUILDER_BASE_PARAM;
+  /** The loot calculator's clan war side, for a base of this Town Hall. */
+  war?: number;
   /** The army builder's army, in the game's army link format. */
   army?: string;
   /** The army builder's Clan Castle, in the same format. */
@@ -40,6 +42,7 @@ const LAYOUT_CODE = /^[\w-]{1,8000}$/;
 export function parseToolsSearch(search: Record<string, unknown>): ToolsSearch {
   const view = parseToolView(search.view);
   const th = Number(search.th);
+  const war = Number(search.war);
   const code = (value: unknown) =>
     typeof value === "string" && ARMY_CODE.test(value) ? value : undefined;
   const army = code(search.army);
@@ -51,6 +54,7 @@ export function parseToolsSearch(search: Record<string, unknown>): ToolsSearch {
   return {
     ...(view && view !== TOOL_VIEWS[0] ? { view } : {}),
     ...(Number.isInteger(th) && th >= 1 && th <= 99 ? { th } : {}),
+    ...(Number.isInteger(war) && war >= 1 && war <= 99 ? { war } : {}),
     ...(search.village === BUILDER_BASE_PARAM ? { village: BUILDER_BASE_PARAM } : {}),
     ...(army ? { army } : {}),
     ...(cc ? { cc } : {}),

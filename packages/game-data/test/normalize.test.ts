@@ -233,10 +233,38 @@ describe("buildBundle", () => {
 
   it("reads loot rules, repeating blank hall cells", () => {
     expect(bundle.loot?.byHall.slice(0, 4)).toEqual([
-      { storagePercent: 20, storageCap: 200_000, darkStoragePercent: 6, darkStorageCap: 2_000 },
-      { storagePercent: 20, storageCap: 200_000, darkStoragePercent: 6, darkStorageCap: 2_000 },
-      { storagePercent: 18, storageCap: 360_000, darkStoragePercent: 5, darkStorageCap: 2_400 },
-      { storagePercent: 18, storageCap: 360_000, darkStoragePercent: 5, darkStorageCap: 2_400 },
+      {
+        storagePercent: 20,
+        storageCap: 200_000,
+        darkStoragePercent: 6,
+        darkStorageCap: 2_000,
+        warCap: 1_000,
+        darkWarCap: 0,
+      },
+      {
+        storagePercent: 20,
+        storageCap: 200_000,
+        darkStoragePercent: 6,
+        darkStorageCap: 2_000,
+        warCap: 2_500,
+        darkWarCap: 0,
+      },
+      {
+        storagePercent: 18,
+        storageCap: 360_000,
+        darkStoragePercent: 5,
+        darkStorageCap: 2_400,
+        warCap: 6_250,
+        darkWarCap: 125,
+      },
+      {
+        storagePercent: 18,
+        storageCap: 360_000,
+        darkStoragePercent: 5,
+        darkStorageCap: 2_400,
+        warCap: 6_250,
+        darkWarCap: 125,
+      },
     ]);
     expect(bundle.loot).toMatchObject({
       collectorPercent: 50,

@@ -962,6 +962,8 @@ export function readLoot(halls: CsvTable, globals: CsvTable): LootRules {
       storageCap: number("ResourceStorageLootCap"),
       darkStoragePercent: number("DarkElixirStorageLootPercentage"),
       darkStorageCap: number("DarkElixirStorageLootCap"),
+      warCap: number("WarPrizeResourceCap"),
+      darkWarCap: number("WarPrizeDarkElixirCap"),
     };
   });
   const global = (name: string) => {

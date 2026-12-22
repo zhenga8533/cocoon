@@ -251,6 +251,12 @@ export const HallLoot = z.object({
   storageCap: z.number().int().nonnegative(),
   darkStoragePercent: z.number().nonnegative(),
   darkStorageCap: z.number().int().nonnegative(),
+  /**
+   * The most gold, the most elixir and the most dark elixir attacking a base of this Town Hall pays
+   * in a clan war; absent from bundles made before it was extracted.
+   */
+  warCap: z.number().int().nonnegative().optional(),
+  darkWarCap: z.number().int().nonnegative().optional(),
 });
 export type HallLoot = z.infer<typeof HallLoot>;
 

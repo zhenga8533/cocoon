@@ -68,7 +68,7 @@ export function ClanMembers({
             )
           }
           className={cn(
-            "inline-flex items-center gap-0.5 rounded hover:text-fg focus-visible:outline-2 focus-visible:outline-gold",
+            "inline-flex min-h-6 min-w-6 items-center gap-0.5 rounded hover:text-fg focus-visible:outline-2 focus-visible:outline-gold",
             active && "text-fg",
           )}
         >

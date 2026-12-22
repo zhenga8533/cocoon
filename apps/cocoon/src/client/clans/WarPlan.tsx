@@ -46,6 +46,7 @@ export function WarPlan({
 
   return (
     <Disclosure
+      level={3}
       title="Next attacks"
       icon={<Crosshair />}
       summary={

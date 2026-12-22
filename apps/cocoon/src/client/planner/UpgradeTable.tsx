@@ -91,7 +91,7 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
           label: (
             <>
               {CATEGORY_LABELS[c]}{" "}
-              <span className="opacity-70">
+              <span className="tabular-nums">
                 {plan.items.filter((i) => i.category === c && i.remaining.upgrades > 0).length}
               </span>
             </>

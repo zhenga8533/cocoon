@@ -312,6 +312,22 @@ describe("the spell calculator", () => {
 });
 
 describe("the loot calculator", () => {
+  it("shows what a war base pays, from the link's Town Hall", async () => {
+    const { screen, router } = await renderTools("/tools?view=loot&war=16");
+    const card = screen.getByRole("region", { name: "War loot" });
+    await expect.element(card.getByText(/Attacking a Town Hall 16 base/)).toBeVisible();
+    await expect.element(card.getByText("160,000").first()).toBeVisible();
+
+    await card.getByRole("combobox", { name: "Enemy Town Hall" }).click();
+    await screen.getByRole("option", { name: "Enemy Town Hall 14" }).click();
+    await expect.element(card.getByText("140,000").first()).toBeVisible();
+    expect(router.state.location.search).toMatchObject({ war: 14 });
+
+    await screen.getByRole("tab", { name: "Attacks on you" }).click();
+    await expect.element(screen.getByRole("region", { name: "Loot at risk" })).toBeVisible();
+    expect(router.state.location.search).not.toHaveProperty("war");
+  });
+
   it("caps what an attack takes from full storages", async () => {
     const { screen } = await renderTools("/tools?view=loot&th=17");
     await expect.element(screen.getByRole("heading", { name: "Loot at risk" })).toBeVisible();
@@ -688,5 +704,15 @@ describe("the equipment ore planner", () => {
     await expect
       .poll(() => screen.getByTestId("ore-weeks").element().textContent)
       .toMatch(/^About \d+ weeks/);
+  });
+});
+
+describe("the army builder's unit buttons", () => {
+  it("tell screen readers the housing space and how many are in the army", async () => {
+    const { screen } = await renderTools("/tools?th=16");
+    const archer = screen.getByRole("button", { name: "Add Archer", exact: true });
+    await expect.element(archer).toHaveAccessibleDescription("Housing space 1");
+    await archer.click();
+    await expect.element(archer).toHaveAccessibleDescription("In your army: ×1 Housing space 1");
   });
 });

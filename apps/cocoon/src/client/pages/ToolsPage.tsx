@@ -136,7 +136,18 @@ function Tool({
   const props = { bundle, townHall, maxTownHall, onTownHallChange: setTownHall };
   if (view === "walls") return <WallCalculator key={key} {...props} {...sides} saved={saved} />;
   if (view === "spells") return <SpellCalculator key={key} {...props} saved={saved} />;
-  if (view === "loot") return <LootCalculator key={key} {...props} />;
+  if (view === "loot") {
+    return (
+      <LootCalculator
+        key={key}
+        {...props}
+        warBase={search.war}
+        onWarBaseChange={(war) =>
+          navigate({ search: (prev) => ({ ...prev, war }), replace: true, resetScroll: false })
+        }
+      />
+    );
+  }
   if (view === "gems") return <GemCalculator bundle={bundle} />;
   if (view === "equipment") return <EquipmentPlanner key={key} {...props} saved={saved} />;
   if (view === "layouts") {

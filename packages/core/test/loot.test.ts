@@ -1,7 +1,7 @@
 import type { GameDataBundle, LootRules } from "@cocoon/game-data";
 import realBundle from "@cocoon/game-data/data/game-data.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
-import { availableLoot, fullStorage, hallDifferencePercent } from "../src/loot";
+import { availableLoot, fullStorage, hallDifferencePercent, warLoot } from "../src/loot";
 
 const rules: LootRules = {
   byHall: [
@@ -20,6 +20,19 @@ describe("hallDifferencePercent", () => {
     expect(hallDifferencePercent(rules, 11, 10)).toBe(50);
     expect(hallDifferencePercent(rules, 15, 10)).toBe(5);
     expect(hallDifferencePercent(rules, 1, 10)).toBe(200);
+  });
+});
+
+describe("warLoot", () => {
+  it("is set by the base attacked, holding at the ends", () => {
+    const real = (realBundle as unknown as GameDataBundle).loot as LootRules;
+    expect(warLoot(real, 3)).toEqual({ gold: 6_250, elixir: 6_250, darkElixir: 0 });
+    expect(warLoot(real, 18)).toEqual({ gold: 180_000, elixir: 180_000, darkElixir: 1_150 });
+    expect(warLoot(real, 99)).toEqual(warLoot(real, real.byHall.length));
+  });
+
+  it("is unknown in game data from before it was read", () => {
+    expect(warLoot(rules, 1)).toBeUndefined();
   });
 });
 

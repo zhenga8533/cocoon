@@ -1,5 +1,11 @@
 import type { ClanWar, WarMember } from "@cocoon/coc-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { CurrentWar } from "./CurrentWar";
@@ -24,7 +30,6 @@ const member = (i: number, attacked: boolean): WarMember => ({
     : [],
 });
 
-// No clan tags, so the sides render as plain names without router links.
 function war(size: number): ClanWar {
   const side = (prefix: string) => ({
     name: prefix,
@@ -42,12 +47,19 @@ function war(size: number): ClanWar {
   };
 }
 
-function renderWar(size: number) {
+function renderWar(size: number, state = "inWar") {
   const client = new QueryClient();
   client.setQueryData(["art"], null);
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => <CurrentWar war={{ ...war(size), state }} now={0} />,
+    }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
   return render(
     <QueryClientProvider client={client}>
-      <CurrentWar war={war(size)} now={0} />
+      {/* A router of its own, not the app's registered one. */}
+      <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
 }
@@ -78,6 +90,17 @@ describe("CurrentWar", () => {
     await expect.poll(() => list.textContent).not.toContain("Member 40");
   });
 
+  it("links the opponent's bases, not ours, to what attacking them pays", async () => {
+    const screen = await renderWar(5);
+    const links = screen.getByRole("link", { name: "War loot for Town Hall 15" });
+    await expect.poll(() => links.elements().length).toBe(5);
+    const theirs = screen.getByRole("region", { name: "Them lineup" }).element();
+    for (const link of links.elements()) {
+      expect(theirs.contains(link)).toBe(true);
+      expect(link.getAttribute("href")).toBe("/tools?view=loot&war=15");
+    }
+  });
+
   it("suggests next attacks, folded away until opened", async () => {
     const screen = await renderWar(5);
     const toggle = screen.getByRole("button", { name: /Next attacks/ });
@@ -93,13 +116,7 @@ describe("CurrentWar", () => {
   });
 
   it("isn't offered once the war is over", async () => {
-    const client = new QueryClient();
-    client.setQueryData(["art"], null);
-    const screen = await render(
-      <QueryClientProvider client={client}>
-        <CurrentWar war={{ ...war(5), state: "warEnded" }} now={0} />
-      </QueryClientProvider>,
-    );
+    const screen = await renderWar(5, "warEnded");
     await expect.element(screen.getByText("War drawn")).toBeVisible();
     expect(screen.getByRole("button", { name: /Next attacks/ }).elements()).toHaveLength(0);
   });

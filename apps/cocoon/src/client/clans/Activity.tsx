@@ -106,7 +106,7 @@ export function ClanActivity({
           type="button"
           onClick={() => setSort({ key, descending: current ? !sort.descending : true })}
           className={cn(
-            "inline-flex items-center gap-1 rounded hover:text-fg focus-visible:outline-2 focus-visible:outline-gold",
+            "inline-flex min-h-6 min-w-6 items-center gap-1 rounded hover:text-fg focus-visible:outline-2 focus-visible:outline-gold",
             current && "text-fg",
           )}
         >

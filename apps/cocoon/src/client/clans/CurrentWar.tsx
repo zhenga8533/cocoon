@@ -1,5 +1,6 @@
 import type { ClanWar, WarAttack, WarClan } from "@cocoon/coc-api";
 import { formatDuration, parseApiTime, warAttacks, warOutcome } from "@cocoon/core";
+import { Link } from "@tanstack/react-router";
 import { Shield, Star, Swords } from "lucide-react";
 import { GameIcon } from "../components/GameIcon";
 import { ClanLink, PlayerLink } from "../components/TagLink";
@@ -111,6 +112,7 @@ export function CurrentWar({
           side={opponent}
           perMember={attacks}
           enemy={clan}
+          linkLoot
         />
       </div>
     </Card>
@@ -156,11 +158,14 @@ function Lineup({
   side,
   perMember,
   enemy,
+  linkLoot = false,
 }: {
   title: string;
   side: WarClan;
   perMember: number;
   enemy: WarClan;
+  /** Link each base's Town Hall to what attacking it pays. */
+  linkLoot?: boolean;
 }) {
   const positionOf = new Map(enemy.members.map((m) => [m.tag, m.mapPosition]));
   const members = side.members.toSorted((a, b) => a.mapPosition - b.mapPosition);
@@ -169,21 +174,28 @@ function Lineup({
   return (
     <section aria-label={`${title} lineup`} className="flex min-w-0 flex-col gap-1">
       <h3 className="font-display text-lg">{title}</h3>
+      {linkLoot && (
+        <p className="text-muted text-xs">Pick a Town Hall to see what attacking it pays.</p>
+      )}
       <ol className="flex flex-col divide-y divide-line text-sm">
         {members.map((m) => (
           <li key={m.tag} className="flex items-center gap-2 py-1.5">
             <span className="w-6 shrink-0 text-right text-muted tabular-nums">
               {m.mapPosition}.
             </span>
-            <GameIcon
-              artKey="town-hall"
-              level={m.townhallLevel}
-              alt={`Town Hall ${m.townhallLevel}`}
-              className="size-7"
-              fallback={
-                <span className="w-7 shrink-0 text-muted text-xs">TH{m.townhallLevel}</span>
-              }
-            />
+            {linkLoot ? (
+              <Link
+                to="/tools"
+                search={{ view: "loot", war: m.townhallLevel }}
+                aria-label={`War loot for Town Hall ${m.townhallLevel}`}
+                title={`War loot for Town Hall ${m.townhallLevel}`}
+                className="shrink-0 rounded-md hover:bg-surface-3"
+              >
+                <HallIcon level={m.townhallLevel} />
+              </Link>
+            ) : (
+              <HallIcon level={m.townhallLevel} />
+            )}
             <PlayerLink tag={m.tag} className="min-w-0 flex-1 truncate">
               {m.name}
             </PlayerLink>
@@ -198,6 +210,18 @@ function Lineup({
         ))}
       </ol>
     </section>
+  );
+}
+
+function HallIcon({ level }: { level: number }) {
+  return (
+    <GameIcon
+      artKey="town-hall"
+      level={level}
+      alt={`Town Hall ${level}`}
+      className="size-7"
+      fallback={<span className="w-7 shrink-0 text-muted text-xs">TH{level}</span>}
+    />
   );
 }
 

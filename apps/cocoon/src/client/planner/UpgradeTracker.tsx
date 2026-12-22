@@ -297,7 +297,7 @@ function AllUpgrades({
             label: (
               <>
                 {CATEGORY_LABELS[c]}{" "}
-                <span className="opacity-70">
+                <span className="tabular-nums">
                   {available.filter((u) => u.category === c).length}
                 </span>
               </>
