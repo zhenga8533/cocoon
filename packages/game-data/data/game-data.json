@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-22T02:03:23.614Z",
+  "extractedAt": "2026-12-22T03:08:51.708Z",
   "items": [
     {
       "id": 1000001,
@@ -63591,6 +63591,965 @@
       }
     ]
   },
+  "seasonalTroops": [
+    {
+      "id": 4000030,
+      "key": "ice-wizard",
+      "name": "Ice Wizard",
+      "tid": "TID_WIZARD2",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_icewizard"
+      },
+      "housingSpace": 4,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000045,
+      "key": "battle-ram",
+      "name": "Battle Ram",
+      "tid": "TID_BATTLERAM",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_battleram_cc"
+      },
+      "housingSpace": 4,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000047,
+      "key": "royal-ghost",
+      "name": "Royal Ghost",
+      "tid": "TID_GHOST",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_royale_ghost"
+      },
+      "housingSpace": 8,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000048,
+      "key": "pumpkin-barbarian",
+      "name": "Pumpkin Barbarian",
+      "tid": "TID_PUMPKIN_BARBARIAN",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_pumpkin_barbarian"
+      },
+      "housingSpace": 1,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000050,
+      "key": "giant-skeleton",
+      "name": "Giant Skeleton",
+      "tid": "TID_GIANT_SKELETON",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_giant_skeleton"
+      },
+      "housingSpace": 20,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000061,
+      "key": "skeleton-barrel",
+      "name": "Skeleton Barrel",
+      "tid": "TID_CHARACTER_SKELETON_BARREL",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_skeletonBarrel"
+      },
+      "housingSpace": 5,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000067,
+      "key": "mecha",
+      "name": "M.E.C.H.A",
+      "tid": "TID_MECHA",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_mecha"
+      },
+      "housingSpace": 10,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000072,
+      "key": "party-wizard",
+      "name": "Party Wizard",
+      "tid": "TID_PARTY_WIZARD",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_partyWizard"
+      },
+      "housingSpace": 4,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000094,
+      "key": "ram-rider",
+      "name": "Ram Rider",
+      "tid": "TID_CHARACTER_RAM_RIDER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_cookie_ramrider"
+      },
+      "housingSpace": 12,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000101,
+      "key": "barcher",
+      "name": "Barcher",
+      "tid": "TID_CHARACTER_BARCHER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_barcher"
+      },
+      "housingSpace": 3,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000102,
+      "key": "witch-golem",
+      "name": "Witch Golem",
+      "tid": "TID_CHARACTER_GRAVE_GOLEM",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_gravegolem"
+      },
+      "housingSpace": 41,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000103,
+      "key": "hog-wizard",
+      "name": "Hog Wizard",
+      "tid": "TID_CHARACTER_HOG_WIZARD",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_hogwizard"
+      },
+      "housingSpace": 7,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000104,
+      "key": "lavaloon",
+      "name": "Lavaloon",
+      "tid": "TID_CHARACTER_LAVALOON",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_lavaloon"
+      },
+      "housingSpace": 21,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000118,
+      "key": "cookie",
+      "name": "C.O.O.K.I.E",
+      "tid": "TID_CHARACTER_COOKIE_PEKKA",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_cookie_pekka"
+      },
+      "housingSpace": 10,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000119,
+      "key": "firecracker",
+      "name": "Firecracker",
+      "tid": "TID_CHARACTER_FIRECRACKER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_firecracker"
+      },
+      "housingSpace": 10,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000120,
+      "key": "azure-dragon",
+      "name": "Azure Dragon",
+      "tid": "TID_CHARACTER_WATER_DRAGON",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_lny_dragon"
+      },
+      "housingSpace": 40,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000121,
+      "key": "barbarian-kicker",
+      "name": "Barbarian Kicker",
+      "tid": "TID_CHARACTER_FREE_KICKER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_footballbarbarian2026"
+      },
+      "housingSpace": 12,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000122,
+      "key": "giant-thrower",
+      "name": "Giant Thrower",
+      "tid": "TID_CHARACTER_SIDE_THROWER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_footballgiant"
+      },
+      "housingSpace": 15,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000125,
+      "key": "broom-witch",
+      "name": "Broom Witch",
+      "tid": "TID_CHARACTER_COURIER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_majo"
+      },
+      "housingSpace": 20,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000130,
+      "key": "ice-minion",
+      "name": "Ice Minion",
+      "tid": "TID_ICEMINION",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_ice_minion"
+      },
+      "housingSpace": 4,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000136,
+      "key": "debt-collector",
+      "name": "Debt Collector",
+      "tid": "TID_TAX_COLLECTOR",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_goblin_tax_collector"
+      },
+      "housingSpace": 4,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000142,
+      "key": "snake-barrel",
+      "name": "Snake Barrel",
+      "tid": "TID_CHARACTER_SNAKE_BARREL",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_lny_snake_barrel"
+      },
+      "housingSpace": 8,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000156,
+      "key": "giant-giant",
+      "name": "Giant Giant",
+      "tid": "TID_CHARACTER_APRIL25GTG",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_april25_giant"
+      },
+      "housingSpace": 50,
+      "hallLevels": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000157,
+      "key": "kane",
+      "name": "K.A.N.E",
+      "tid": "TID_CHARACTER_APRIL25TBRM",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_april25_pekka"
+      },
+      "housingSpace": 75,
+      "hallLevels": [
+        4,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000158,
+      "key": "the-disarmer",
+      "name": "The Disarmer",
+      "tid": "TID_CHARACTER_APRIL25BLTM",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_april25_valkyrie"
+      },
+      "housingSpace": 60,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000159,
+      "key": "yeeter",
+      "name": "YEETer",
+      "tid": "TID_CHARACTER_APRIL25RRBL",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_april25_thrower"
+      },
+      "housingSpace": 45,
+      "hallLevels": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000185,
+      "key": "elephant-rider",
+      "name": "Elephant Rider",
+      "tid": "TID_CHARACTER_ELEPHANT_RIDER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_elephant_rider"
+      },
+      "housingSpace": 24,
+      "hallLevels": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000190,
+      "key": "yeti-undertaker",
+      "name": "Yeti Undertaker",
+      "tid": "TID_CHARACTER_UNDEAD_WRESTLER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_undeadwrestler"
+      },
+      "housingSpace": 80,
+      "hallLevels": [
+        4,
+        4,
+        4,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000194,
+      "key": "totem-thrower",
+      "name": "Totem Thrower",
+      "tid": "TID_CHARACTER_TOTEM_THROWER",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_totem_thrower"
+      },
+      "housingSpace": 28,
+      "hallLevels": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 4000208,
+      "key": "frost-yeti",
+      "name": "Frost Yeti",
+      "tid": "TID_CHARACTER_CHRISTMAS_YETI",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_christmas_yeti"
+      },
+      "housingSpace": 26,
+      "hallLevels": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "id": 4000210,
+      "key": "bash-buck",
+      "name": "Bash Buck",
+      "tid": "TID_CHARACTER_FIRE_GOAT",
+      "kind": "troop",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_unit_supermiemie"
+      },
+      "housingSpace": 28,
+      "hallLevels": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "id": 26000006,
+      "key": "santas-surprise",
+      "name": "Santa's Surprise",
+      "tid": "TID_XMAS_SPELL",
+      "kind": "spell",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_spell_xmas"
+      },
+      "housingSpace": 2,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 26000022,
+      "key": "birthday-boom",
+      "name": "Birthday Boom",
+      "tid": "TID_BIRTHDAY_SPELL",
+      "kind": "spell",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_spell_birthday"
+      },
+      "housingSpace": 2,
+      "hallLevels": [
+        1
+      ]
+    },
+    {
+      "id": 26000073,
+      "key": "bag-of-frostmites",
+      "name": "Bag of Frostmites",
+      "tid": "TID_SPELL_BAG_OF_FROSTMITES",
+      "kind": "spell",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_spell_frostmitebag"
+      },
+      "housingSpace": 1,
+      "hallLevels": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "id": 26000084,
+      "key": "yellow-card",
+      "name": "Yellow Card",
+      "tid": "TID_SPELL_YELLOW_CARD",
+      "kind": "spell",
+      "icon": {
+        "file": "sc/ui.sc",
+        "name": "icon_spell_suspension"
+      },
+      "housingSpace": 1,
+      "hallLevels": [
+        6
+      ]
+    }
+  ],
   "loot": {
     "byHall": [
       {

@@ -66,6 +66,23 @@ describe("buildBundle", () => {
     });
   });
 
+  it("lists seasonal troops with the Town Hall that sets each level", () => {
+    expect(bundle.seasonalTroops).toEqual([
+      {
+        id: 4_000_003,
+        key: "ice-wizard",
+        name: "Ice Wizard",
+        tid: "TID_ICE_WIZARD",
+        kind: "troop",
+        icon: { file: "sc/ui.sc", name: "icon_unit_icewizard" },
+        housingSpace: 4,
+        // Unlocked at hall 3 with level 1's "hall 1" raised to it; hall 99 is past the last hall.
+        hallLevels: [3, 4],
+      },
+    ]);
+    expect(bundle.items.map((i) => i.key)).not.toContain("ice-wizard");
+  });
+
   it("skips a super troop licence for a troop that isn't one, with a warning", () => {
     const result = buildBundle({
       tables: {

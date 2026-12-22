@@ -299,6 +299,35 @@ export const SuperTroopBoosts = z.object({
 });
 export type SuperTroopBoosts = z.infer<typeof SuperTroopBoosts>;
 
+/**
+ * A seasonal troop or spell: one the game turns on for an event (`EnabledByCalendar`), from
+ * `logic/characters.csv` or `logic/spells.csv`. It isn't researched: its level follows the Town Hall.
+ */
+export const SeasonalTroop = z.object({
+  /** Global id, from its row like any troop's or spell's. */
+  id: z.number().int().positive(),
+  key: z.string().min(1),
+  name: z.string().min(1),
+  tid: z.string().optional(),
+  kind: z.enum(["troop", "spell"]),
+  icon: ArtRef.optional(),
+  housingSpace: z.number().int().positive(),
+  /**
+   * Index 0 is level 1: the Town Hall level that gets it (the first one is the lowest that can use
+   * it at all). A Town Hall uses the highest level it reaches.
+   */
+  hallLevels: z
+    .number()
+    .int()
+    .positive()
+    .array()
+    .min(1)
+    .refine((halls) => halls.every((hall, i) => i === 0 || hall >= (halls[i - 1] as number)), {
+      message: "hall levels never go down",
+    }),
+});
+export type SeasonalTroop = z.infer<typeof SeasonalTroop>;
+
 /** The ore clan wars pay, from `logic/townhall_levels.csv` and `logic/globals.csv`. */
 export const WarOre = z.object({
   /** Index 0 is Town Hall 1: the most of each ore one war pays a player of that Town Hall. */
@@ -439,6 +468,8 @@ export const GameDataBundle = z.object({
   superTroops: z.string().array().optional(),
   /** Super troops with their housing and originals; absent from bundles made before they were. */
   superTroopBoosts: SuperTroopBoosts.optional(),
+  /** Event troops and spells, in file order. */
+  seasonalTroops: SeasonalTroop.array().optional(),
   /** Multiplayer loot rules; absent from bundles made before they were extracted. */
   loot: LootRules.optional(),
   /** The Builder Base's stages; absent from bundles made before they were extracted. */

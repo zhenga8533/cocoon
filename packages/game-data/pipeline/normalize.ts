@@ -19,6 +19,7 @@ import {
   LevelArt,
   type LootRules,
   type Resource,
+  type SeasonalTroop,
   type StageLimits,
   type SuperTroop,
   type SuperTroopBoosts,
@@ -785,6 +786,57 @@ export function buildBundle(input: BundleInput): BundleResult {
     });
   }
 
+  // Seasonal troops and spells: on for an event, with a level set by the Town Hall. Copies under
+  // a name already taken (a regular troop's, or an earlier seasonal one's, such as the defensive
+  // copy of a troop) and placeholders the game can't train (DisableProduction) are left out.
+  const seasonalTroops: SeasonalTroop[] = [];
+  const takenNames = new Set(
+    items.filter((item) => item.village === "home").map((item) => `${item.kind}/${item.name}`),
+  );
+  for (const [table, kind, base, file] of [
+    [tables.characters, "troop", ID_BASE.characters, "characters"],
+    [tables.spells, "spell", ID_BASE.spells, "spells"],
+  ] as const) {
+    for (const entry of table.entries) {
+      if (villageOf(entry) !== "home" || !entryValue(entry, "EnabledByCalendar")) continue;
+      if (entryValue(entry, "DisableProduction")) continue;
+      const context = `${file}/${entry.name}`;
+      const { tid, name } = nameOf(entry);
+      if (takenNames.has(`${kind}/${name}`)) continue;
+      takenNames.add(`${kind}/${name}`);
+      const housingSpace = int(entry.rows[0], "HousingSpace");
+      const unlock = int(entry.rows[0], "UnlockByTH") ?? 1;
+      let previous = unlock;
+      const hallLevels: number[] = [];
+      for (const row of entry.rows) {
+        const hall = Math.max(previous, int(row, "UpgradeLevelByTH") ?? previous);
+        if (hall > maxHall) break;
+        hallLevels.push(hall);
+        previous = hall;
+      }
+      if (!housingSpace || hallLevels.length === 0) {
+        warnings.push(`${context}: no housing or no level a Town Hall reaches, skipped`);
+        continue;
+      }
+      const icon = iconOf(entry);
+      if (icon === null) warnings.push(`${context}: unreadable icon reference`);
+      let key = slug(name);
+      if (keys.has(key)) key = `${key}-seasonal`;
+      if (keys.has(key)) throw new PipelineError("keys", `duplicate key "${key}"`);
+      keys.add(key);
+      seasonalTroops.push({
+        id: globalIdOf(base, entry, file),
+        key,
+        name,
+        ...(tid ? { tid } : {}),
+        kind,
+        ...(icon ? { icon } : {}),
+        housingSpace,
+        hallLevels,
+      });
+    }
+  }
+
   readSupercharges(tables.miniLevels, buildingsByName, items, resource, maxHall, warnings);
   readMerges(tables.buildings, buildingsByName, items, warnings);
 
@@ -798,6 +850,7 @@ export function buildBundle(input: BundleInput): BundleResult {
     resourceIcons: readResourceIcons(tables.resources, warnings),
     superTroops,
     superTroopBoosts: readSuperTroopBoosts(tables.globals, superList),
+    seasonalTroops,
     loot: readLoot(tables.townHallLevels, tables.globals),
     builderBaseStages: readBuilderBaseStages(tables, items, warnings),
     warOre: readWarOre(tables.townHallLevels, tables.globals),

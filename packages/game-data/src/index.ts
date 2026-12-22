@@ -25,6 +25,7 @@ export {
   LevelArt,
   LootRules,
   Resource,
+  SeasonalTroop,
   StageLimits,
   SuperTroop,
   SuperTroopBoosts,

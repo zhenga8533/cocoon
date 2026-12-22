@@ -163,8 +163,16 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   clan repairs once the hall reaches its `RequiredHallLevel`. So `hallLevels` gives, for each unit
   level, the district hall level it needs.
 
-Skipped for now: seasonal troops, Clan Capital buildings and defenses, decorations and
-obstacles.
+- **`seasonalTroops`** lists the troops and spells the game turns on for an event
+  (`EnabledByCalendar` in `characters.csv` and `spells.csv`). They aren't researched: a Town Hall
+  uses the highest level it reaches. `hallLevels` gives, for each level, the Town Hall that gets
+  it: the row's `UpgradeLevelByTH`, raised to `UnlockByTH` (the lowest hall that can use it at
+  all), blank cells repeating the level below. Levels that need a hall past the last one are
+  dropped. Each has its id, name, icon and `housingSpace` like any troop. Left out: placeholders
+  the game can't train (`DisableProduction`), and copies under a name that is already taken,
+  such as a troop's defensive copy or an event version of a troop that is now a regular one.
+
+Skipped for now: Clan Capital buildings and defenses, decorations and obstacles.
 
 ## Licensing
 
