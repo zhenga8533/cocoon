@@ -1344,10 +1344,16 @@ export function readCapital(
         return Math.max(home.hallLevel, hall);
       });
       const name = named(entry);
+      const iconFile = text(entryValue(entry, "IconSWF"));
+      const iconName = text(entryValue(entry, "IconExportName"));
+      const icon =
+        iconFile && iconName ? ArtRef.safeParse({ file: iconFile, name: iconName }) : null;
+      if (icon && !icon.success) warnings.push(`${context}: odd icon ${iconFile} ${iconName}`);
       units.push({
-        key: slug(name),
+        key: `capital-${slug(name)}`,
         name,
         kind,
+        ...(icon?.success ? { icon: icon.data } : {}),
         building,
         districtId: home.districtId,
         hallLevels,

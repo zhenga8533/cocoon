@@ -26,9 +26,9 @@ const input = (): CapitalInput => ({
       "Cannon,1,Defense,1", // 63000005
     ),
     characters: csv(
-      "Name,TroopLevel,TID,BarrackLevel,ProductionBuilding,Deprecated",
-      "String,int,String,int,String,boolean",
-      "Ram,1,TID_RAM,1,Ram Barracks,",
+      "Name,TroopLevel,TID,BarrackLevel,ProductionBuilding,Deprecated,IconSWF,IconExportName",
+      "String,int,String,int,String,boolean,String,String",
+      "Ram,1,TID_RAM,1,Ram Barracks,,sc/ui.sc,icon_unit_battleram_cc",
       ",2,,2,,",
       ",3,,3,,",
       "Defensive Ram,1,TID_RAM,1,Ram Barracks,",
@@ -107,16 +107,17 @@ describe("readCapital", () => {
     expect(capital.units).toEqual([
       // Standing from the start: its Barracks' levels need halls 1, 2 and 3.
       {
-        key: "battle-ram",
+        key: "capital-battle-ram",
         name: "Battle Ram",
         kind: "troop",
+        icon: { file: "sc/ui.sc", name: "icon_unit_battleram_cc" },
         building: "Ram Barracks",
         districtId: 70000001,
         hallLevels: [1, 2, 3],
       },
       // In a ruin the hall repairs at level 2; squads follow the Barracks level by level.
       {
-        key: "super-wizards",
+        key: "capital-super-wizards",
         name: "Super Wizards",
         kind: "troop",
         building: "Wizard Barracks",
@@ -124,7 +125,7 @@ describe("readCapital", () => {
         hallLevels: [2, 2],
       },
       {
-        key: "healing-spell",
+        key: "capital-healing-spell",
         name: "Healing Spell",
         kind: "spell",
         building: "Heal Factory",

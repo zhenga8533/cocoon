@@ -154,7 +154,8 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   that opens it (`RequiredCapitalHallLevels`), and its hall, the Capital Hall or a District Hall,
   with its levels. `units` are the troops and spells, one per Barracks or Spell Factory
   (`ProductionBuilding`; later entries for the same building, such as defensive variants, are
-  left out). A unit's level is its building's (`BarrackLevel`; spells and squads follow the building
+  left out), each keyed `capital-<name>` (a Super Barbarian is also a home village super troop) with
+  its `icon` (`IconSWF`, `IconExportName`). A unit's level is its building's (`BarrackLevel`; spells and squads follow the building
   level by level), and a building level needs the hall level in its `TownHallLevel` column. Which
   district a building stands in comes from the district's starting layout, the JSON file its
   `Json` column names (fetched with the other files; it isn't in `fingerprint.json`): either among
