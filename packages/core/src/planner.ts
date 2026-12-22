@@ -5,6 +5,7 @@ import type {
   UpgradeLevel,
   Village,
 } from "@cocoon/game-data";
+import { addEither, addLevelCost, type EitherCost } from "./cost";
 import { applyMagicItems, type MagicItem, type MagicTask } from "./magicItems";
 import {
   POOLS,
@@ -61,7 +62,10 @@ export type Strategy = "max" | "rush";
 export type ResourceTotals = Partial<Record<Resource, number>>;
 
 export interface Totals {
+  /** What only one resource pays, by resource. */
   cost: ResourceTotals;
+  /** What any one of two resources pays: walls from the level that takes gold or elixir. */
+  either: EitherCost[];
   /** Sum of every remaining upgrade's time, after time reductions: worker-time, not calendar. */
   durationSeconds: number;
   /** Remaining level-ups, counting each copy of an item. */
@@ -201,12 +205,19 @@ export interface PlanBoost {
   count: number;
 }
 
-/** A helper the village has, and what it does for the plan. */
+/** A helper the Town Hall allows, and what it does for the plan. */
 export interface PlanHelper {
+  /** Its id in the game data, the key of `PlanOptions.helperLevels`. */
+  id: number;
   name: string;
+  /** The level the plan uses: the one chosen, else the export's; 0 when it has none. */
   level: number;
+  /** The level in the village export; 0 when the export doesn't have it. */
+  exportLevel: number;
+  /** The highest level the current Town Hall allows. */
+  maxLevel: number;
   pool: Pool;
-  /** Upgrade time it takes off each day it works. */
+  /** Upgrade time it takes off each day it works; 0 at level 0. */
   secondsPerDay: number;
 }
 
@@ -232,6 +243,11 @@ export interface PlanOptions {
   magicItems?: Partial<Record<MagicItem, number>>;
   /** Put the village's helpers to work every day they can; on unless set to false. */
   helpers?: boolean;
+  /**
+   * Helper levels by helper id, in place of the export's (0 for none); capped at what the current
+   * Town Hall allows.
+   */
+  helperLevels?: Readonly<Record<number, number>>;
   /** Builder Base: use the Clock Tower's free boost each time it's ready; on unless false. */
   clockTower?: boolean;
   /** Builder Base: Clock Tower Potions to drink one after another from now. */
@@ -290,22 +306,18 @@ const boughtWithGems = (item: Upgradable) => {
 
 const emptyTotals = (): Totals => ({
   cost: {},
+  either: [],
   durationSeconds: 0,
   upgrades: 0,
   done: 0,
   total: 0,
 });
 
-function addCost(totals: ResourceTotals, level: UpgradeLevel, times: number) {
-  for (const { resource, amount } of level.cost) {
-    totals[resource] = (totals[resource] ?? 0) + amount * times;
-  }
-}
-
 function mergeTotals(into: Totals, from: Totals) {
   for (const [resource, amount] of Object.entries(from.cost) as [Resource, number][]) {
     into.cost[resource] = (into.cost[resource] ?? 0) + amount;
   }
+  for (const part of from.either) addEither(into.either, part);
   into.durationSeconds += from.durationSeconds;
   into.upgrades += from.upgrades;
   into.done += from.done;
@@ -518,7 +530,7 @@ export function planVillage(
         if (s.level <= charged) remaining.done += weight(s) * copy.count;
       }
       for (const s of superTodo) {
-        addCost(remaining.cost, s, copy.count);
+        addLevelCost(remaining, s, copy.count);
         remaining.durationSeconds += workTime(s, pool) * copy.count;
         remaining.upgrades += copy.count;
       }
@@ -529,7 +541,7 @@ export function planVillage(
         if (level.level <= from) remaining.done += weight(level) * copy.count;
       }
       for (const level of todo) {
-        addCost(remaining.cost, level, copy.count);
+        addLevelCost(remaining, level, copy.count);
         remaining.durationSeconds += workTime(level, pool) * copy.count;
         remaining.upgrades += copy.count;
       }
@@ -724,19 +736,26 @@ export function planVillage(
   // Apprentice is put on the first builder: any busy builder gains as much.
   const helpers: PlanHelper[] = [];
   for (const helper of home ? (bundle.helpers ?? []) : []) {
+    const maxLevel = helper.levels.findLast((l) => l.hallLevel <= townHallLevel)?.level ?? 0;
+    if (maxLevel === 0) continue;
     const entry = village.helpers.find((h) => h.data === helper.id);
-    const level = helper.levels.findLast((l) => l.level <= (entry?.lvl ?? 0));
-    if (!entry || !level) continue;
+    const exportLevel = clamp(entry?.lvl ?? 0, 0, maxLevel);
+    const chosen = options.helperLevels?.[helper.id];
+    const wanted = chosen === undefined ? exportLevel : clamp(Math.floor(chosen), 0, maxLevel);
+    const level = helper.levels.findLast((l) => l.level <= wanted);
     const pool: Pool = helper.helps === "builder" ? "builder" : "lab";
     helpers.push({
+      id: helper.id,
       name: helper.name,
-      level: level.level,
+      level: level?.level ?? 0,
+      exportLevel,
+      maxLevel,
       pool,
-      secondsPerDay: level.multiplier * level.workSeconds,
+      secondsPerDay: level ? level.multiplier * level.workSeconds : 0,
     });
-    if (options.helpers === false) continue;
+    if (!level || options.helpers === false) continue;
     const period = level.workSeconds + helper.cooldownSeconds;
-    const first = clamp(entry.helper_cooldown ?? 0, 0, period);
+    const first = clamp(entry?.helper_cooldown ?? 0, 0, period);
     const stints = Array.from({ length: Math.floor(BOOST_HORIZON_SECONDS / period) }, (_, i) => ({
       startSeconds: first + i * period,
       durationSeconds: level.workSeconds,

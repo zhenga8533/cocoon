@@ -2,9 +2,10 @@ import type { Plan } from "@cocoon/core";
 import { formatDuration, sumTotals } from "@cocoon/core";
 import type { Resource } from "@cocoon/game-data";
 import { Coins, PartyPopper } from "lucide-react";
-import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
+import type { ReactNode } from "react";
+import { formatAmount, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
-import { ResourceIcon } from "./ResourceIcon";
+import { ResourceChoice } from "./ResourceChoice";
 import { VILLAGE_WORDS } from "./village";
 
 /** Daily income per budgeted resource, when the player turned budgeting on. */
@@ -15,16 +16,12 @@ const daysOf = (amount: number, perDay: number) =>
   formatDuration(Math.ceil(amount / perDay) * 86_400);
 
 export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Income }) {
-  const total = sumTotals(plan).cost;
-  const home = plan.village === "home";
-  // Walls are priced in the village's gold, though elixir pays for them too.
-  const wallResource = home ? "gold" : "builderGold";
-  const walls = plan.categories.walls.cost[wallResource] ?? 0;
+  const { cost: total, either } = sumTotals(plan);
   const resources = RESOURCE_ORDER.filter((r) => (total[r] ?? 0) > 0);
 
   return (
     <Card title="Still to spend" icon={<Coins />} tone="gold">
-      {resources.length === 0 ? (
+      {resources.length === 0 && either.length === 0 ? (
         <p className="flex items-center gap-2 text-muted">
           <PartyPopper aria-hidden className="size-5 text-gold" />
           Nothing left to spend: this village is maxed for its {VILLAGE_WORDS[plan.village].hall}!
@@ -32,29 +29,46 @@ export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Inco
       ) : (
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {resources.map((resource) => (
-            <div
+            <Tile
               key={resource}
-              className="flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2.5"
-            >
-              <dt className="flex items-center gap-1.5 text-muted text-sm">
-                <ResourceIcon resource={resource} />
-                {RESOURCE_LABELS[resource]}
-              </dt>
-              <dd className="text-2xl text-game">{formatAmount(total[resource] ?? 0)}</dd>
-              {resource === wallResource && walls > 0 && (
-                <dd className="text-muted text-xs">
-                  incl. {formatAmount(walls)} on walls{home && " (gold or elixir)"}
-                </dd>
-              )}
-              {(income[resource] ?? 0) > 0 && (
-                <dd className="text-muted text-xs">
-                  {daysOf(total[resource] ?? 0, income[resource] ?? 0)} of income
-                </dd>
-              )}
-            </div>
+              label={<ResourceChoice resources={[resource]} />}
+              amount={total[resource] ?? 0}
+              perDay={income[resource] ?? 0}
+            />
+          ))}
+          {either.map((part) => (
+            <Tile
+              key={part.resources.join()}
+              label={<ResourceChoice resources={part.resources} />}
+              amount={part.amount}
+              // Either one pays, so both incomes count towards it.
+              perDay={part.resources.reduce((sum, r) => sum + (income[r] ?? 0), 0)}
+              note="on walls, split as you like"
+            />
           ))}
         </dl>
       )}
     </Card>
+  );
+}
+
+function Tile({
+  label,
+  amount,
+  perDay,
+  note,
+}: {
+  label: ReactNode;
+  amount: number;
+  perDay: number;
+  note?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2.5">
+      <dt className="text-muted text-sm">{label}</dt>
+      <dd className="text-2xl text-game">{formatAmount(amount)}</dd>
+      {note && <dd className="text-muted text-xs">{note}</dd>}
+      {perDay > 0 && <dd className="text-muted text-xs">{daysOf(amount, perDay)} of income</dd>}
+    </div>
   );
 }

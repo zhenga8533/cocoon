@@ -481,9 +481,23 @@ describe("sample villages on the real game data", () => {
     expect(id("town-hall")).toBeGreaterThan(0);
     const without = planVillage(real, village);
     const withHelpers = planVillage(real, helped);
+    const helper = (name: string, pool: string, level: number, maxLevel: number) => ({
+      id: (real.helpers ?? []).find((h) => h.name === name)?.id,
+      name,
+      level,
+      exportLevel: level,
+      maxLevel,
+      pool,
+      secondsPerDay: level * 3_600,
+    });
     expect(withHelpers.helpers).toEqual([
-      { name: "Builder's Apprentice", level: 8, pool: "builder", secondsPerDay: 8 * 3_600 },
-      { name: "Lab Assistant", level: 9, pool: "lab", secondsPerDay: 9 * 3_600 },
+      helper("Builder's Apprentice", "builder", 8, 8),
+      helper("Lab Assistant", "lab", 9, 10),
+    ]);
+    // Without them in the export, they're listed at level 0 and do nothing.
+    expect(without.helpers.map((h) => [h.level, h.maxLevel])).toEqual([
+      [0, 8],
+      [0, 10],
     ]);
     const builderDays = (p: Plan) => p.schedule.pools.builder.makespanSeconds;
     const labDays = (p: Plan) => p.schedule.pools.lab.makespanSeconds;
@@ -496,6 +510,22 @@ describe("sample villages on the real game data", () => {
     const off = planVillage(real, helped, { helpers: false });
     expect(builderDays(off)).toBe(builderDays(without));
     expect(off.helpers).toHaveLength(2);
+  });
+
+  it("takes helper levels from the plan's settings over the export's", () => {
+    const [apprentice, assistant] = real.helpers ?? [];
+    const base = createSampleVillage(real, 14);
+    const village = { ...base, helpers: [{ data: apprentice?.id ?? 0, lvl: 8 }] };
+    const chosen = planVillage(real, village, {
+      // None for the apprentice; above what Town Hall 14 allows for the assistant.
+      helperLevels: { [apprentice?.id ?? 0]: 0, [assistant?.id ?? 0]: 99 },
+    });
+    expect(chosen.helpers.map((h) => [h.name, h.level, h.exportLevel])).toEqual([
+      ["Builder's Apprentice", 0, 8],
+      ["Lab Assistant", 10, 0],
+    ]);
+    expect(chosen.boosts.some((b) => b.name === "Builder's Apprentice")).toBe(false);
+    expect(chosen.boosts.some((b) => b.name === "Lab Assistant")).toBe(true);
   });
 
   it("plans from Town Hall 6 to the highest one", () => {
@@ -543,6 +573,30 @@ describe("the Builder Base on the real game data", () => {
     expect(plan.helpers).toEqual([]);
     expect(plan.magicItemsUsed).toEqual([]);
     expect(plan.potionsKnown).toBe(false);
+  });
+
+  it("keeps wall levels that take gold or elixir apart in both villages", () => {
+    const wallsOf = (village: "home" | "builderBase", resources: string[]) => {
+      // Walls start at level 1 here, below the level from which elixir pays for them too.
+      const sample = createSampleVillage(real, 12);
+      const wall = real.items.find((i) => i.key === (village === "home" ? "wall" : "wall-bb"));
+      const side = village === "home" ? "buildings" : "buildings2";
+      const lowWalls = {
+        ...sample,
+        [side]: sample[side].map((b) => (b.data === wall?.id ? { ...b, lvl: 1 } : b)),
+      };
+      const walls = planVillage(real, lowWalls, { village }).categories.walls;
+      const firstEither = wall?.levels.find((l) => l.alternativeCost)?.level ?? 0;
+      expect(firstEither).toBeGreaterThan(2);
+      // Below that level gold alone pays; from it on, either does.
+      expect(walls.cost[resources[0] as "gold"]).toBeGreaterThan(0);
+      expect(walls.cost[resources[1] as "elixir"]).toBeUndefined();
+      expect(walls.either).toHaveLength(1);
+      expect(walls.either[0]?.resources).toEqual(resources);
+      expect(walls.either[0]?.amount).toBeGreaterThan(0);
+    };
+    wallsOf("home", ["gold", "elixir"]);
+    wallsOf("builderBase", ["builderGold", "builderElixir"]);
   });
 
   it("leaves the Builder Base out of the home village's plan", () => {

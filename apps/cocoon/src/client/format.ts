@@ -42,3 +42,7 @@ export const ROLE_LABELS: Record<string, string> = {
   coLeader: "Co-leader",
   leader: "Leader",
 };
+
+/** Resources any one of which pays, in words: "gold or elixir". */
+export const resourcesOr = (resources: readonly Resource[]) =>
+  resources.map((resource) => RESOURCE_LABELS[resource].toLowerCase()).join(" or ");

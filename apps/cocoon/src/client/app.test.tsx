@@ -89,10 +89,20 @@ describe("the app", () => {
   it("puts the village's helpers to work, and can stop", async () => {
     const { screen } = await trySample();
     await screen.getByRole("button", { name: /Plan settings/ }).click();
-    await expect
-      .element(screen.getByText(/^Builder's Apprentice level 8: 8h off a builder's upgrade/))
-      .toBeVisible();
+    const apprentice = screen.getByRole("combobox", { name: "Builder's Apprentice" });
+    await expect.element(apprentice).toHaveTextContent("Level 8 (from export)");
+    await expect.element(screen.getByText("8h off a builder's upgrade each day")).toBeVisible();
     await expect.element(screen.getByText(/helpers$/)).toBeInTheDocument();
+    // A level picked here replaces the export's.
+    await apprentice.click();
+    await screen.getByRole("option", { name: "Level 5", exact: true }).click();
+    await expect.element(screen.getByText("5h off a builder's upgrade each day")).toBeVisible();
+    const apprenticeId = String(
+      Object.keys(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.helperLevels ?? {})[0],
+    );
+    expect(useVillages.getState().villages["#SAMPLE-TH14"]?.settings?.helperLevels).toEqual({
+      [apprenticeId]: 5,
+    });
     const helpers = screen.getByRole("switch", { name: "Put my helpers to work every day" });
     await expect.element(helpers).toBeChecked();
     await helpers.click();

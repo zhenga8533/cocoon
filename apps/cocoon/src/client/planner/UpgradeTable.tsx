@@ -3,7 +3,7 @@ import { ListChecks } from "lucide-react";
 import { useState } from "react";
 import { useArt } from "../art";
 import { GameIcon } from "../components/GameIcon";
-import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER } from "../format";
+import { formatAmount, RESOURCE_LABELS, RESOURCE_ORDER, resourcesOr } from "../format";
 import { Card } from "../ui/Card";
 import { Tabs } from "../ui/Tabs";
 import { CATEGORY_LABELS } from "./categories";
@@ -52,9 +52,14 @@ const note = (plan: ItemPlan, hall: string) => {
 };
 
 const costText = (plan: ItemPlan) =>
-  RESOURCE_ORDER.filter((r) => plan.remaining.cost[r])
-    .map((r) => `${formatAmount(plan.remaining.cost[r] ?? 0)} ${RESOURCE_LABELS[r].toLowerCase()}`)
-    .join(", ");
+  [
+    ...RESOURCE_ORDER.filter((r) => plan.remaining.cost[r]).map(
+      (r) => `${formatAmount(plan.remaining.cost[r] ?? 0)} ${RESOURCE_LABELS[r].toLowerCase()}`,
+    ),
+    ...plan.remaining.either.map(
+      (part) => `${formatAmount(part.amount)} ${resourcesOr(part.resources)}`,
+    ),
+  ].join(", ");
 
 export function UpgradeTable({ plan }: { plan: Plan }) {
   const { hall } = VILLAGE_WORDS[plan.village];

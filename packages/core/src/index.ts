@@ -36,6 +36,7 @@ export {
   type DistrictProgress,
 } from "./capital";
 export { type ClanMemberLike, clanTotals, type TownHallCount, townHallMix } from "./clan";
+export { addEither, addLevelCost, type EitherCost, type SplitCost } from "./cost";
 export {
   type Arc,
   arcOf,

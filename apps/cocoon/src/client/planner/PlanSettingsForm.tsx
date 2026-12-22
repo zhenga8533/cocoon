@@ -41,6 +41,15 @@ const MAGIC_ROWS = [
   ["Heroes and pets", "bookOfHeroes", "hammerOfHeroes"],
 ] as const;
 
+/** A helper's levels to pick from: none, then each level up to what the Town Hall allows. */
+const helperLevelOptions = (helper: Plan["helpers"][number]) => [
+  { value: 0, label: helper.exportLevel === 0 ? "None (from export)" : "None" },
+  ...Array.from({ length: helper.maxLevel }, (_, i) => ({
+    value: i + 1,
+    label: `Level ${i + 1}${i + 1 === helper.exportLevel ? " (from export)" : ""}`,
+  })),
+];
+
 /** Upgrades listed under the magic items before the rest are summed up. */
 const MAGIC_SHOWN = 5;
 
@@ -154,14 +163,29 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
                 >
                   Put my helpers to work every day
                 </Switch>
-                <ul className="text-muted text-xs">
-                  {plan.helpers.map((helper) => (
-                    <li key={helper.name}>
-                      {helper.name} level {helper.level}: {formatDuration(helper.secondsPerDay)} off{" "}
-                      {helper.pool === "builder" ? "a builder's upgrade" : "research"} each day
-                    </li>
-                  ))}
-                </ul>
+                {plan.helpers.map((helper) => (
+                  <Field
+                    key={helper.id}
+                    label={helper.name}
+                    description={
+                      helper.level > 0
+                        ? `${formatDuration(helper.secondsPerDay)} off ${
+                            helper.pool === "builder" ? "a builder's upgrade" : "research"
+                          } each day`
+                        : "Not helping"
+                    }
+                  >
+                    <Select
+                      value={helper.level}
+                      onValueChange={(level) =>
+                        onChange({
+                          helperLevels: { ...settings.helperLevels, [helper.id]: level },
+                        })
+                      }
+                      options={helperLevelOptions(helper)}
+                    />
+                  </Field>
+                ))}
               </>
             )}
           </Group>
@@ -305,7 +329,7 @@ export function settingsSummary(plan: Plan, settings: VillagePlanSettings): stri
   const magic = Object.values(settings.magicItems ?? {}).reduce((sum, n) => sum + n, 0);
   if (magic > 0) parts.push(`${magic} ${magic === 1 ? "book or hammer" : "books and hammers"}`);
   if (settings.budgetOn) parts.push("income on");
-  if (plan.helpers.length > 0 && settings.helpers !== false) parts.push("helpers");
+  if (plan.helpers.some((h) => h.level > 0) && settings.helpers !== false) parts.push("helpers");
   if (plan.clockTower && settings.clockTower !== false) parts.push("Clock Tower");
   const towerPotions = settings.clockTowerPotions ?? 0;
   if (plan.clockTower && towerPotions > 0) {
