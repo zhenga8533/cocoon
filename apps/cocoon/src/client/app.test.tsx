@@ -363,6 +363,48 @@ describe("the app", () => {
     }
   });
 
+  it("says what each free builder should start", async () => {
+    const { screen, router } = await trySample();
+    const card = screen.getByRole("region", { name: "Do next" });
+    const builders = card.getByRole("region", { name: "Builders" });
+    await expect.element(builders.getByText("3 of 6 free")).toBeVisible();
+    expect(builders.getByRole("listitem").elements().length).toBeGreaterThan(0);
+    await card.getByRole("button", { name: "Mark as started" }).click();
+    await expect.element(screen.getByRole("heading", { name: "Start next" })).toBeVisible();
+    expect(router.state.location.search).toEqual({ view: "track" });
+  });
+
+  it("sums up several villages on the home page", async () => {
+    const { screen, router } = await trySample();
+    await router.navigate({ to: "/" });
+    await expect.element(screen.getByRole("heading", { name: "Your villages" })).toBeVisible();
+    // One village has its own card for this.
+    await expect
+      .element(screen.getByRole("region", { name: "All villages" }))
+      .not.toBeInTheDocument();
+    await screen.getByLabelText("Town Hall level").click();
+    await screen.getByRole("option", { name: "Town Hall 12", exact: true }).click();
+    await screen.getByRole("button", { name: "Try it" }).click();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Sample Town Hall 12" }))
+      .toBeVisible();
+    await router.navigate({ to: "/" });
+    const all = screen.getByRole("region", { name: "All villages" });
+    await expect.element(all).toBeVisible();
+    const free = all.getByRole("region", { name: "Free now" });
+    await expect
+      .element(free.getByRole("link", { name: /^Sample Town Hall 12 · Builder Base/ }))
+      .toBeVisible();
+    await free
+      .getByRole("link", { name: /^Sample Town Hall 14 .*3 builders/ })
+      .first()
+      .click();
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Sample Town Hall 14" }))
+      .toBeVisible();
+    expect(router.state.location.search).toMatchObject({ view: "track" });
+  });
+
   it("keeps the plan's section in the URL", async () => {
     const { screen, router } = await trySample();
     await expect.element(screen.getByRole("heading", { name: /Progress to max/ })).toBeVisible();

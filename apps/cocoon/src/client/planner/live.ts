@@ -20,7 +20,7 @@ export function minuteFrom(from: number, nowMs = Date.now()) {
 }
 
 /** The time, refreshed every few minutes and when the page comes back into view. */
-function useClock() {
+export function useClock() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -57,7 +57,15 @@ export function useLiveVillage(bundle: GameDataBundle, saved: SavedVillage): Liv
 }
 
 /** A saved village advanced to this minute, to change: tracked changes start from now. */
-export function currentVillage(bundle: GameDataBundle, saved: SavedVillage): VillageExport {
+export const currentVillage = (bundle: GameDataBundle, saved: SavedVillage): VillageExport =>
+  villageAt(bundle, saved, Date.now());
+
+/** A saved village advanced to a moment, in ms since the epoch. */
+export function villageAt(
+  bundle: GameDataBundle,
+  saved: SavedVillage,
+  nowMs: number,
+): VillageExport {
   const from = villageTime(saved);
-  return advanceVillage(bundle, saved.village, from, minuteFrom(from)).village;
+  return advanceVillage(bundle, saved.village, from, minuteFrom(from, nowMs)).village;
 }

@@ -477,8 +477,9 @@ export function workerStatus(
   bundle: GameDataBundle,
   village: VillageExport,
   which: Village = "home",
+  /** Builders it has, when not the export's count. */
+  builders = buildersOf(bundle, village, which),
 ): WorkerStatus {
-  const builders = buildersOf(bundle, village, which);
   const underway = upgradesUnderway(bundle, village, which);
   const building = underway.filter((u) => u.pool === "builder");
   return {

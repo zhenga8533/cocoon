@@ -13,7 +13,7 @@ import {
   upgradesUnderway,
   type VillageExport,
 } from "@cocoon/core";
-import type { GameDataBundle, UpgradeLevel, Village } from "@cocoon/game-data";
+import type { GameDataBundle, UpgradeLevel } from "@cocoon/game-data";
 import { Check, Hammer, ListChecks, Play, Search, Undo2 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { GameIcon } from "../components/GameIcon";
@@ -25,16 +25,13 @@ import { NumberInput } from "../ui/NumberInput";
 import { Tabs } from "../ui/Tabs";
 import { type SavedVillage, useVillages } from "../villages";
 import { CATEGORY_LABELS } from "./categories";
+import { poolLabel } from "./DoNext";
 import { currentVillage, type LiveVillage } from "./live";
 import { ResourceIcon } from "./ResourceIcon";
 import { VILLAGE_WORDS } from "./village";
 
 /** How many upgrades "Start next" suggests. */
 const NEXT_COUNT = 6;
-
-/** What a worker is called in a village. */
-const poolLabel = (pool: Pool, village: Village) =>
-  pool === "builder" ? "Builders" : pool === "lab" ? VILLAGE_WORDS[village].lab : "Pet House";
 
 interface Props {
   bundle: GameDataBundle;
