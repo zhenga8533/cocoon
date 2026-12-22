@@ -4,6 +4,7 @@ import {
   isHall,
   LAYOUT_SIZE,
   type Layout,
+  layoutVillage,
   readGameLayoutLink,
 } from "@cocoon/core";
 import type { GameDataBundle, Village } from "@cocoon/game-data";
@@ -34,6 +35,8 @@ export const SavedLayout = z.object({
   townHall: z.number().int().min(1).max(99),
   village: z.literal("builderBase").optional(),
   placements: Placement.array().max(5000),
+  /** The saved village it was made for, if any. */
+  villageId: z.string().min(1).max(20).optional(),
   /** The game's link to this base, from "Copy Layout Link" in the game. */
   gameLink: z
     .string()
@@ -48,10 +51,12 @@ export type SavedLayout = z.infer<typeof SavedLayout>;
 interface LayoutState {
   layouts: Record<string, SavedLayout>;
   /** Saves a new layout and returns its id. */
-  create(name: string, layout: Layout): string;
+  create(name: string, layout: Layout, villageId?: string): string;
   update(id: string, changes: Partial<Pick<SavedLayout, "name" | "townHall" | "placements">>): void;
   /** Keeps the game's link to the base, tidied; null forgets it. */
   setGameLink(id: string, link: string | null): void;
+  /** Says which saved village it's for; null for none. */
+  setVillage(id: string, villageId: string | null): void;
   remove(id: string): void;
 }
 
@@ -62,12 +67,18 @@ export const useLayouts = create<LayoutState>()(
   persist(
     (set) => ({
       layouts: {},
-      create(name, layout) {
+      create(name, layout, villageId) {
         const id = newId();
         set((state) => ({
           layouts: {
             ...state.layouts,
-            [id]: { id, name, ...layout, updatedAt: Date.now() },
+            [id]: {
+              id,
+              name,
+              ...layout,
+              ...(villageId ? { villageId } : {}),
+              updatedAt: Date.now(),
+            },
           },
         }));
         return id;
@@ -90,6 +101,18 @@ export const useLayouts = create<LayoutState>()(
             layouts: {
               ...state.layouts,
               [id]: { ...rest, ...(url ? { gameLink: url } : {}), updatedAt: Date.now() },
+            },
+          };
+        }),
+      setVillage: (id, villageId) =>
+        set((state) => {
+          const saved = state.layouts[id];
+          if (!saved) return state;
+          const { villageId: _, ...rest } = saved;
+          return {
+            layouts: {
+              ...state.layouts,
+              [id]: { ...rest, ...(villageId ? { villageId } : {}), updatedAt: Date.now() },
             },
           };
         }),
@@ -133,6 +156,16 @@ export const useLayouts = create<LayoutState>()(
     },
   ),
 );
+
+/** The layouts made for one of a saved village's two villages, last changed first. */
+export const layoutsFor = (
+  layouts: Record<string, SavedLayout>,
+  villageId: string,
+  village: Village,
+) =>
+  Object.values(layouts)
+    .filter((l) => l.villageId === villageId && layoutVillage(l) === village)
+    .toSorted((a, b) => b.updatedAt - a.updatedAt);
 
 /** What a village's level is named for. */
 export const hallName = (village: Village) =>
