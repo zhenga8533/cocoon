@@ -159,7 +159,8 @@ bundle them, so there is no per-package build step.
   (`pnpm icons:extract`, cached in CI) and served by the app from `/game/`. No art is committed:
   only the game data's art names (see `packages/assets/README.md`).
 - **Code splitting.** The village and player pages load on first visit; the game data bundle loads
-  when a page first needs it.
+  when a page first needs it. The sign-in dialog, account menu and the home page's dropdowns
+  (`ui/LazySelect`) load on demand, so their popup code doesn't hold up the first paint.
 - **Tests.** `test/` holds Worker tests (Workers runtime). `src/client/**/*.test.tsx` run in real
   Chromium through Vitest browser mode: component tests for the kit, and app flows through the
   router (`createAppRouter({ initialPath })`).

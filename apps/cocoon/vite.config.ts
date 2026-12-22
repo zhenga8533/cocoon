@@ -39,4 +39,13 @@ function serviceWorker(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), cloudflare(), serviceWorker()],
+  build: {
+    rolldownOptions: {
+      treeshake: {
+        // Core is pure functions behind one index. Knowing that, the build puts each module with
+        // the pages that use it instead of everything in the first download.
+        moduleSideEffects: [{ test: /packages\/core\/src\//, sideEffects: false }],
+      },
+    },
+  },
 });

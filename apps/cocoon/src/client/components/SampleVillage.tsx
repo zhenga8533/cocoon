@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Field } from "../ui/Field";
-import { Select } from "../ui/Select";
+import { LazySelect } from "../ui/LazySelect";
 import { useVillages } from "../villages";
 
 /** The lowest Town Hall a sample village can be made for. */
@@ -40,7 +40,7 @@ export function SampleVillage({
     >
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Town Hall level" stacked>
-          <Select value={townHall} onValueChange={setTownHall} options={options} />
+          <LazySelect value={townHall} onValueChange={setTownHall} options={options} />
         </Field>
         <Button
           onClick={() => {
