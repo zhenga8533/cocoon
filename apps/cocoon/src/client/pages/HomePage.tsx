@@ -9,7 +9,7 @@ import {
 import type { GameDataBundle } from "@cocoon/game-data";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Archive, ChevronRight } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { type ComponentType, lazy, Suspense } from "react";
 import { useAccount } from "../account";
 import { GameIcon } from "../components/GameIcon";
 import { Hero } from "../components/Hero";
@@ -25,8 +25,11 @@ import { useTitle } from "../useTitle";
 import { useVillageLabel } from "../villageNames";
 import { type SavedVillage, useVillages, villageSlug } from "../villages";
 
-// Loads when opened, with the stores it reads.
-const BackupPanel = lazy(() => import("../components/BackupPanel"));
+// Loads when opened, with the stores it reads. If it can't, the refresh notice says so (see
+// appUpdate.ts) and the rest of the page keeps working.
+const BackupPanel = lazy<ComponentType>(() =>
+  import("../components/BackupPanel").catch(() => ({ default: () => null })),
+);
 
 export function HomePage() {
   useTitle(undefined);
