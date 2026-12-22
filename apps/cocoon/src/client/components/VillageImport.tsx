@@ -1,12 +1,12 @@
 import { parseVillageExport, summarizeVillageExport } from "@cocoon/core";
 import { ClipboardPaste } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { Field } from "../ui/Field";
 import { controlClass } from "../ui/Input";
-import { Select } from "../ui/Select";
+import { LazySelect, loadSelect } from "../ui/LazySelect";
 import { isUntagged, useVillages } from "../villages";
 
 const NEW = "new";
@@ -17,6 +17,9 @@ export function VillageImport({ onSaved }: { onSaved?: (id: string) => void }) {
   const [text, setText] = useState("");
   /** For an export without a tag: the saved village it updates, or a new one. */
   const [replaceId, setReplaceId] = useState(NEW);
+  // Once this shows, not when a dropdown first does: the sample card beside it waits for the game
+  // data, and would then wait again.
+  useEffect(() => void loadSelect().catch(() => {}), []);
   const result = useMemo(() => (text.trim() ? parseVillageExport(text) : null), [text]);
   const untagged = Object.values(villages).filter((v) => isUntagged(v.id));
   const summary = result?.ok ? summarizeVillageExport(result.value) : null;
@@ -53,7 +56,7 @@ export function VillageImport({ onSaved }: { onSaved?: (id: string) => void }) {
               description="This export has no player tag, so Cocoon can't tell which village it is."
               stacked
             >
-              <Select
+              <LazySelect
                 value={replaceId}
                 onValueChange={setReplaceId}
                 options={[

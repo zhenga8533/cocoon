@@ -53,8 +53,13 @@ with icons drawn from the logo by `apps/cocoon/scripts/app-icons.mjs`). A servic
 `src/sw/sw.js`, is emitted as `/sw.js` by a small Vite plugin in `vite.config.ts` that fills in
 the build's scripts, styles and fonts and a version hashed from them. It caches those at install,
 so the planner and tools work offline: pages are fetched fresh and fall back to the cached app
-shell, game icons are cached as they're shown, and `/api/*` is never cached. A new deploy's
-worker replaces the old cache. It's only registered in production builds.
+shell, game icons are cached as they're shown, and `/api/*` is never cached. It's only registered
+in production builds.
+
+A new deploy's worker takes over at once, keeping the last version's files for pages still open on
+it. Such a page shows a notice offering a refresh (`src/client/appUpdate.ts`); it never reloads by
+itself, as it may hold unsaved input. The app looks for a new version when it's opened, and when
+it comes back into view after half an hour or more.
 
 ### Village sync
 
@@ -154,7 +159,8 @@ bundle them, so there is no per-package build step.
   (`pnpm icons:extract`, cached in CI) and served by the app from `/game/`. No art is committed:
   only the game data's art names (see `packages/assets/README.md`).
 - **Code splitting.** The village and player pages load on first visit; the game data bundle loads
-  when a page first needs it.
+  when a page first needs it. The sign-in dialog, account menu and the home page's dropdowns
+  (`ui/LazySelect`) load on demand, so their popup code doesn't hold up the first paint.
 - **Tests.** `test/` holds Worker tests (Workers runtime). `src/client/**/*.test.tsx` run in real
   Chromium through Vitest browser mode: component tests for the kit, and app flows through the
   router (`createAppRouter({ initialPath })`).

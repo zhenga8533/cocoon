@@ -2,10 +2,20 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { Check, ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
+import { selectTriggerClass } from "./LazySelect";
 
 export interface SelectOption<Value> {
   value: Value;
   label: ReactNode;
+}
+
+export interface SelectProps<Value> {
+  value: Value;
+  onValueChange: (value: Value) => void;
+  options: readonly SelectOption<Value>[];
+  className?: string;
+  "aria-label"?: string;
+  disabled?: boolean;
 }
 
 /** A single-choice dropdown. Put it in a `Field` for its label, or pass `aria-label`. */
@@ -16,14 +26,7 @@ export function Select<Value>({
   className,
   "aria-label": ariaLabel,
   disabled,
-}: {
-  value: Value;
-  onValueChange: (value: Value) => void;
-  options: readonly SelectOption<Value>[];
-  className?: string;
-  "aria-label"?: string;
-  disabled?: boolean;
-}) {
+}: SelectProps<Value>) {
   return (
     <BaseSelect.Root
       items={options as SelectOption<Value>[]}
@@ -33,13 +36,7 @@ export function Select<Value>({
       }}
       disabled={disabled}
     >
-      <BaseSelect.Trigger
-        aria-label={ariaLabel}
-        className={cn(
-          "flex h-9 min-w-36 items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 pr-2 pl-3 text-fg text-sm hover:bg-surface-3 data-disabled:opacity-50 data-popup-open:bg-surface-3",
-          className,
-        )}
-      >
+      <BaseSelect.Trigger aria-label={ariaLabel} className={cn(selectTriggerClass, className)}>
         <BaseSelect.Value />
         <BaseSelect.Icon className="text-muted">
           <ChevronsUpDown className="size-4" />

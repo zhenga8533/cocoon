@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { watchForFailedLoads, watchForUpdates } from "./appUpdate";
 import { createAppRouter } from "./router";
 import { applyTheme, useTheme } from "./theme";
 import "@fontsource-variable/inter";
@@ -28,10 +29,7 @@ createRoot(root).render(
 );
 
 // Offline support and installing as an app; left out in development, where files change.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch((err) => {
-      console.warn("Service worker not registered", err);
-    });
-  });
+if (import.meta.env.PROD) {
+  watchForFailedLoads();
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => watchForUpdates());
 }
