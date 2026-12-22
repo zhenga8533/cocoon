@@ -4,6 +4,7 @@
 // - The app's own files are cached when it's installed, so the planner works offline.
 // - Pages are fetched fresh and fall back to the cached app shell offline.
 // - Game icons are cached as they're shown; they never change under the same name.
+// - The last version's files are kept for pages still open on it, which load their code as needed.
 // - The API is never cached: lookups need the network.
 
 const VERSION = "__VERSION__";
@@ -28,13 +29,11 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith("cocoon-app-") && key !== APP_CACHE)
-            .map((key) => caches.delete(key)),
-        ),
-      )
+      .then((keys) => {
+        // Oldest first, so all but the last are from before the version being replaced.
+        const older = keys.filter((key) => key.startsWith("cocoon-app-") && key !== APP_CACHE);
+        return Promise.all(older.slice(0, -1).map((key) => caches.delete(key)));
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -54,6 +53,12 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+/** A cached file: this version's, or else the last one's, whose files have other names. */
+async function fromCache(request, options = MATCH) {
+  const cache = await caches.open(APP_CACHE);
+  return (await cache.match(request, options)) ?? caches.match(request, options);
+}
+
 /** A page, fresh when online; offline, the cached shell, which routes it in the browser. */
 async function page(request) {
   try {
@@ -64,7 +69,7 @@ async function page(request) {
     }
     return response;
   } catch {
-    const cached = await caches.match(SHELL, MATCH);
+    const cached = await fromCache(SHELL);
     if (cached) return cached;
     throw new Error("Offline, and the app isn't cached yet.");
   }
@@ -83,12 +88,12 @@ async function cacheFirst(name, request) {
 
 /** Built files are cached at install; anything else goes to the network, the cache offline. */
 async function fromCacheOrNetwork(request) {
-  const cached = await caches.match(request, MATCH);
+  const cached = await fromCache(request);
   if (cached) return cached;
   try {
     return await fetch(request);
   } catch (err) {
-    const fallback = await caches.match(request, { ...MATCH, ignoreSearch: true });
+    const fallback = await fromCache(request, { ...MATCH, ignoreSearch: true });
     if (fallback) return fallback;
     throw err;
   }

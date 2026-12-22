@@ -53,8 +53,13 @@ with icons drawn from the logo by `apps/cocoon/scripts/app-icons.mjs`). A servic
 `src/sw/sw.js`, is emitted as `/sw.js` by a small Vite plugin in `vite.config.ts` that fills in
 the build's scripts, styles and fonts and a version hashed from them. It caches those at install,
 so the planner and tools work offline: pages are fetched fresh and fall back to the cached app
-shell, game icons are cached as they're shown, and `/api/*` is never cached. A new deploy's
-worker replaces the old cache. It's only registered in production builds.
+shell, game icons are cached as they're shown, and `/api/*` is never cached. It's only registered
+in production builds.
+
+A new deploy's worker takes over at once, keeping the last version's files for pages still open on
+it. Such a page shows a notice offering a refresh (`src/client/appUpdate.ts`); it never reloads by
+itself, as it may hold unsaved input. The app looks for a new version when it's opened, and when
+it comes back into view after half an hour or more.
 
 ### Village sync
 

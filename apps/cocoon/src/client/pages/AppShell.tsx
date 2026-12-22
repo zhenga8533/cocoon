@@ -2,6 +2,7 @@ import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { Castle, Shield, UserRound, Wrench } from "lucide-react";
 import { AccountButton } from "../components/AccountButton";
+import { RefreshNotice } from "../components/RefreshNotice";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useLoadedGameData } from "../gameData";
 import { cn } from "../ui/cn";
@@ -172,6 +173,8 @@ export function AppShell() {
             })}
           </ul>
         </nav>
+
+        <RefreshNotice />
       </div>
     </CSPProvider>
   );
