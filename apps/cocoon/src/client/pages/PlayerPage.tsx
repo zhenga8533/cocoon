@@ -1,7 +1,7 @@
 import { normalizeTag, profileProgress, profileRush } from "@cocoon/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { History, Search } from "lucide-react";
+import { ChartGantt, History, Plus, Search } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { fetchPlayer } from "../api";
 import { GameIcon } from "../components/GameIcon";
@@ -11,10 +11,12 @@ import { ArmyProgress } from "../players/ArmyProgress";
 import { PlayerProfile } from "../players/PlayerProfile";
 import { PlayerSkeleton } from "../players/PlayerSkeleton";
 import { useRecentPlayers } from "../players/recentPlayers";
-import { Button } from "../ui/Button";
+import { Button, buttonVariants } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { useTitle } from "../useTitle";
+import { useVillageNames } from "../villageNames";
+import { useVillages, villageSlug } from "../villages";
 
 /** The tag the form suggests. */
 const EXAMPLE_TAG = "#899QVV9";
@@ -49,6 +51,8 @@ export function PlayerPage() {
     if (player.data) {
       const { tag, name, townHallLevel } = player.data;
       remember({ tag, name, townHallLevel });
+      // A saved village goes by its player's name, kept current here.
+      if (useVillages.getState().villages[tag]) useVillageNames.getState().remember(tag, name);
     }
   }, [player.data, remember]);
 
@@ -113,6 +117,7 @@ export function PlayerPage() {
       {player.data && (
         <>
           <PlayerProfile player={player.data} />
+          <VillageLink tag={player.data.tag} />
           {rush && (
             <RushCard
               rush={rush}
@@ -123,6 +128,29 @@ export function PlayerPage() {
         </>
       )}
     </>
+  );
+}
+
+/** To the player's plan when their village is saved here, or to adding it. */
+function VillageLink({ tag }: { tag: string }) {
+  const saved = useVillages((state) => state.villages[tag] !== undefined);
+  return saved ? (
+    <Link
+      to="/villages/$villageSlug"
+      params={{ villageSlug: villageSlug(tag) }}
+      className={buttonVariants({ className: "self-start" })}
+    >
+      <ChartGantt aria-hidden />
+      Open plan
+    </Link>
+  ) : (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted text-sm">
+      <Link to="/" hash="add" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+        <Plus aria-hidden />
+        Add this village
+      </Link>
+      Is it yours? Paste its export to plan every upgrade.
+    </p>
   );
 }
 

@@ -62,6 +62,17 @@ export function equipmentLevelsOf(village: VillageExport): Map<number, number> {
   return levels;
 }
 
+/** The level a village has a troop, spell or equipment at; 0 when it hasn't. */
+export function unitLevelOf(village: VillageExport, item: Upgradable): number {
+  const owned = [
+    ...village.units,
+    ...village.siege_machines,
+    ...village.spells,
+    ...village.equipment,
+  ];
+  return Math.max(0, ...owned.filter((e) => e.data === item.id).map((e) => e.lvl ?? 0));
+}
+
 export type WarResult = "win" | "draw" | "lose";
 
 /**

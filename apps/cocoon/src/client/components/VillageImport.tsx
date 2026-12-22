@@ -6,12 +6,19 @@ import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { Field } from "../ui/Field";
 import { controlClass } from "../ui/Input";
-import { useVillages } from "../villages";
+import { Select } from "../ui/Select";
+import { isUntagged, useVillages } from "../villages";
+
+const NEW = "new";
 
 export function VillageImport({ onSaved }: { onSaved?: (id: string) => void }) {
   const save = useVillages((state) => state.save);
+  const villages = useVillages((state) => state.villages);
   const [text, setText] = useState("");
+  /** For an export without a tag: the saved village it updates, or a new one. */
+  const [replaceId, setReplaceId] = useState(NEW);
   const result = useMemo(() => (text.trim() ? parseVillageExport(text) : null), [text]);
+  const untagged = Object.values(villages).filter((v) => isUntagged(v.id));
   const summary = result?.ok ? summarizeVillageExport(result.value) : null;
 
   return (
@@ -19,11 +26,12 @@ export function VillageImport({ onSaved }: { onSaved?: (id: string) => void }) {
       title="Import your village"
       icon={<ClipboardPaste />}
       tone="accent"
-      description="The API doesn't include building levels. In game, copy your village data from Settings and paste it here. It stays in your browser."
+      description="The API doesn't include building levels. In game, copy your village data from Settings and paste it here. It stays in your browser; only your tag is used, to look up your player name."
     >
       <Field label="Village data" stacked>
         <textarea
           className={cn(controlClass, "h-32 w-full resize-y py-2 font-mono text-xs")}
+          aria-label="Village data"
           placeholder='{"tag":"#2PP","buildings":[…]}'
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -39,10 +47,27 @@ export function VillageImport({ onSaved }: { onSaved?: (id: string) => void }) {
             <Stat label="Traps" value={summary.traps} />
             <Stat label="Upgrading" value={summary.upgradesInProgress} />
           </dl>
+          {!result.value.tag && untagged.length > 0 && (
+            <Field
+              label="Save as"
+              description="This export has no player tag, so Cocoon can't tell which village it is."
+              stacked
+            >
+              <Select
+                value={replaceId}
+                onValueChange={setReplaceId}
+                options={[
+                  { value: NEW, label: "A new village" },
+                  ...untagged.map((v) => ({ value: v.id, label: `Update ${v.label}` })),
+                ]}
+              />
+            </Field>
+          )}
           <Button
             className="self-start"
             onClick={() => {
-              const id = save(result.value);
+              const id = save(result.value, undefined, replaceId === NEW ? undefined : replaceId);
+              setReplaceId(NEW);
               setText("");
               onSaved?.(id);
             }}

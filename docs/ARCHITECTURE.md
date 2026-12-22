@@ -119,15 +119,17 @@ bundle them, so there is no per-package build step.
 
 ## The app (`apps/cocoon/src/client`)
 
-| Folder / file | What it holds                                                                        |
-| ------------- | ------------------------------------------------------------------------------------ |
-| `router.tsx`  | Routes (TanStack Router, defined in code): `/`, `/villages/$slug`, `/players[/$tag]` |
-| `pages/`      | One component per route, plus `AppShell` (header, nav, footer)                       |
-| `planner/`    | The planner: settings form, section tabs (`?view=`), cards and the timeline          |
-| `components/` | Pieces shared by pages (village import, sample village)                              |
-| `ui/`         | Cocoon's UI kit: small components on Base UI, styled with the theme tokens           |
-| `villages.ts` | Saved villages and their plan settings (Zustand, persisted, validated on load)       |
-| `theme.ts`    | The light / dark / system theme choice (Zustand, persisted)                          |
+| Folder / file      | What it holds                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `router.tsx`       | Routes (TanStack Router, defined in code): `/`, `/villages/$slug`, `/players[/$tag]` |
+| `pages/`           | One component per route, plus `AppShell` (header, nav, footer)                       |
+| `planner/`         | The planner: settings form, section tabs (`?view=`), cards and the timeline          |
+| `components/`      | Pieces shared by pages (village import, sample village)                              |
+| `ui/`              | Cocoon's UI kit: small components on Base UI, styled with the theme tokens           |
+| `villages.ts`      | Saved villages and their plan settings (Zustand, persisted, validated on load)       |
+| `villageNames.ts`  | Player names for saved villages, looked up by tag; local, never synced               |
+| `equipmentPlan.ts` | An equipment ore plan per saved village (Zustand, persisted, validated on load)      |
+| `theme.ts`         | The light / dark / system theme choice (Zustand, persisted)                          |
 
 - **UI kit.** Pages use `ui/` components rather than raw form elements: Base UI handles keyboard,
   focus and screen-reader behaviour, and the look lives in one place. Import each component from

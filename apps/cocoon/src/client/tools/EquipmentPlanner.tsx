@@ -12,10 +12,15 @@ import {
   warOrePerWeek,
 } from "@cocoon/core";
 import type { GameDataBundle, Upgradable } from "@cocoon/game-data";
-import { ArrowRight, Download, Gem, Hammer, Pickaxe } from "lucide-react";
+import { ArrowRight, Gem, Hammer, Pickaxe, Undo2 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo } from "react";
 import { GameIcon } from "../components/GameIcon";
-import { useEquipmentPlan } from "../equipmentPlan";
+import {
+  DEFAULT_EQUIPMENT_PLAN,
+  type EquipmentPlan,
+  NO_VILLAGE,
+  useEquipmentPlans,
+} from "../equipmentPlan";
 import { formatWhole, RESOURCE_LABELS } from "../format";
 import { ResourceIcon } from "../planner/ResourceIcon";
 import { Button } from "../ui/Button";
@@ -24,7 +29,7 @@ import { cn } from "../ui/cn";
 import { Field } from "../ui/Field";
 import { NumberInput } from "../ui/NumberInput";
 import { Select } from "../ui/Select";
-import { useVillages } from "../villages";
+import type { SavedVillage } from "../villages";
 import { TownHallSelect } from "./TownHallSelect";
 
 const RARITY: Record<NonNullable<Upgradable["rarity"]>, string> = {
@@ -48,16 +53,22 @@ export function EquipmentPlanner({
   townHall,
   maxTownHall,
   onTownHallChange,
+  saved,
 }: {
   bundle: GameDataBundle;
   townHall: number;
   maxTownHall: number;
   onTownHallChange: (level: number) => void;
+  /** The picked village: it has a plan of its own, starting at its levels. */
+  saved: SavedVillage | undefined;
 }) {
-  const plan = useEquipmentPlan();
-  const saved = useVillages((state) =>
-    state.currentId ? state.villages[state.currentId] : undefined,
-  );
+  const planId = saved?.id ?? NO_VILLAGE;
+  const stored = useEquipmentPlans((state) => state.plans[planId]) ?? DEFAULT_EQUIPMENT_PLAN;
+  const setPlan = useEquipmentPlans((state) => state.set);
+  const plan = {
+    ...stored,
+    set: (changes: Partial<EquipmentPlan>) => setPlan(planId, changes),
+  };
   const groups = useMemo(() => equipmentByHero(bundle, townHall), [bundle, townHall]);
   const equipment = useMemo(() => bundle.items.filter((i) => i.kind === "equipment"), [bundle]);
 
@@ -82,13 +93,22 @@ export function EquipmentPlanner({
       const current = levels.get(item.id) ?? 0;
       pieces[item.key] = { current, target: Math.max(current, pieces[item.key]?.target ?? 0) };
     }
-    plan.set({ pieces });
+    plan.set({ pieces, loadedFrom: saved.savedAt });
   };
-  // Start from the saved village the first time.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only on first visit.
+  // Take the village's levels the first time, and again after a newer import; goals stay.
+  const stale = saved !== undefined && plan.loadedFrom !== saved.savedAt;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when there's a newer export.
   useEffect(() => {
-    if (saved && Object.keys(plan.pieces).length === 0) loadVillage();
-  }, []);
+    if (stale) loadVillage();
+  }, [stale]);
+  const edited =
+    saved !== undefined &&
+    !stale &&
+    equipment.some(
+      (item) =>
+        (plan.pieces[item.key]?.current ?? 0) !==
+        (equipmentLevelsOf(saved.village).get(item.id) ?? 0),
+    );
 
   const maxOwned = () => {
     const pieces = { ...plan.pieces };
@@ -131,10 +151,10 @@ export function EquipmentPlanner({
           icon={<Hammer />}
           description="Where each piece is now, and the level you want it at."
           actions={
-            saved && (
-              <Button variant="secondary" size="sm" onClick={loadVillage}>
-                <Download aria-hidden />
-                Load {saved.label}
+            edited && (
+              <Button variant="ghost" size="sm" onClick={loadVillage}>
+                <Undo2 aria-hidden />
+                Back to your village's
               </Button>
             )
           }

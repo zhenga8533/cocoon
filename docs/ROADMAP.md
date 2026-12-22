@@ -26,7 +26,8 @@
    take the copies they're made from, waiting for them to reach the level the merge needs; the
    timeline marks the boosts a plan counts on (potions, helpers' stints, the Clock Tower's boosts). Next: a real
    village export to test the assumptions against.
-4. **Calculators** (done): an army builder that counts an army and Clan Castle against a Town
+4. **Calculators** (done), filled in from the saved village picked at the top and linked from its
+   page: an army builder that counts an army and Clan Castle against a Town
    Hall's room, with super troops (two kinds boosted at most) and seasonal troops and spells (at the
    level the Town Hall gets), and shares them by link; a spell
    calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building

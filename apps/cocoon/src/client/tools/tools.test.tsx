@@ -1,13 +1,15 @@
-import { encodeLayout } from "@cocoon/core";
+import { encodeLayout, VillageExport } from "@cocoon/core";
 import type { GameDataBundle } from "@cocoon/game-data";
+import bundleJson from "@cocoon/game-data/data/game-data.json";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { useEquipmentPlan } from "../equipmentPlan";
+import { NO_VILLAGE, useEquipmentPlans } from "../equipmentPlan";
 import { useLayouts } from "../layouts";
 import { createAppRouter } from "../router";
+import { useVillageNames } from "../villageNames";
 import { useVillages } from "../villages";
 
 async function renderTools(path: string) {
@@ -24,6 +26,112 @@ async function renderTools(path: string) {
 beforeEach(() => {
   localStorage.clear();
   useVillages.setState({ villages: {}, removed: {}, currentId: null, history: {} });
+});
+
+describe("the village picker", () => {
+  const bundle = bundleJson as GameDataBundle;
+  const id = (key: string) =>
+    bundle.items.find((i) => i.key === key && i.village === "home")?.id ?? 0;
+  const save = (tag: string, townHall: number, vial: number, lightning: number, walls: number) =>
+    useVillages.getState().save(
+      VillageExport.parse({
+        tag,
+        buildings: [
+          { data: id("town-hall"), lvl: townHall },
+          { data: id("wall"), lvl: 5, cnt: walls },
+        ],
+        spells: [{ data: id("lightning-spell"), lvl: lightning }],
+        equipment: [{ data: id("rage-vial"), lvl: vial }],
+      }),
+    );
+  beforeEach(() => {
+    useEquipmentPlans.setState({ plans: {} });
+    useVillageNames.setState({ names: { "#AAA": "Main", "#BBB": "Mini" } });
+    save("#BBB", 11, 2, 3, 20);
+    save("#AAA", 13, 9, 6, 75);
+  });
+  const pick = async (screen: Awaited<ReturnType<typeof renderTools>>["screen"], name: string) => {
+    await screen.getByRole("combobox", { name: "Fill in from" }).click();
+    await screen.getByRole("option", { name }).click();
+    await expect.element(screen.getByRole("listbox")).not.toBeInTheDocument();
+  };
+
+  it("fills in from the picked village by name, its Town Hall included", async () => {
+    const { screen, router } = await renderTools("/tools?view=walls&th=9");
+    await expect
+      .element(screen.getByRole("combobox", { name: "Fill in from" }))
+      .toHaveTextContent("Main · TH 13");
+    await expect.element(screen.getByText(/^75 of /)).toBeVisible();
+    await pick(screen, "Mini · TH 11");
+    await expect.element(screen.getByText(/^20 of /)).toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Town Hall" }))
+      .toHaveTextContent("Town Hall 11");
+    expect(router.state.location.search).not.toHaveProperty("th");
+    await pick(screen, "No village");
+    await expect.element(screen.getByText(/^0 of /)).toBeVisible();
+  });
+
+  it("undoes typed walls back to the village's", async () => {
+    const { screen } = await renderTools("/tools?view=walls");
+    await screen.getByRole("textbox", { name: "Walls at level 4" }).fill("10");
+    await userEvent.keyboard("{Tab}");
+    await expect.element(screen.getByText(/^85 of /)).toBeVisible();
+    await screen.getByRole("button", { name: "Back to your village's" }).click();
+    await expect.element(screen.getByText(/^75 of /)).toBeVisible();
+  });
+
+  it("keeps an ore plan for each village", async () => {
+    const { screen } = await renderTools("/tools?view=equipment");
+    const plans = () => useEquipmentPlans.getState().plans;
+    await screen.getByRole("button", { name: "Max what you have" }).click();
+    await expect.poll(() => plans()["#AAA"]?.pieces["rage-vial"]?.target).toBeGreaterThan(9);
+    await pick(screen, "Mini · TH 11");
+    await expect
+      .element(screen.getByRole("combobox", { name: "Rage Vial goal" }))
+      .toHaveTextContent("Level 2");
+    expect(plans()["#BBB"]?.pieces["rage-vial"]).toEqual({ current: 2, target: 2 });
+    // A newer export moves the level on and keeps the goal.
+    const goal = plans()["#AAA"]?.pieces["rage-vial"]?.target;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    save("#AAA", 13, 10, 6, 75);
+    await expect
+      .poll(() => plans()["#AAA"]?.pieces["rage-vial"])
+      .toEqual({ current: 10, target: goal });
+    // Removing a village removes its plan.
+    useVillages.getState().remove("#BBB");
+    expect(plans()).not.toHaveProperty("#BBB");
+  });
+
+  it("starts spells at the village's levels", async () => {
+    const { screen } = await renderTools("/tools?view=spells");
+    await expect
+      .element(screen.getByRole("combobox", { name: "Lightning Spell" }))
+      .toHaveTextContent("Level 6 (yours)");
+    await pick(screen, "Mini · TH 11");
+    await expect
+      .element(screen.getByRole("combobox", { name: "Lightning Spell" }))
+      .toHaveTextContent("Level 3 (yours)");
+  });
+
+  it("gives the old single ore plan to the village opened last", async () => {
+    localStorage.setItem(
+      "cocoon:equipment",
+      JSON.stringify({
+        version: 1,
+        state: {
+          pieces: { "rage-vial": { current: 1, target: 12 } },
+          warsPerWeek: 3,
+          warResult: "draw",
+          other: { shinyOre: 5, glowyOre: 0, starryOre: 0 },
+        },
+      }),
+    );
+    await useEquipmentPlans.persist.rehydrate();
+    expect(useEquipmentPlans.getState().plans).toMatchObject({
+      "#AAA": { warsPerWeek: 3, pieces: { "rage-vial": { target: 12 } } },
+    });
+  });
 });
 
 describe("the army builder", () => {
@@ -511,12 +619,7 @@ describe("the layout editor", () => {
 
 describe("the equipment ore planner", () => {
   beforeEach(() => {
-    useEquipmentPlan.setState({
-      pieces: {},
-      warsPerWeek: 2,
-      warResult: "win",
-      other: { shinyOre: 0, glowyOre: 0, starryOre: 0 },
-    });
+    useEquipmentPlans.setState({ plans: {} });
   });
 
   it("adds up the ore to a goal and the weeks it takes", async () => {
@@ -532,7 +635,10 @@ describe("the equipment ore planner", () => {
     await screen.getByRole("option", { name: "Level 3", exact: true }).click();
     // Levels 2 and 3: 120 + 240 shiny, 20 glowy. Two wars won at TH13 pay 1,420 shiny, 60 glowy.
     await expect.element(screen.getByTestId("ore-weeks")).toHaveTextContent("About 1 week.");
-    expect(useEquipmentPlan.getState().pieces["rage-vial"]).toEqual({ current: 1, target: 3 });
+    expect(useEquipmentPlans.getState().plans[NO_VILLAGE]?.pieces["rage-vial"]).toEqual({
+      current: 1,
+      target: 3,
+    });
 
     await screen.getByRole("textbox", { name: "Clan wars" }).fill("0");
     await userEvent.keyboard("{Tab}");
@@ -573,9 +679,9 @@ describe("the equipment ore planner", () => {
       .toHaveTextContent("Level 9");
     await screen.getByRole("button", { name: "Max what you have" }).click();
     await expect
-      .poll(() => useEquipmentPlan.getState().pieces["rage-vial"]?.target)
+      .poll(() => useEquipmentPlans.getState().plans["#EQUIP"]?.pieces["rage-vial"]?.target)
       .toBeGreaterThan(9);
-    expect(useEquipmentPlan.getState().pieces["barbarian-puppet"]).toEqual({
+    expect(useEquipmentPlans.getState().plans["#EQUIP"]?.pieces["barbarian-puppet"]).toEqual({
       current: 0,
       target: 0,
     });
