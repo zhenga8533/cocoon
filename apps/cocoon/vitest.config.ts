@@ -29,6 +29,7 @@ export default defineConfig({
             "@base-ui/react/menu",
             "@base-ui/react/meter",
             "@base-ui/react/number-field",
+            "@base-ui/react/popover",
             "@base-ui/react/radio",
             "@base-ui/react/radio-group",
             "@base-ui/react/select",

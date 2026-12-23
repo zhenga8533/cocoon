@@ -126,19 +126,27 @@ export function ClanActivity({
     <>
       <Card
         title="Clan activity"
+        info={
+          <>
+            A member counts as active when Cocoon sees their donations, attacks, war stars,
+            upgrades, Clan Games or Capital Gold go up. The member list is checked about every half
+            hour and each profile about twice a day, so it fills in over the first day.
+          </>
+        }
         icon={<Activity />}
         description={`Watching since ${date(Date.parse(activity.trackedSince ?? new Date(now).toISOString()))}.`}
       >
         <StatGrid stats={stats} />
-        <p className="text-muted text-sm">
-          A member counts as active when Cocoon sees their donations, attacks, war stars, upgrades,
-          Clan Games or Capital Gold go up. The member list is checked about every half hour and
-          each profile about twice a day, so it fills in over the first day.
-        </p>
       </Card>
 
       <Card
         title="Members"
+        info={
+          <>
+            Donated shows donations given (and, on wider screens, received) this season. A dash
+            means Cocoon hasn't seen enough yet: Clan Games need a look from before the games began.
+          </>
+        }
         icon={<Activity />}
         tone="sky"
         description={`Pick a column to sort by it. Clan Games are ${gamesName}'s${games.running ? " (on now)" : ""}; Capital Gold is what each contributed over the last 30 days.`}
@@ -242,10 +250,6 @@ export function ClanActivity({
             </table>
           </div>
         )}
-        <p className="text-muted text-xs">
-          Donated shows donations given (and, on wider screens, received) this season. A dash means
-          Cocoon hasn't seen enough yet: Clan Games need a look from before the games began.
-        </p>
       </Card>
 
       {activity.left.length > 0 && (

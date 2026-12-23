@@ -12,6 +12,12 @@ export function ProgressMeters({ plan }: { plan: Plan }) {
     <Card
       title={`Progress to max ${VILLAGE_WORDS[plan.village].hall} ${plan.targetTownHall}`}
       icon={<TrendingUp />}
+      info={
+        <>
+          Weighted by upgrade time; {plan.village === "home" ? "walls and equipment" : "walls"},
+          which upgrade instantly, by cost.
+        </>
+      }
       tone="accent"
     >
       <ul className="flex flex-col gap-3">
@@ -24,10 +30,6 @@ export function ProgressMeters({ plan }: { plan: Plan }) {
           );
         })}
       </ul>
-      <p className="text-muted text-xs">
-        Weighted by upgrade time; {plan.village === "home" ? "walls and equipment" : "walls"}, which
-        upgrade instantly, by cost.
-      </p>
     </Card>
   );
 }

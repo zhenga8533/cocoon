@@ -156,6 +156,14 @@ export function SpellCalculator({
         title={`${target.name} ${targetLevel}`}
         description={`${formatWhole(hitpoints)} hitpoints`}
         icon={<Crosshair />}
+        info={
+          <>
+            From the game data: Lightning damage and the share of a building's hitpoints an
+            Earthquake takes. Each further Earthquake on the same building takes a third, then a
+            fifth, a seventh… of the first. Hero equipment hits once each, for its ability's damage.
+            Clan Castle spells are counted at your levels.
+          </>
+        }
         tone="sky"
         actions={<GameIcon artKey={target.key} level={targetLevel} className="-my-2 size-12" />}
       >
@@ -223,12 +231,6 @@ export function SpellCalculator({
             </tbody>
           </table>
         )}
-        <p className="border-line border-t pt-3 text-muted text-xs">
-          From the game data: Lightning damage and the share of a building's hitpoints an Earthquake
-          takes. Each further Earthquake on the same building takes a third, then a fifth, a
-          seventh… of the first. Hero equipment hits once each, for its ability's damage. Clan
-          Castle spells are counted at your levels.
-        </p>
       </Card>
     </div>
   );

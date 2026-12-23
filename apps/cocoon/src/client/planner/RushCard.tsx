@@ -45,7 +45,12 @@ export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?
   const shown = all ? behind : behind.slice(0, SHOWN);
 
   return (
-    <Card title={`Rush check: Town Hall ${rush.townHallLevel}`} icon={<Zap />} tone="elixir">
+    <Card
+      title={`Rush check: Town Hall ${rush.townHallLevel}`}
+      icon={<Zap />}
+      tone="elixir"
+      info={note}
+    >
       <div className="flex items-baseline gap-3">
         <span className="text-3xl text-game">{verdict(rush.rushed)}</span>
         <span className="text-muted text-sm">
@@ -100,7 +105,6 @@ export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?
           )}
         </div>
       )}
-      <p className="text-muted text-xs">{note}</p>
     </Card>
   );
 }

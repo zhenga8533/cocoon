@@ -76,6 +76,7 @@ export function League({
       <Card
         title="Clan War League"
         icon={<Trophy />}
+        info={<>A won war adds 10 stars to the stars it took; destruction breaks ties.</>}
         tone="gold"
         description={[
           seasonName(season.season),
@@ -149,9 +150,6 @@ export function League({
             </tbody>
           </table>
         </div>
-        <p className="text-muted text-xs">
-          A won war adds 10 stars to the stars it took; destruction breaks ties.
-        </p>
       </Card>
 
       {shown && (

@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { cn } from "./cn";
+import { InfoTip } from "./InfoTip";
 
 /** The colour of a card's header tint and icon. */
 export type Tone = "accent" | "gold" | "elixir" | "sky" | "danger";
@@ -23,6 +24,8 @@ const toneTint: Record<Tone, string> = {
 interface CardProps extends Omit<ComponentProps<"section">, "title"> {
   title?: ReactNode;
   description?: ReactNode;
+  /** How what the card shows works, behind an ⓘ beside the title. */
+  info?: ReactNode;
   /** Controls shown at the end of the header row, such as a button. */
   actions?: ReactNode;
   /** An icon before the title, coloured by `tone`. */
@@ -37,6 +40,7 @@ interface CardProps extends Omit<ComponentProps<"section">, "title"> {
 export function Card({
   title,
   description,
+  info,
   actions,
   icon,
   tone = "accent",
@@ -70,9 +74,18 @@ export function Card({
             )}
             <div className="flex min-w-0 flex-col gap-0.5">
               {title && (
-                <h2 id={titleId} className="text-game text-xl leading-tight">
-                  {title}
-                </h2>
+                <div className="flex items-center gap-1.5">
+                  <h2 id={titleId} className="text-game text-xl leading-tight">
+                    {title}
+                  </h2>
+                  {info && (
+                    <InfoTip
+                      label={typeof title === "string" ? `About ${title}` : "How this works"}
+                    >
+                      {info}
+                    </InfoTip>
+                  )}
+                </div>
               )}
               {description && <p className="text-muted text-sm">{description}</p>}
             </div>

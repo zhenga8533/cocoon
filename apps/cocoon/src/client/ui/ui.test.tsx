@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Button } from "./Button";
+import { Card } from "./Card";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Field } from "./Field";
+import { InfoTip } from "./InfoTip";
 import { NumberInput } from "./NumberInput";
 import { Select } from "./Select";
 
@@ -79,5 +81,36 @@ describe("ConfirmDialog", () => {
     await screen.getByRole("button", { name: "Remove" }).click();
     await screen.getByRole("button", { name: "Yes, remove" }).click();
     expect(onConfirm).toHaveBeenCalledOnce();
+  });
+});
+
+describe("InfoTip", () => {
+  const tip = (
+    <Card title="Loot" info="A share of each storage.">
+      <InfoTip label="About spells">Hits once.</InfoTip>
+    </Card>
+  );
+
+  it("opens when pressed, and closes with Escape", async () => {
+    const screen = await render(tip);
+    // The card and its heading are still named by the title alone.
+    await expect.element(screen.getByRole("region", { name: "Loot", exact: true })).toBeVisible();
+    await expect.element(screen.getByText("A share of each storage.")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: "About Loot" }))
+      .toHaveAttribute("aria-haspopup");
+    screen.getByRole("button", { name: "About Loot" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(screen.getByRole("dialog", { name: "About Loot" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(screen.getByText("A share of each storage.")).not.toBeInTheDocument();
+  });
+
+  it("opens when hovered", async () => {
+    const screen = await render(tip);
+    const button = screen.getByRole("button", { name: "About spells" });
+    await expect.element(button).toHaveAttribute("aria-haspopup");
+    await button.hover();
+    await expect.element(screen.getByText("Hits once.")).toBeVisible();
   });
 });

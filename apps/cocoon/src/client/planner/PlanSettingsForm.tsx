@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { formatAmount, RESOURCE_LABELS } from "../format";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
+import { InfoTip } from "../ui/InfoTip";
 import { NumberInput } from "../ui/NumberInput";
 import { RadioGroup } from "../ui/RadioGroup";
 import { Select } from "../ui/Select";
@@ -95,6 +96,10 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
         )}
         <Field
           label="Builders"
+          info={
+            !home &&
+            "The Master Builder works alone until O.T.T.O's Outpost stands, then O.T.T.O lends a hand."
+          }
           description={
             settings.builders !== undefined && (
               <Button variant="link" size="sm" onClick={() => onChange({ builders: undefined })}>
@@ -110,12 +115,6 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
             onValueChange={(builders) => onChange({ builders })}
           />
         </Field>
-        {!home && (
-          <p className="text-muted text-xs">
-            The Master Builder works alone until O.T.T.O's Outpost stands, then O.T.T.O lends a
-            hand.
-          </p>
-        )}
       </Group>
 
       {!home && <ClockTowerSettings plan={plan} settings={settings} onChange={onChange} />}
@@ -190,7 +189,10 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
             )}
           </Group>
 
-          <Group title="Books and Hammers">
+          <Group
+            title="Books and Hammers"
+            info="Each one does the longest upgrade it can: books finish one, hammers do one from the start for free."
+          >
             <table className="text-sm">
               <thead className="text-muted">
                 <tr>
@@ -224,7 +226,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
             <Field label="Book of Everything">
               <MagicCount magicItem="bookOfEverything" settings={settings} onChange={onChange} />
             </Field>
-            {plan.magicItemsUsed.length > 0 ? (
+            {plan.magicItemsUsed.length > 0 && (
               <ul className="flex flex-col gap-1 text-xs">
                 {plan.magicItemsUsed.slice(0, MAGIC_SHOWN).map((task) => (
                   <li key={task.id}>
@@ -245,15 +247,22 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
                   </li>
                 )}
               </ul>
-            ) : (
-              <p className="text-muted text-xs">
-                Each one does the longest upgrade it can: books finish one, hammers do one from the
-                start for free.
-              </p>
             )}
           </Group>
 
-          <Group title="Income">
+          <Group
+            title="Income"
+            info={
+              <>
+                <p>Upgrades are paid when they start.</p>
+                <p>
+                  Savings stop at what your storages and Town Hall hold, which grows as you upgrade
+                  them.
+                </p>
+                <p>Loot from wars, raids and events isn't modelled: put an average in "Per day".</p>
+              </>
+            }
+          >
             <Switch checked={budgetOn} onCheckedChange={(on) => onChange({ budgetOn: on })}>
               Wait until I can afford each upgrade
             </Switch>
@@ -302,12 +311,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
                 })}
               </tbody>
             </table>
-            <p className="text-muted text-xs">
-              Upgrades are paid when they start. Savings stop at what your storages and Town Hall
-              hold
-              {held && ` (now ${held})`}, which grows as you upgrade them. Loot from wars, raids and
-              events isn't modelled: put an average in "Per day".
-            </p>
+            {held && <p className="text-muted text-xs">Your storages hold {held}.</p>}
           </Group>
         </>
       )}
@@ -345,7 +349,19 @@ export function settingsSummary(plan: Plan, settings: VillagePlanSettings): stri
 function ClockTowerSettings({ plan, settings, onChange }: Props) {
   const tower = plan.clockTower;
   return (
-    <Group title="Clock Tower">
+    <Group
+      title="Clock Tower"
+      info={
+        tower && (
+          <>
+            At level {tower.level}, builders and the Star Laboratory work {tower.factor}× as fast
+            for {formatDuration(tower.boostSeconds)}, saving{" "}
+            {formatDuration(tower.boostSeconds * (tower.factor - 1))} of work. Then it rests for{" "}
+            {formatDuration(tower.cooldownSeconds)}.
+          </>
+        )
+      }
+    >
       {tower ? (
         <>
           <Switch
@@ -355,13 +371,9 @@ function ClockTowerSettings({ plan, settings, onChange }: Props) {
             Use its free boost every time it's ready
           </Switch>
           <p className="text-muted text-xs">
-            Level {tower.level}: builders and the Star Laboratory work {tower.factor}× as fast for{" "}
-            {formatDuration(tower.boostSeconds)}, saving{" "}
-            {formatDuration(tower.boostSeconds * (tower.factor - 1))} of work, then it rests{" "}
-            {formatDuration(tower.cooldownSeconds)}.{" "}
             {tower.readyInSeconds > 0
               ? `Next boost in ${formatDuration(tower.readyInSeconds)}.`
-              : "Ready now."}
+              : "The boost is ready now."}
           </p>
           <Field label="Clock Tower Potions">
             <NumberInput
@@ -407,10 +419,22 @@ function MagicCount({
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({
+  title,
+  info,
+  children,
+}: {
+  title: string;
+  /** How these settings work, behind an ⓘ beside the title. */
+  info?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="font-medium text-muted text-xs uppercase tracking-wide">{title}</h3>
+      <div className="flex items-center gap-1">
+        <h3 className="font-medium text-muted text-xs uppercase tracking-wide">{title}</h3>
+        {info && <InfoTip label={`About ${title}`}>{info}</InfoTip>}
+      </div>
       {children}
     </div>
   );

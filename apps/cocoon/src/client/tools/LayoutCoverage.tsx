@@ -99,6 +99,12 @@ export function CoverageCard({
     <Card
       title="Coverage"
       icon={<Radar />}
+      info={
+        <>
+          Ranges are measured from each defense's centre. A building counts a defense that reaches
+          the ground around it, where troops stand to attack it.
+        </>
+      }
       description={`How many defenses reach each building, at the highest levels ${hallName(layoutVillage(layout))} ${layout.townHall} allows.`}
     >
       {defenses === 0 || buildings.length === 0 ? (
@@ -169,10 +175,6 @@ export function CoverageCard({
           {[...skipped].map(([name, reason]) => `${name} (${SKIP_TEXT[reason]})`).join("; ")}.
         </p>
       )}
-      <p className="text-muted text-xs">
-        Ranges are measured from each defense's centre. A building counts a defense that reaches the
-        ground around it, where troops stand to attack it.
-      </p>
     </Card>
   );
 }
