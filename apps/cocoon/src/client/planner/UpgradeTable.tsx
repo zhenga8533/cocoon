@@ -38,6 +38,9 @@ const levelRange = (plan: ItemPlan) => {
 /** The lowest level any copy is at, for its icon. */
 const lowestLevel = (plan: ItemPlan) => Math.max(1, Math.min(...plan.copies.map((c) => c.level)));
 
+const timeText = (item: ItemPlan) =>
+  item.remaining.durationSeconds ? formatDuration(item.remaining.durationSeconds) : "Instant";
+
 const copiesLeft = (plan: ItemPlan) => {
   const total = plan.copies.reduce((sum, c) => sum + c.count, 0);
   const left = plan.copies
@@ -108,10 +111,14 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
               <thead className="text-muted">
                 <tr className="border-line border-b">
                   <th className="py-2 pr-3 sm:pr-4 font-normal">Item</th>
-                  {showCopies && <th className="py-2 pr-3 sm:pr-4 font-normal">Copies left</th>}
+                  {showCopies && (
+                    <th className="hidden py-2 pr-4 font-normal sm:table-cell">Copies left</th>
+                  )}
                   <th className="py-2 pr-3 sm:pr-4 font-normal">Level</th>
-                  <th className="py-2 pr-3 sm:pr-4 font-normal">Cost</th>
-                  <th className="py-2 text-right font-normal">Time</th>
+                  <th className="py-2 pr-3 sm:pr-4 font-normal">
+                    Cost<span className="sr-only sm:hidden"> and time</span>
+                  </th>
+                  <th className="hidden py-2 text-right font-normal sm:table-cell">Time</th>
                 </tr>
               </thead>
               <tbody>
@@ -130,18 +137,32 @@ export function UpgradeTable({ plan }: { plan: Plan }) {
                           {note(item, hall) && (
                             <span className="ml-2 text-muted text-xs">{note(item, hall)}</span>
                           )}
+                          {/* The copies' own column, on a phone. */}
+                          {showCopies && copiesLeft(item) && (
+                            <span className="block text-muted text-xs tabular-nums sm:hidden">
+                              {copiesLeft(item)} left
+                            </span>
+                          )}
                         </span>
                       </span>
                     </td>
                     {showCopies && (
-                      <td className="py-2 pr-3 sm:pr-4 tabular-nums">{copiesLeft(item)}</td>
+                      <td className="hidden py-2 pr-4 tabular-nums sm:table-cell">
+                        {copiesLeft(item)}
+                      </td>
                     )}
-                    <td className="py-2 pr-3 sm:pr-4 tabular-nums">{levelRange(item)}</td>
-                    <td className="py-2 pr-3 sm:pr-4">{costText(item) || "Free"}</td>
-                    <td className="py-2 text-right tabular-nums">
-                      {item.remaining.durationSeconds
-                        ? formatDuration(item.remaining.durationSeconds)
-                        : "Instant"}
+                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums sm:pr-4">
+                      {levelRange(item)}
+                    </td>
+                    <td className="py-2 sm:pr-4">
+                      {costText(item) || "Free"}
+                      {/* The time's own column, on a phone. */}
+                      <span className="block text-muted text-xs tabular-nums sm:hidden">
+                        {timeText(item)}
+                      </span>
+                    </td>
+                    <td className="hidden whitespace-nowrap py-2 text-right tabular-nums sm:table-cell">
+                      {timeText(item)}
                     </td>
                   </tr>
                 ))}

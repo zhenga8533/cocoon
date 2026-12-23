@@ -79,7 +79,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
     .join(", ");
 
   return (
-    <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
       <Group title="Goal">
         <Field aligned label="Plan up to">
           <Select

@@ -221,7 +221,7 @@ function MemberRecords({
               const missed = m.available - m.attacks;
               return (
                 <tr key={m.tag}>
-                  <td className="max-w-0 truncate py-1.5">
+                  <td className="wrap-anywhere py-1.5">
                     <PlayerLink tag={m.tag}>{m.name}</PlayerLink>
                   </td>
                   <td className="py-1.5 text-right tabular-nums">{m.wars}</td>

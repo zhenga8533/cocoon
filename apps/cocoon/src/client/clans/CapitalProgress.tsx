@@ -36,7 +36,7 @@ export function CapitalProgress({ clan }: { clan: Clan }) {
         label="Districts"
         value={progress.hallsTotal ? progress.hallsDone / progress.hallsTotal : 1}
       />
-      <ul aria-label="Districts" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul aria-label="Districts" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {progress.districts.map((entry) => (
           <DistrictRow key={entry.district.id} entry={entry} />
         ))}

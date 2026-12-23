@@ -167,7 +167,7 @@ function RaidWeekend({
                 {raiders.map((r, i) => (
                   <tr key={r.tag}>
                     <td className="py-1.5 text-muted tabular-nums">{i + 1}</td>
-                    <td className="max-w-0 truncate py-1.5">
+                    <td className="wrap-anywhere py-1.5">
                       <PlayerLink tag={r.tag}>{r.name}</PlayerLink>
                     </td>
                     <td className="py-1.5 text-right tabular-nums">

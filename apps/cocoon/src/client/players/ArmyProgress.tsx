@@ -7,6 +7,7 @@ import { Card } from "../ui/Card";
 import { cn } from "../ui/cn";
 import { Meter } from "../ui/Meter";
 import { Tabs } from "../ui/Tabs";
+import { TileName } from "../ui/TileName";
 
 const VILLAGE_LABELS = { home: "Home village", builderBase: "Builder Base" } as const;
 const HALL_LABELS = { home: "Town Hall", builderBase: "Builder Hall" } as const;
@@ -95,14 +96,12 @@ function UnitTile({ unit }: { unit: UnitProgress }) {
     <li
       title={`${unit.name}: level ${unit.level} of ${unit.maxLevel}`}
       className={cn(
-        "relative flex flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-1 pt-2 pb-1.5",
+        "relative flex flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-0.5 pt-2 pb-1.5",
         maxed ? "border-gold/70" : "border-line",
       )}
     >
       <UnitIcon unit={unit} className="size-11" />
-      <span className="w-full truncate text-center text-[11px] text-muted leading-tight">
-        {unit.name}
-      </span>
+      <TileName>{unit.name}</TileName>
       <LevelBadge unit={unit} className="-top-1.5 -right-1.5 absolute" />
     </li>
   );

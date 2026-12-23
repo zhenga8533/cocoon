@@ -5,6 +5,7 @@ import { Coins, PartyPopper } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatAmount, RESOURCE_ORDER } from "../format";
 import { Card } from "../ui/Card";
+import { cn } from "../ui/cn";
 import { ResourceChoice } from "./ResourceChoice";
 import { VILLAGE_WORDS } from "./village";
 
@@ -27,7 +28,7 @@ export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Inco
           Nothing left to spend: this village is maxed for its {VILLAGE_WORDS[plan.village].hall}!
         </p>
       ) : (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <dl className={cn("grid grid-cols-2 gap-3", resources.length > 2 && "sm:grid-cols-3")}>
           {resources.map((resource) => (
             <Tile
               key={resource}
@@ -44,6 +45,7 @@ export function ResourceTiles({ plan, income = {} }: { plan: Plan; income?: Inco
               // Either one pays, so both incomes count towards it.
               perDay={part.resources.reduce((sum, r) => sum + (income[r] ?? 0), 0)}
               note="on walls, split as you like"
+              wide
             />
           ))}
         </dl>
@@ -57,14 +59,22 @@ function Tile({
   amount,
   perDay,
   note,
+  wide = false,
 }: {
   label: ReactNode;
   amount: number;
   perDay: number;
   note?: string;
+  /** A row of its own. */
+  wide?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2.5">
+    <div
+      className={cn(
+        "flex flex-col gap-0.5 rounded-xl bg-surface-2 px-3 py-2.5",
+        wide && "col-span-full",
+      )}
+    >
       <dt className="text-muted text-sm">{label}</dt>
       <dd className="text-2xl text-game">{formatAmount(amount)}</dd>
       {note && <dd className="text-muted text-xs">{note}</dd>}

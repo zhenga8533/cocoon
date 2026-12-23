@@ -64,7 +64,7 @@ export function HomePage() {
       )}
 
       {villages.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {villages.map((saved) => {
             const townHall = gameData.data ? townHallLevelOf(gameData.data, saved.village) : 0;
             return (
@@ -110,7 +110,7 @@ export function HomePage() {
         {(villages.length > 0 || account.data) && (
           <h2 className="text-2xl text-game">Add a village</h2>
         )}
-        <div className="grid items-start gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
           <VillageImport onSaved={open} />
           {gameData.data ? (
             <SampleVillage bundle={gameData.data} onSaved={open} />

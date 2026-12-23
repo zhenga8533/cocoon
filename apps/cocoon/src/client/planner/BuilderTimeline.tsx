@@ -292,7 +292,7 @@ function UpNext({ runs, now }: { runs: Run[]; now: Date }) {
     .toSorted((a, b) => a.startSeconds - b.startSeconds || b.workSeconds - a.workSeconds)
     .slice(0, NEXT_COUNT);
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {underway.length > 0 && (
         <RunList title="Underway">
           {underway.map((run) => (
@@ -423,6 +423,9 @@ function Chart({
   const pxPerSecond = ((visible || 800) * scale) / end;
   const ticks = useMemo(() => timeTicks(now, end, pxPerSecond), [now, end, pxPerSecond]);
   const pct = (seconds: number) => (seconds / end) * 100;
+  /** Whether a tick's label has room before the chart ends, at about 7px a character. */
+  const fits = (tick: (typeof ticks)[number]) =>
+    (end - tick.seconds) * pxPerSecond >= 4 + tick.label.length * 7;
   const milestones = plan.townHalls.filter(
     (t): t is typeof t & { endSeconds: number } => t.endSeconds !== undefined,
   );
@@ -447,7 +450,7 @@ function Chart({
 
   return (
     <div ref={frameRef} className="relative flex">
-      <div className="flex w-24 shrink-0 flex-col gap-2 pr-2 sm:w-28">
+      <div className="flex w-25 shrink-0 flex-col gap-2 pr-1.5 sm:w-28 sm:pr-2">
         {milestones.length > 0 && <span className="h-7" />}
         {rows.map((r) => (
           <span key={r.label} className="flex h-8 flex-col justify-center leading-tight">
@@ -507,7 +510,9 @@ function Chart({
                       onMouseMove={(e) => show(e, { run })}
                       onMouseLeave={() => setHover(null)}
                       className={cn(
-                        "absolute inset-y-0 flex items-center gap-1 overflow-hidden rounded-[4px] px-0.5 hover:brightness-110",
+                        "absolute inset-y-0 flex items-center gap-1 overflow-hidden rounded-[4px] hover:brightness-110",
+                        // Padding would make the shortest upgrades wider than they are.
+                        px >= ICON_MIN && "px-0.5",
                         run.townHall && "ring-2 ring-fg ring-inset",
                       )}
                       // A 2px gap in the surface colour separates neighbouring upgrades.
@@ -547,7 +552,8 @@ function Chart({
                     onMouseLeave={() => setHover(null)}
                     className="-bottom-2 absolute flex h-2 items-center"
                     style={{
-                      left: `${pct(boost.startSeconds)}%`,
+                      // One at the very end still fits, so the chart has nothing to scroll to.
+                      left: `min(${pct(boost.startSeconds)}%, 100% - 4px)`,
                       width: `max(4px, ${pct(Math.min(boost.durationSeconds, end - boost.startSeconds))}%)`,
                     }}
                   >
@@ -558,7 +564,7 @@ function Chart({
             );
           })}
           <div aria-hidden className="relative h-5 text-muted text-xs tabular-nums">
-            {ticks.map((tick) => (
+            {ticks.filter(fits).map((tick) => (
               <span
                 key={tick.seconds}
                 className={cn("absolute whitespace-nowrap pl-1", tick.major && "text-fg")}

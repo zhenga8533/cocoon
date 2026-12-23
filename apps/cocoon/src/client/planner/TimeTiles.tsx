@@ -49,7 +49,7 @@ export function Tile({
           {icon}
         </span>
       )}
-      <span className="flex items-center gap-2 font-medium text-muted text-sm [&_img]:size-8 [&_svg]:size-4 [&_svg]:shrink-0">
+      <span className="flex items-center gap-1.5 font-medium text-muted text-sm [&_img]:size-7 [&_svg]:size-4 [&_svg]:shrink-0">
         {icon && <span className={toneText[tone]}>{icon}</span>}
         {label}
       </span>
@@ -89,7 +89,10 @@ export function TimeTiles({ plan }: { plan: Plan }) {
   return (
     <section
       aria-label="Time to max"
-      className={cn("grid grid-cols-2 gap-4", pets ? "md:grid-cols-4" : "md:grid-cols-3")}
+      className={cn(
+        "grid grid-cols-2 gap-4",
+        pets ? "md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3",
+      )}
     >
       <Tile
         label={words.hall}
@@ -109,7 +112,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
         detail={townHallDetail(plan, now)}
       />
       <Tile
-        label="Builders done in"
+        label="Builders done"
         tone="accent"
         icon={
           <GameIcon
@@ -122,7 +125,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
         detail={`${plural(plan.builders, "builder", "builders")} · ${plural(builder.upgrades, "upgrade", "upgrades")}${by(now, pools.builder.makespanSeconds)}`}
       />
       <Tile
-        label={pets ? "Lab done in" : "Star Lab done in"}
+        label={pets ? "Lab done" : "Star Lab done"}
         tone="elixir"
         icon={
           <GameIcon
@@ -136,7 +139,7 @@ export function TimeTiles({ plan }: { plan: Plan }) {
       />
       {pets && (
         <Tile
-          label="Pets done in"
+          label="Pets done"
           tone="sky"
           icon={
             <GameIcon

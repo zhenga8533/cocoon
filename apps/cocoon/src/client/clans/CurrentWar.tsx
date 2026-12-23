@@ -105,7 +105,7 @@ export function CurrentWar({
         <WarPlan clan={clan} opponent={opponent} attacksPerMember={perMember} />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Lineup title={clan.name ?? "Clan"} side={clan} perMember={attacks} enemy={opponent} />
         <Lineup
           title={opponent.name ?? "Opponent"}

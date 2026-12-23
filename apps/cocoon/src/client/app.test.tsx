@@ -140,8 +140,8 @@ describe("the app", () => {
     // A Town Hall 14 sample has Builder Hall 9.
     await expect.element(screen.getByText(/^Builder Hall 9 · #SAMPLE/)).toBeVisible();
     const times = screen.getByRole("region", { name: "Time to max" });
-    await expect.element(times.getByText("Star Lab done in")).toBeVisible();
-    await expect.element(times.getByText("Pets done in")).not.toBeInTheDocument();
+    await expect.element(times.getByText("Star Lab done")).toBeVisible();
+    await expect.element(times.getByText("Pets done")).not.toBeInTheDocument();
     await expect.element(screen.getByRole("tab", { name: /Rush check/ })).not.toBeInTheDocument();
 
     // Its settings are its own: the Master Builder and O.T.T.O, no boosts.
