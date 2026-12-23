@@ -3,7 +3,7 @@ import bundleJson from "@cocoon/game-data/data/game-data.json";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { useRecentClans } from "./clans/recentClans";
 import { useRecentPlayers } from "./players/recentPlayers";
@@ -150,7 +150,11 @@ describe("the app", () => {
     // The Clock Tower's free boost is on until turned off.
     const tower = screen.getByRole("switch", { name: "Use its free boost every time it's ready" });
     await expect.element(tower).toBeChecked();
+    const aboutTower = screen.getByRole("button", { name: "About Clock Tower" });
+    await expect.element(aboutTower).toHaveAttribute("aria-haspopup");
+    await aboutTower.click();
     await expect.element(screen.getByText(/× as fast for/)).toBeVisible();
+    await userEvent.keyboard("{Escape}");
     await tower.click();
     await expect.element(tower).not.toBeChecked();
     await expect.element(screen.getByText("Builder Hall 9 · 2 builders")).toBeInTheDocument();

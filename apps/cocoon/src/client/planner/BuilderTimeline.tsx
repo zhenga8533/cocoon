@@ -219,6 +219,25 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
   return (
     <Card
       title="Upgrade timeline"
+      info={
+        <>
+          Each upgrade starts as soon as a worker is free, the {words.hall} it needs is built
+          {budgeted ? " and you can afford it" : ""}; the longest chain of levels left goes first.
+          {plan.townHalls.length > 0 && (
+            <>
+              {" "}
+              {words.hall} upgrades (outlined){" "}
+              {plan.strategy === "rush"
+                ? "start on the first free builder."
+                : `wait until everything the ${words.hall} before allows is done.`}
+            </>
+          )}{" "}
+          {plan.boosts.length > 0 &&
+            "Gold marks under a worker are boosts the plan counts on (potions, helpers, the Clock Tower). "}
+          Dates assume every worker starts its next upgrade the moment it's free. The Upgrades tab
+          has every number.
+        </>
+      }
       icon={<Hammer />}
       tone="gold"
       actions={
@@ -262,23 +281,6 @@ export function BuilderTimeline({ plan, budgeted }: { plan: Plan; budgeted: bool
           />
         </>
       )}
-      <p className="text-muted text-xs">
-        Each upgrade starts as soon as a worker is free, the {words.hall} it needs is built
-        {budgeted ? " and you can afford it" : ""}; the longest chain of levels left goes first.
-        {plan.townHalls.length > 0 && (
-          <>
-            {" "}
-            {words.hall} upgrades (outlined){" "}
-            {plan.strategy === "rush"
-              ? "start on the first free builder."
-              : `wait until everything the ${words.hall} before allows is done.`}
-          </>
-        )}{" "}
-        {plan.boosts.length > 0 &&
-          "Gold marks under a worker are boosts the plan counts on (potions, helpers, the Clock Tower). "}
-        Dates assume every worker starts its next upgrade the moment it's free. The Upgrades tab has
-        every number.
-      </p>
     </Card>
   );
 }

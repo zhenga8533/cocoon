@@ -147,6 +147,13 @@ function LayoutList({
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
       <Card
         title="New layout"
+        info={
+          <>
+            A generated base puts the hall in the middle of walled compartments, spreads the
+            defenses so each building is covered, and keeps support buildings outside. From Builder
+            Hall 6, the Builder Base gets a base for each stage.
+          </>
+        }
         icon={<Plus />}
         description="Draw a base on the village map, or start from a generated one."
       >
@@ -174,10 +181,7 @@ function LayoutList({
           </Button>
         </div>
         <p className="text-muted text-xs">
-          A generated base puts the hall in the middle of walled compartments, spreads the defenses
-          so each building is covered, and keeps support buildings outside. From Builder Hall 6, the
-          Builder Base gets a base for each stage. It's a starting point to adjust, not a tested
-          base.
+          A generated base is a starting point to adjust, not a tested one.
         </p>
       </Card>
       <Card

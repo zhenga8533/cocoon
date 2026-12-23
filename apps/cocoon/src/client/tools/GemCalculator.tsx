@@ -39,6 +39,21 @@ export function GemCalculator({ bundle }: { bundle: GameDataBundle }) {
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
       <Card
         title="Finish early"
+        info={
+          <>
+            <p>
+              The game's prices in gems:{" "}
+              {prices.time[village]
+                .map((point) => `${formatDuration(point.at)}: ${formatWhole(point.gems)}`)
+                .join(" · ")}
+              .
+            </p>
+            <p>
+              Times in between are priced along the line between them. An estimate: the game may
+              round a gem either way.
+            </p>
+          </>
+        }
         icon={<Timer />}
         tone="sky"
         description="Gems to finish an upgrade, research or anything else on a timer."
@@ -63,17 +78,17 @@ export function GemCalculator({ bundle }: { bundle: GameDataBundle }) {
           label={seconds > 0 ? `To finish ${formatDuration(seconds, 3)}` : "Nothing to finish"}
           gems={timeGems}
         />
-        <p className="text-muted text-xs">
-          The game's prices:{" "}
-          {prices.time[village]
-            .map((point) => `${formatDuration(point.at)} ${formatWhole(point.gems)}`)
-            .join(" · ")}
-          .
-        </p>
       </Card>
 
       <Card
         title="Buy resources"
+        info={
+          <>
+            The game states a price at a few points (100 gold, 1,000, 10,000…), and amounts in
+            between are priced along the line between them. An estimate: the game may round a gem
+            either way. Resources can only be bought up to what your storages hold.
+          </>
+        }
         icon={<ShoppingBag />}
         tone="gold"
         description="Gems to fill up the rest of an upgrade's cost."
@@ -99,13 +114,6 @@ export function GemCalculator({ bundle }: { bundle: GameDataBundle }) {
         </ul>
         <Gems label="For all of it" gems={total} />
       </Card>
-
-      <p className="text-muted text-xs lg:col-span-2">
-        From the game data: it states a price at a few points (a minute, an hour, a day, a week; 100
-        gold, 1,000, 10,000…), and amounts in between are priced along the line between them. An
-        estimate: the game may round a gem either way. Resources can only be bought up to what your
-        storages hold.
-      </p>
     </div>
   );
 }

@@ -16,6 +16,8 @@ Unofficial Clash of Clans companion. pnpm monorepo; see README.md and docs/ARCHI
   barrel). Colours only through theme tokens; big text through `text-game`; animations behind
   `motion-safe:`. Client tests run in Chromium (`*.test.tsx`); a new client package goes in
   `optimizeDeps.include` in `apps/cocoon/vitest.config.ts`.
+- How a number is worked out goes behind an ⓘ (`info` on `Card` and `Field`, or `InfoTip`). What
+  someone needs in order to act, or why something is missing, stays on the page.
 - Game art is never committed: icons are drawn from the game files at build time
   (`pnpm icons:extract`, see `packages/assets/README.md`). Show it through `GameIcon`, always
   with a fallback.

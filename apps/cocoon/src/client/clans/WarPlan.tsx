@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PlayerLink } from "../components/TagLink";
 import { Button } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
+import { InfoTip } from "../ui/InfoTip";
 import { NameList } from "./NameList";
 
 /** How an expected number of stars reads: a rough band, as the guess is rough. */
@@ -58,9 +59,11 @@ export function WarPlan({
     >
       <div className="flex flex-col gap-3">
         <p className="text-muted text-xs">
-          A starting point from Town Hall levels and the stars already won: one attacker per base,
-          for the most new stars in total, mirrors when it's a tie. It doesn't know heroes or
-          armies, so adjust it to your clan.
+          A starting point: it doesn't know heroes or armies, so adjust it to your clan.{" "}
+          <InfoTip label="About the suggested attacks">
+            Worked out from Town Hall levels and the stars already won: one attacker per base, for
+            the most new stars in total, mirrors when it's a tie.
+          </InfoTip>
         </p>
         {plan.attacks.length > 0 && (
           <ol aria-label="Suggested attacks" className="flex flex-col divide-y divide-line text-sm">

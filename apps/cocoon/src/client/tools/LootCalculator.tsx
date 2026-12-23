@@ -81,7 +81,20 @@ function WarLoot({
     (level) => level >= 1 && level <= max,
   );
   return (
-    <Card title="War loot" icon={<Swords />} tone="danger" className="max-w-2xl">
+    <Card
+      title="War loot"
+      info={
+        <>
+          From the game data. War loot is a bonus set by the base you attack: nothing is taken from
+          your opponent's storages, and your own Town Hall makes no difference. How much of it you
+          get depends on your attack and on how the war ends. The equipment tool counts ore from
+          wars.
+        </>
+      }
+      icon={<Swords />}
+      tone="danger"
+      className="max-w-2xl"
+    >
       <TownHallSelect label="Enemy Town Hall" value={base} max={max} onValueChange={onBaseChange} />
       <p className="text-muted text-sm">Attacking a Town Hall {base} base in war pays up to:</p>
       <LootTiles loot={loot} />
@@ -99,11 +112,6 @@ function WarLoot({
           ))}
         </tbody>
       </table>
-      <p className="border-line border-t pt-3 text-muted text-xs">
-        From the game data. War loot is a bonus set by the base you attack: nothing is taken from
-        your opponent's storages, and your own Town Hall makes no difference. How much of it you get
-        depends on your attack and on how the war ends. The equipment tool counts ore from wars.
-      </p>
     </Card>
   );
 }
@@ -147,15 +155,21 @@ function VillageLootCalculator({ bundle, townHall, maxTownHall, onTownHallChange
         />
       </Card>
 
-      <Card title="Loot at risk" icon={<Coins />} tone="gold">
+      <Card
+        title="Loot at risk"
+        info={
+          <>
+            From the game data: a share of each storage up to your Town Hall's cap, a share of what
+            collectors hold, then more for attackers below your Town Hall and less for those above.
+            An estimate: the game rounds as it goes.
+          </>
+        }
+        icon={<Coins />}
+        tone="gold"
+      >
         <p className="text-muted text-sm">An attacker at Town Hall {townHall} can take up to:</p>
         <LootTiles loot={same} />
         <HallTable rules={rules} village={village} defender={townHall} attackers={attackers} />
-        <p className="border-line border-t pt-3 text-muted text-xs">
-          From the game data: a share of each storage up to your Town Hall's cap, a share of what
-          collectors hold, then more for attackers below your Town Hall and less for those above. An
-          estimate: the game rounds as it goes.
-        </p>
       </Card>
     </div>
   );
