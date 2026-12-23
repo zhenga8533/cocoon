@@ -107,11 +107,11 @@ describe("the village picker", () => {
     const { screen } = await renderTools("/tools?view=spells");
     await expect
       .element(screen.getByRole("combobox", { name: "Lightning Spell" }))
-      .toHaveTextContent("Level 6 (yours)");
+      .toHaveTextContent("Level 6");
     await pick(screen, "Mini · TH 11");
     await expect
       .element(screen.getByRole("combobox", { name: "Lightning Spell" }))
-      .toHaveTextContent("Level 3 (yours)");
+      .toHaveTextContent("Level 3");
   });
 
   it("gives the old single ore plan to the village opened last", async () => {

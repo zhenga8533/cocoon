@@ -255,6 +255,7 @@ function StrikeSelect({
 }) {
   return (
     <Field
+      aligned
       label={
         <span className="flex items-center gap-2">
           <GameIcon
@@ -284,6 +285,7 @@ function StrikeSelect({
             return {
               value: level,
               label: `Level ${level} · ${formatWhole(damage)}${yours(level, own)}`,
+              short: `Level ${level}`,
             };
           }),
         ]}
@@ -319,13 +321,14 @@ function LevelSelect({
     );
   }
   return (
-    <Field label={label} stacked={stacked}>
+    <Field label={label} stacked={stacked} aligned={!stacked}>
       <Select
         value={value}
         onValueChange={onValueChange}
         options={Array.from({ length: max }, (_, i) => ({
           value: max - i,
           label: `Level ${max - i}${yours(max - i, own)}`,
+          short: `Level ${max - i}`,
         }))}
       />
     </Field>

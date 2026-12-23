@@ -7,6 +7,8 @@ import { selectTriggerClass } from "./LazySelect";
 export interface SelectOption<Value> {
   value: Value;
   label: ReactNode;
+  /** A shorter label for the closed dropdown, when the list says more. */
+  short?: ReactNode;
 }
 
 export interface SelectProps<Value> {
@@ -29,7 +31,7 @@ export function Select<Value>({
 }: SelectProps<Value>) {
   return (
     <BaseSelect.Root
-      items={options as SelectOption<Value>[]}
+      items={options.map(({ value, label, short }) => ({ value, label: short ?? label }))}
       value={value}
       onValueChange={(next) => {
         if (next !== null) onValueChange(next as Value);

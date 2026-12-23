@@ -105,14 +105,14 @@ export function Planner({ bundle, saved, village, view, onViewChange }: Props) {
   const shown: PlanView = view === "rush" && !plan.rush ? "overview" : view;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
       {wide ? (
         <aside className="sticky top-20">
-          {/* Scrolls inside its own border when it's taller than the window. */}
+          {/* Scrolls below its header when it's taller than the window. */}
           <Card
             title="Plan settings"
             icon={<SlidersHorizontal />}
-            className="max-h-[calc(100dvh-6rem)] overflow-y-auto"
+            className="max-h-[calc(100dvh-6rem)] overflow-hidden [&>div]:min-h-0 [&>div]:overflow-y-auto"
           >
             {form}
           </Card>

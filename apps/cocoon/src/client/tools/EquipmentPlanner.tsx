@@ -264,7 +264,7 @@ export function EquipmentPlanner({
 
         <section aria-label="Income" className="flex flex-col gap-3 border-line border-t pt-3">
           <h3 className="font-medium text-sm">Ore coming in, a week</h3>
-          <Field label="Clan wars">
+          <Field label="Clan wars" aligned>
             <NumberInput
               aria-label="Clan wars a week"
               value={plan.warsPerWeek}
@@ -272,7 +272,7 @@ export function EquipmentPlanner({
               max={7}
             />
           </Field>
-          <Field label="Usually">
+          <Field label="Usually" aligned>
             <Select
               aria-label="War result"
               value={plan.warResult}
@@ -291,7 +291,7 @@ export function EquipmentPlanner({
             Anything else a week: Star Bonuses, the Trader, events.
           </p>
           {ORES.map((ore) => (
-            <Field key={ore} label={<OreLabel ore={ore} />}>
+            <Field key={ore} label={<OreLabel ore={ore} />} aligned>
               <NumberInput
                 aria-label={`Other ${RESOURCE_LABELS[ore].toLowerCase()} a week`}
                 value={plan.other[ore]}

@@ -13,6 +13,7 @@ export function Field({
   info,
   children,
   stacked = false,
+  aligned = false,
   className,
 }: {
   label: ReactNode;
@@ -22,13 +23,19 @@ export function Field({
   children: ReactNode;
   /** Label above the control instead of beside it. */
   stacked?: boolean;
+  /** Control in a fixed column on the right, so that a list of fields lines up. */
+  aligned?: boolean;
   className?: string;
 }) {
   return (
     <BaseField.Root
       className={cn(
-        "flex gap-x-3 gap-y-1.5 text-sm",
-        stacked ? "flex-col" : "flex-wrap items-center justify-between",
+        "gap-x-3 gap-y-1.5 text-sm",
+        aligned
+          ? "grid grid-cols-[minmax(0,1fr)_9rem] items-center"
+          : stacked
+            ? "flex flex-col"
+            : "flex flex-wrap items-center justify-between",
         className,
       )}
     >
@@ -41,9 +48,9 @@ export function Field({
           </InfoTip>
         )}
       </span>
-      {children}
+      {aligned ? <div className="*:w-full">{children}</div> : children}
       {description && (
-        <BaseField.Description className="basis-full text-muted text-xs">
+        <BaseField.Description className="col-span-full basis-full text-muted text-xs">
           {description}
         </BaseField.Description>
       )}

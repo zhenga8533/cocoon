@@ -92,11 +92,14 @@ describe("the app", () => {
     const { screen } = await trySample();
     await screen.getByRole("button", { name: /Plan settings/ }).click();
     const apprentice = screen.getByRole("combobox", { name: "Builder's Apprentice" });
-    await expect.element(apprentice).toHaveTextContent("Level 8 (from export)");
+    await expect.element(apprentice).toHaveTextContent("Level 8");
     await expect.element(screen.getByText("8h off a builder's upgrade each day")).toBeVisible();
     await expect.element(screen.getByText(/helpers$/)).toBeInTheDocument();
     // A level picked here replaces the export's.
     await apprentice.click();
+    await expect
+      .element(screen.getByRole("option", { name: "Level 8 (from export)" }))
+      .toBeVisible();
     await screen.getByRole("option", { name: "Level 5", exact: true }).click();
     await expect.element(screen.getByText("5h off a builder's upgrade each day")).toBeVisible();
     const apprenticeId = String(
