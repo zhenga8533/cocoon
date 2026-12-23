@@ -59,7 +59,7 @@ export function NumberInput({
           aria-label={ariaLabel}
           className={cn(
             "min-w-0 bg-transparent px-2 text-fg tabular-nums outline-none focus-visible:bg-surface-3",
-            steppers ? "w-[8ch] border-line border-x text-center" : "w-full text-right",
+            steppers ? "w-[8ch] grow border-line border-x text-center" : "w-full text-right",
           )}
         />
         {steppers && (

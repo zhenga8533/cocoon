@@ -32,9 +32,10 @@ export function LazySelect<Value>(props: SelectProps<Value>) {
 }
 
 export function ClosedSelect({ value, options, className }: SelectProps<unknown>) {
+  const chosen = options.find((option) => option.value === value);
   return (
     <span className={cn(selectTriggerClass, className)}>
-      {options.find((option) => option.value === value)?.label}
+      {chosen?.short ?? chosen?.label}
       <ChevronsUpDown aria-hidden className="size-4 text-muted" />
     </span>
   );

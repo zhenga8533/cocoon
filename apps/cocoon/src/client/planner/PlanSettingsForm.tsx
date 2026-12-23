@@ -39,15 +39,16 @@ const MAGIC_ROWS = [
   ["Building", "bookOfBuilding", "hammerOfBuilding"],
   ["Fighting", "bookOfFighting", "hammerOfFighting"],
   ["Spells", "bookOfSpells", "hammerOfSpells"],
-  ["Heroes and pets", "bookOfHeroes", "hammerOfHeroes"],
+  ["Heroes & pets", "bookOfHeroes", "hammerOfHeroes"],
 ] as const;
 
 /** A helper's levels to pick from: none, then each level up to what the Town Hall allows. */
 const helperLevelOptions = (helper: Plan["helpers"][number]) => [
-  { value: 0, label: helper.exportLevel === 0 ? "None (from export)" : "None" },
+  { value: 0, label: helper.exportLevel === 0 ? "None (from export)" : "None", short: "None" },
   ...Array.from({ length: helper.maxLevel }, (_, i) => ({
     value: i + 1,
     label: `Level ${i + 1}${i + 1 === helper.exportLevel ? " (from export)" : ""}`,
+    short: `Level ${i + 1}`,
   })),
 ];
 
@@ -67,6 +68,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
   ).map((level) => ({
     value: level,
     label: `${hall} ${level}${level === plan.townHallLevel ? " (current)" : ""}`,
+    short: `${hall} ${level}`,
   }));
   const budgetOn = settings.budgetOn ?? false;
   const held = BUDGETED.filter((resource) => plan.storageCapacity[resource])
@@ -79,7 +81,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
   return (
     <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
       <Group title="Goal">
-        <Field label="Plan up to">
+        <Field aligned label="Plan up to">
           <Select
             value={plan.targetTownHall}
             onValueChange={(targetTownHall) => onChange({ targetTownHall })}
@@ -95,6 +97,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
           />
         )}
         <Field
+          aligned
           label="Builders"
           info={
             !home &&
@@ -122,7 +125,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
       {home && (
         <>
           <Group title="Boosts">
-            <Field label="Gold Pass builders">
+            <Field aligned label="Gold Pass builders">
               <Select
                 value={settings.goldPass?.builder ?? 0}
                 onValueChange={(builder) =>
@@ -131,7 +134,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
                 options={GOLD_PASS_OPTIONS}
               />
             </Field>
-            <Field label="Gold Pass research">
+            <Field aligned label="Gold Pass research">
               <Select
                 value={settings.goldPass?.research ?? 0}
                 onValueChange={(research) =>
@@ -141,7 +144,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
               />
             </Field>
             {POTIONS.map(([pool, label]) => (
-              <Field key={pool} label={label}>
+              <Field aligned key={pool} label={label}>
                 <NumberInput
                   min={0}
                   max={999}
@@ -164,6 +167,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
                 </Switch>
                 {plan.helpers.map((helper) => (
                   <Field
+                    aligned
                     key={helper.id}
                     label={helper.name}
                     description={
@@ -193,10 +197,10 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
             title="Books and Hammers"
             info="Each one does the longest upgrade it can: books finish one, hammers do one from the start for free."
           >
-            <table className="text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead className="text-muted">
                 <tr>
-                  <th className="pb-1 text-left font-normal">
+                  <th className="w-28 pb-1 text-left font-normal">
                     <span className="sr-only">Works on</span>
                   </th>
                   <th className="pb-1 text-left font-normal">Books</th>
@@ -223,7 +227,7 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
                 ))}
               </tbody>
             </table>
-            <Field label="Book of Everything">
+            <Field aligned label="Book of Everything">
               <MagicCount magicItem="bookOfEverything" settings={settings} onChange={onChange} />
             </Field>
             {plan.magicItemsUsed.length > 0 && (
@@ -266,10 +270,10 @@ export function PlanSettingsForm({ plan, settings, onChange }: Props) {
             <Switch checked={budgetOn} onCheckedChange={(on) => onChange({ budgetOn: on })}>
               Wait until I can afford each upgrade
             </Switch>
-            <table className="text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead className="text-muted">
                 <tr>
-                  <th className="pb-1 text-left font-normal">
+                  <th className="w-20 pb-1 text-left font-normal">
                     <span className="sr-only">Resource</span>
                   </th>
                   <th className="pb-1 text-left font-normal">In storage</th>
@@ -375,7 +379,7 @@ function ClockTowerSettings({ plan, settings, onChange }: Props) {
               ? `Next boost in ${formatDuration(tower.readyInSeconds)}.`
               : "The boost is ready now."}
           </p>
-          <Field label="Clock Tower Potions">
+          <Field aligned label="Clock Tower Potions">
             <NumberInput
               min={0}
               max={999}

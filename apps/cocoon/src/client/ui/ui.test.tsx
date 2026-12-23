@@ -114,3 +114,36 @@ describe("InfoTip", () => {
     await expect.element(screen.getByText("Hits once.")).toBeVisible();
   });
 });
+
+describe("Field", () => {
+  it("lines controls up in a list, however long the labels are", async () => {
+    const field = (label: string) => (
+      <Field label={label} aligned>
+        <NumberInput value={1} onValueChange={() => {}} />
+      </Field>
+    );
+    const screen = await render(
+      <div style={{ width: 260 }}>
+        {field("Pets")}
+        {field("A label too long to fit beside its control")}
+        <Field label="Level" aligned>
+          <Select
+            value={1}
+            onValueChange={() => {}}
+            options={[{ value: 1, label: "Level 1 (from export)", short: "Level 1" }]}
+          />
+        </Field>
+      </div>,
+    );
+    await expect
+      .element(screen.getByRole("combobox", { name: "Level" }))
+      .toHaveTextContent("Level 1");
+    const boxes = [
+      ...screen.getByRole("group").elements(),
+      screen.getByRole("combobox", { name: "Level" }).element(),
+    ].map((el) => el.getBoundingClientRect());
+    expect(boxes).toHaveLength(3);
+    expect(new Set(boxes.map((b) => Math.round(b.left))).size).toBe(1);
+    expect(new Set(boxes.map((b) => Math.round(b.right))).size).toBe(1);
+  });
+});
