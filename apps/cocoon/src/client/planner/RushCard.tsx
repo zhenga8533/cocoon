@@ -12,7 +12,9 @@ import { CATEGORY_LABELS } from "./categories";
 const SHOWN = 8;
 /** Categories whose missing items are unlocked, not built. */
 const UNLOCKED: ReadonlySet<Category> = new Set(["heroes", "guardians", "research", "pets"]);
-const SCORED: readonly Category[] = CATEGORIES.filter((c) => c !== "walls" && c !== "equipment");
+/** Categories shown for completeness: being behind on them doesn't make a base rushed. */
+const UNSCORED: readonly Category[] = ["walls", "equipment"];
+const SCORED: readonly Category[] = CATEGORIES.filter((c) => !UNSCORED.includes(c));
 
 /** Plain words for the rush score; thresholds are a judgement call, not a game rule. */
 const verdict = (rushed: number) =>
@@ -25,14 +27,14 @@ const verdict = (rushed: number) =>
         : "Rushed";
 
 const DEFAULT_NOTE =
-  "Weighted by upgrade time; walls and equipment are listed but don't count. Upgrades underway count as done.";
+  "Weighted by upgrade time, or by cost for walls and equipment. Upgrades underway count as done.";
 
 /** How far the village is from maxing the Town Hall below its own. */
 export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?: string }) {
   // With some art loaded, items without any keep their names lined up.
   const art = useArt();
   const [all, setAll] = useState(false);
-  const rows = SCORED.filter((c) => rush.categories[c].total > 0);
+  const unscored = UNSCORED.filter((c) => rush.categories[c].total > 0);
   // Biggest gaps first; walls last, since they don't count.
   const behind = rush.items.toSorted(
     (a, b) =>
@@ -50,18 +52,20 @@ export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?
           {formatPercent(rush.rushed)} short of a maxed Town Hall {rush.townHallLevel}
         </span>
       </div>
-      <ul className="flex flex-col gap-3">
-        {rows.map((category) => {
-          const { done, total } = rush.categories[category];
-          return (
-            <li key={category}>
-              <Meter label={CATEGORY_LABELS[category]} value={done / total} />
-            </li>
-          );
-        })}
-      </ul>
+      <Meters rush={rush} categories={SCORED} />
+      {unscored.length > 0 && (
+        <section
+          aria-labelledby="rush-unscored"
+          className="flex flex-col gap-3 border-line border-t pt-4"
+        >
+          <h3 id="rush-unscored" className="text-muted text-sm">
+            Doesn't count towards the score
+          </h3>
+          <Meters rush={rush} categories={unscored} />
+        </section>
+      )}
       {behind.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 border-line border-t pt-4">
           <h3 className="text-muted text-sm">Below Town Hall {rush.townHallLevel} max</h3>
           <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {shown.map(({ item, category, maxLevel, lowestLevel, copiesBelow }) => (
@@ -98,5 +102,23 @@ export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?
       )}
       <p className="text-muted text-xs">{note}</p>
     </Card>
+  );
+}
+
+/** A bar for each category the Town Hall has anything to max in. */
+function Meters({ rush, categories }: { rush: RushCheck; categories: readonly Category[] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {categories
+        .filter((category) => rush.categories[category].total > 0)
+        .map((category) => {
+          const { done, total } = rush.categories[category];
+          return (
+            <li key={category}>
+              <Meter label={CATEGORY_LABELS[category]} value={done / total} />
+            </li>
+          );
+        })}
+    </ul>
   );
 }
