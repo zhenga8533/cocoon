@@ -50,9 +50,7 @@ export function Disclosure({
               {title}
             </span>
             {summary && (
-              <span className={cn("truncate text-muted", plain ? "text-xs" : "text-sm")}>
-                {summary}
-              </span>
+              <span className={cn("text-muted", plain ? "text-xs" : "text-sm")}>{summary}</span>
             )}
           </span>
           <ChevronDown

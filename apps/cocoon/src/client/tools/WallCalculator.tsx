@@ -146,7 +146,7 @@ function Walls({
           {formatWhole(placed)} of {formatWhole(allowed)} walls placed
           {placed > allowed && `: more than ${words.hall} ${townHall} allows`}
         </p>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {levels.map((level) => (
             <li
               key={level}

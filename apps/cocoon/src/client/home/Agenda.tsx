@@ -60,7 +60,7 @@ export function Agenda({
       tone="gold"
       description="Who's free now, and what finishes next."
     >
-      <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
         <section aria-label="Free now" className="flex min-w-0 flex-col gap-2">
           <h3 className="font-medium text-sm">Free now</h3>
           {groups.size === 0 ? (

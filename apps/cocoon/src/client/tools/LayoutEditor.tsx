@@ -51,6 +51,7 @@ import { Card } from "../ui/Card";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { cn } from "../ui/cn";
 import { Select } from "../ui/Select";
+import { TileName } from "../ui/TileName";
 import { CoverageCard, type CoverageView, HeatLegend, heatOpacity } from "./LayoutCoverage";
 
 const ZOOMS = [1, 1.5, 2, 3] as const;
@@ -883,7 +884,7 @@ export function LayoutEditor({
                             setSelected(null);
                           }}
                           className={cn(
-                            "relative flex w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-1 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface-2/80",
+                            "relative flex h-full w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-0.5 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-surface-2/80",
                             active ? "border-accent bg-surface-3" : "border-line",
                           )}
                         >
@@ -893,9 +894,7 @@ export function LayoutEditor({
                             className="size-9"
                             fallback={<Initial name={piece.item.name} className="size-9" />}
                           />
-                          <span className="w-full truncate text-center text-[11px] text-muted leading-tight">
-                            {piece.item.name}
-                          </span>
+                          <TileName>{piece.item.name}</TileName>
                           <span
                             className={cn(
                               "text-[11px] tabular-nums leading-tight",

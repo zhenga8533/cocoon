@@ -258,13 +258,13 @@ function SearchResults({
         </Link>
       )}
       {results.isPending ? (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {["a", "b", "c", "d"].map((key) => (
             <Skeleton key={key} className="h-16 rounded-xl" />
           ))}
         </ul>
       ) : results.data?.length ? (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {results.data.map((c) => (
             <li key={c.tag}>
               <ClanLink
@@ -306,7 +306,7 @@ function RecentClans() {
         </Button>
       }
     >
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c) => (
           <li key={c.tag}>
             <ClanLink
@@ -346,7 +346,7 @@ function ClanLink({
       )}
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-display">{name}</span>
-        <span className="truncate text-muted text-xs">{detail}</span>
+        <span className="text-muted text-xs">{detail}</span>
       </span>
     </Link>
   );

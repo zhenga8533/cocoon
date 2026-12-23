@@ -51,7 +51,7 @@ export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?
       tone="elixir"
       info={note}
     >
-      <div className="flex items-baseline gap-3">
+      <div className="flex flex-wrap items-baseline gap-x-3">
         <span className="text-3xl text-game">{verdict(rush.rushed)}</span>
         <span className="text-muted text-sm">
           {formatPercent(rush.rushed)} short of a maxed Town Hall {rush.townHallLevel}
@@ -72,7 +72,7 @@ export function RushCard({ rush, note = DEFAULT_NOTE }: { rush: RushCheck; note?
       {behind.length > 0 && (
         <div className="flex flex-col gap-2 border-line border-t pt-4">
           <h3 className="text-muted text-sm">Below Town Hall {rush.townHallLevel} max</h3>
-          <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             {shown.map(({ item, category, maxLevel, lowestLevel, copiesBelow }) => (
               <li key={item.key} className="flex justify-between gap-3">
                 <span className="flex items-center gap-2">

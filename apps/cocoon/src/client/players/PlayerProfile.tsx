@@ -49,7 +49,9 @@ export function PlayerProfile({ player }: { player: Player }) {
         />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h2 className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="truncate text-4xl text-game">{player.name}</span>
+            <span className="min-w-0 wrap-anywhere text-3xl text-game sm:text-4xl">
+              {player.name}
+            </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-linear-to-b from-sky/90 to-sky px-2 py-0.5 font-display text-sm text-white shadow-card">
               <Star aria-hidden className="size-3.5 fill-current" />
               <span className="sr-only">Experience level </span>

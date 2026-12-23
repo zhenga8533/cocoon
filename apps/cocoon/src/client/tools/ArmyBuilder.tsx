@@ -25,6 +25,7 @@ import { cn } from "../ui/cn";
 import { Disclosure } from "../ui/Disclosure";
 import { NumberInput } from "../ui/NumberInput";
 import { Tabs } from "../ui/Tabs";
+import { TileName } from "../ui/TileName";
 import { TownHallSelect } from "./TownHallSelect";
 
 type Pool = "army" | "clanCastle";
@@ -176,7 +177,7 @@ export function ArmyBuilder({
                         : `No room for ${item.name}`
                   }
                   className={cn(
-                    "relative flex w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-1 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:bg-surface-2/80",
+                    "relative flex h-full w-full flex-col items-center gap-1 rounded-xl border bg-surface-2/80 px-0.5 pt-2 pb-1.5 transition-colors hover:border-accent hover:bg-surface-3 disabled:opacity-40 disabled:hover:bg-surface-2/80",
                     count > 0
                       ? "border-accent disabled:hover:border-accent"
                       : "border-line disabled:hover:border-line",
@@ -194,9 +195,7 @@ export function ArmyBuilder({
                     </span>
                   )}
                   <UnitIcon item={item} level={maxLevelAt(item, townHall)} className="size-11" />
-                  <span className="w-full truncate text-center text-[11px] text-muted leading-tight">
-                    {item.name}
-                  </span>
+                  <TileName>{item.name}</TileName>
                   {unit.group !== "siegeMachines" && (
                     <span
                       id={`${housingId}-${item.id}`}

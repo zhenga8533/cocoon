@@ -6,7 +6,7 @@ const panel = "rounded-2xl border border-line bg-surface/85 p-5 shadow-card";
 /** The planner's layout in outline, while the game data loads. */
 export function PlannerSkeleton() {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <div className={`${panel} hidden flex-col gap-4 lg:flex`}>
         <Skeleton className="h-6 w-36" />
         {Array.from({ length: 6 }, (_, i) => (
