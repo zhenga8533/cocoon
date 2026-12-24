@@ -31,7 +31,7 @@ jobs:
       - run: pnpm test
       # Icons are drawn from the game files at build time and never committed. They only change
       # with the game data or the extractor, so they are cached on those.
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         id: icons
         with:
           path: apps/cocoon/public/game
@@ -59,7 +59,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Icons are drawn from the game files at build time and never committed. They only change
       # with the game data or the extractor, so they are cached on those.
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         id: icons
         with:
           path: apps/cocoon/public/game
