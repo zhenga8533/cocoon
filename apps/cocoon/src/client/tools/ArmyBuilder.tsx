@@ -9,6 +9,7 @@ import {
   armyLink,
   armyUnits,
   formatArmyCode,
+  housingAt,
   isSpellGroup,
   maxLevelAt,
   parseArmyCode,
@@ -34,6 +35,7 @@ const GROUP_LABELS: Record<ArmyGroup, string> = {
   elixirTroops: "Elixir troops",
   darkTroops: "Dark troops",
   superTroops: "Super troops",
+  squads: "Squads",
   siegeMachines: "Siege machines",
   elixirSpells: "Spells",
   darkSpells: "Dark spells",
@@ -84,15 +86,21 @@ export function ArmyBuilder({
     const map = new Map<number, Unit>();
     for (const [group, items] of groups) {
       for (const item of items)
-        map.set(item.id, { item, group, housingSpace: item.housingSpace ?? 1 });
+        map.set(item.id, { item, group, housingSpace: housingAt(item, townHall) });
     }
     return map;
-  }, [groups]);
+  }, [groups, townHall]);
   const capacity = useMemo(() => armyCapacity(bundle, townHall), [bundle, townHall]);
+
+  /** Whether a pool takes a unit: some, such as squads, can't be donated to a Clan Castle. */
+  const canJoin = (id: number, to: Pool) =>
+    to === "army" || units.get(id)?.item.donatable !== false;
 
   const slots: Record<Pool, ArmySlot[]> = {
     army: known(parseArmyCode(army), units),
-    clanCastle: known(parseArmyCode(clanCastle), units),
+    clanCastle: known(parseArmyCode(clanCastle), units).filter(({ id }) =>
+      canJoin(id, "clanCastle"),
+    ),
   };
   const used: Record<Pool, ArmyRoom> = {
     army: armyHousing(slots.army, units),
@@ -132,7 +140,9 @@ export function ArmyBuilder({
   };
 
   const renderGroup = (group: ArmyGroup) => {
-    const available = (groups.get(group) ?? []).filter((item) => maxLevelAt(item, townHall) > 0);
+    const available = (groups.get(group) ?? []).filter(
+      (item) => maxLevelAt(item, townHall) > 0 && canJoin(item.id, pool),
+    );
     if (!available.length) return null;
     return (
       <section key={group} aria-label={GROUP_LABELS[group]} className="flex flex-col gap-2">

@@ -105,7 +105,8 @@ Files are served at `game-assets.clashofclans.com/<sha>/<path>`.
   drawn underneath, kept in `sc/building_bases.sc`.
 - **`boosts`** (potion strength and length) come from the `BOOSTER_*` rows of `globals.csv`.
 - **`housingSpace`** (troops and spells) is the army room one takes, from level 1's
-  `HousingSpace`.
+  `HousingSpace`. A level that states another carries its own `housingSpace` (some squads shrink at
+  level 3). `donatable: false` marks what can't go in a Clan Castle (`DisableDonate`).
 - **`capacity`** (each level of an Army Camp, Spell Factory, Dark Spell Factory, Workshop or Clan
   Castle) is the room it gives: `troops` from `HousingSpace`, `spells` from `HousingSpaceAlt` and
   `siegeMachines` from `HousingSpaceSiege`. Blank cells repeat the row above.

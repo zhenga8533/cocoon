@@ -47,7 +47,7 @@ Live and in use. What it does:
 - **Clan activity:** from the same recording, when each member was last seen playing, their
   donations this season and last, their Clan Games points and the Capital Gold they contributed,
   and who left lately
-- **Tools**, filled in from whichever saved village you pick: an army builder (army and Clan Castle against a Town Hall's room, super troops
+- **Tools**, filled in from whichever saved village you pick: an army builder (army and Clan Castle against a Town Hall's room, super troops, squads
   and seasonal troops and spells included, shared by link or opened in the game), a spell calculator (Lightning and Earthquake
   mixes that destroy a building, after hero equipment such as Fireball or Giant Arrow), a wall
   calculator (gold and elixir to raise walls to a level, in either village), a loot calculator (what an attack can take

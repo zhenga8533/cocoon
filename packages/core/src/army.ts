@@ -13,6 +13,7 @@ export type ArmyGroup =
   | "elixirTroops"
   | "darkTroops"
   | "superTroops"
+  | "squads"
   | "siegeMachines"
   | "elixirSpells"
   | "darkSpells"
@@ -23,6 +24,7 @@ export type ArmyGroup =
 const GROUP_BUILDINGS: Readonly<Record<string, ArmyGroup>> = {
   barracks: "elixirTroops",
   "dark-barracks": "darkTroops",
+  "squad-barracks": "squads",
   workshop: "siegeMachines",
   "spell-factory": "elixirSpells",
   "dark-spell-factory": "darkSpells",
@@ -32,6 +34,7 @@ export const ARMY_GROUPS: readonly ArmyGroup[] = [
   "elixirTroops",
   "darkTroops",
   "superTroops",
+  "squads",
   "siegeMachines",
   "elixirSpells",
   "darkSpells",
@@ -136,9 +139,9 @@ export function seasonalItems(bundle: GameDataBundle): Upgradable[] {
 }
 
 /**
- * Home-village troops, super troops, siege machines, spells and seasonal troops and spells by
- * group, with the Town Hall that unlocks each. Anything not trained in one of the five army buildings (such as squads) is left
- * out.
+ * Home-village troops, super troops, squads, siege machines, spells and seasonal troops and spells
+ * by group, with the Town Hall that unlocks each. Anything not trained in one of the army
+ * buildings is left out.
  */
 export function armyUnits(bundle: GameDataBundle): Map<ArmyGroup, Upgradable[]> {
   const buildings = new Map(bundle.items.map((item) => [item.id, item]));
@@ -175,6 +178,12 @@ export function superTroopKinds(
   return slots
     .filter((slot) => slot.count > 0 && units.get(slot.id)?.group === "superTroops")
     .map((slot) => slot.id);
+}
+
+/** The housing space a unit takes at the highest level a Town Hall allows: a squad's can shrink. */
+export function housingAt(item: Upgradable, townHall: number): number {
+  const level = item.levels[maxLevelAt(item, townHall) - 1];
+  return level?.housingSpace ?? item.housingSpace ?? 1;
 }
 
 /** One kind of unit in an army: its game-data id and how many. */
