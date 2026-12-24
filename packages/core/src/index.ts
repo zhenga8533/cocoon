@@ -26,6 +26,7 @@ export {
   armyLink,
   armyUnits,
   formatArmyCode,
+  housingAt,
   isSpellGroup,
   parseArmyCode,
   SEASONAL_GROUPS,

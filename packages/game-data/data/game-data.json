@@ -2,7 +2,7 @@
   "fingerprint": "0efeb9b9ff26c81b58912044faabbff9f6f66577",
   "gameVersion": "19.32.20",
   "appVersion": "19.32.21",
-  "extractedAt": "2026-12-22T17:30:08.943Z",
+  "extractedAt": "2026-12-24T15:11:24.522Z",
   "items": [
     {
       "id": 1000001,
@@ -29371,6 +29371,7 @@
         "name": "icon_barcher_squad"
       },
       "housingSpace": 15,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29426,6 +29427,7 @@
         "name": "icon_giant_wizard_squad"
       },
       "housingSpace": 25,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29481,6 +29483,7 @@
         "name": "icon_wall_breaker_squad"
       },
       "housingSpace": 8,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29536,6 +29539,7 @@
         "name": "icon_minion_squad"
       },
       "housingSpace": 12,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29591,6 +29595,7 @@
         "name": "icon_balloon_squad"
       },
       "housingSpace": 16,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29646,6 +29651,7 @@
         "name": "icon_golem_witch_squad"
       },
       "housingSpace": 55,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29701,6 +29707,7 @@
         "name": "icon_hog_rider_squad"
       },
       "housingSpace": 48,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29756,6 +29763,7 @@
         "name": "icon_miner_squad"
       },
       "housingSpace": 48,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29811,6 +29819,7 @@
         "name": "icon_healer_squad"
       },
       "housingSpace": 70,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29866,6 +29875,7 @@
         "name": "icon_pekka_etitan_squad"
       },
       "housingSpace": 46,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29905,7 +29915,8 @@
           "requires": {
             "id": 1000007,
             "level": 17
-          }
+          },
+          "housingSpace": 44
         }
       ]
     },
@@ -29921,6 +29932,7 @@
         "name": "icon_dragon_squad"
       },
       "housingSpace": 85,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -29976,6 +29988,7 @@
         "name": "icon_baby_dragon_squad"
       },
       "housingSpace": 26,
+      "donatable": false,
       "levels": [
         {
           "level": 1,
@@ -30015,7 +30028,8 @@
           "requires": {
             "id": 1000007,
             "level": 17
-          }
+          },
+          "housingSpace": 24
         }
       ]
     },

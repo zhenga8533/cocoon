@@ -197,6 +197,20 @@ describe("the army builder", () => {
     expect(router.state.location.search).not.toHaveProperty("army");
   });
 
+  it("adds squads to the army but not the Clan Castle", async () => {
+    // Even from a link: a Clan Castle can't hold a squad (row 195).
+    const { screen, router } = await renderTools("/tools?th=19&cc=u1x11-1x195");
+    const squads = screen.getByRole("region", { name: "Squads" });
+    await squads.getByRole("button", { name: "Add P.E.K.K.A Titan Squad" }).click();
+    // 44 at Town Hall 19, where it reaches level 3.
+    await expect.element(screen.getByText("44 housing")).toBeVisible();
+    expect(router.state.location.search).toMatchObject({ army: "u1x204" });
+    await screen.getByRole("tab", { name: "Clan Castle" }).click();
+    await expect.element(screen.getByText("5 housing")).toBeVisible();
+    await expect.element(squads).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Barch Squad")).not.toBeInTheDocument();
+  });
+
   it("won't add what doesn't fit", async () => {
     // Town Hall 1 has one camp of 20, already full of Barbarians.
     const { screen } = await renderTools("/tools?th=1&army=u20x0");

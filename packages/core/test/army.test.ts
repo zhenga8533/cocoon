@@ -8,6 +8,7 @@ import {
   armyLink,
   armyUnits,
   formatArmyCode,
+  housingAt,
   parseArmyCode,
   seasonalItems,
   superTroopItems,
@@ -52,9 +53,26 @@ describe("armyUnits", () => {
     expect(keys("darkSpells")).toContain("earthquake-spell");
   });
 
-  it("leaves out squads and builder base troops", () => {
+  it("lists squads on their own, none of them donatable", () => {
+    const squads = groups.get("squads") ?? [];
+    expect(squads).toHaveLength(12);
+    expect(squads.every((i) => i.donatable === false)).toBe(true);
+    expect(squads.filter((i) => maxLevelAt(i, 9) > 0).map((i) => i.name)).toEqual([
+      "Barch Squad",
+      "Giant Wizard Squad",
+    ]);
+    // Everything else trained can be donated.
+    expect(byKey("barbarian").donatable).toBeUndefined();
+  });
+
+  it("takes a squad's housing from the level a Town Hall reaches", () => {
+    expect(housingAt(byKey("pekka-titan-squad"), 18)).toBe(46);
+    expect(housingAt(byKey("pekka-titan-squad"), 19)).toBe(44);
+    expect(housingAt(byKey("barch-squad"), 19)).toBe(15);
+  });
+
+  it("leaves out builder base troops", () => {
     const all = [...groups.values()].flat();
-    expect(all.some((i) => i.key.endsWith("-squad"))).toBe(false);
     expect(all.some((i) => i.village !== "home")).toBe(false);
   });
 });

@@ -147,6 +147,8 @@ export const UpgradeLevel = z.object({
     })
     .array()
     .optional(),
+  /** Troops: the army housing space from this level on, when it isn't level 1's. */
+  housingSpace: z.number().int().positive().optional(),
 });
 export type UpgradeLevel = z.infer<typeof UpgradeLevel>;
 
@@ -168,6 +170,8 @@ export const Upgradable = z.object({
   icon: ArtRef.optional(),
   /** Troops and spells: the army housing space one takes up. */
   housingSpace: z.number().int().positive().optional(),
+  /** Troops and spells: false for one that can't be given to a Clan Castle, such as a squad. */
+  donatable: z.literal(false).optional(),
   /** Defenses: how they attack. */
   attack: Attack.optional(),
   /**

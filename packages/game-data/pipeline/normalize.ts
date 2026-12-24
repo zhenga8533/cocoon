@@ -283,7 +283,14 @@ export function buildBundle(input: BundleInput): BundleResult {
     extra: Partial<
       Pick<
         Upgradable,
-        "size" | "countByHall" | "housingSpace" | "attack" | "stage" | "hero" | "rarity"
+        | "size"
+        | "countByHall"
+        | "housingSpace"
+        | "donatable"
+        | "attack"
+        | "stage"
+        | "hero"
+        | "rarity"
       >
     > = {},
   ) => {
@@ -493,10 +500,22 @@ export function buildBundle(input: BundleInput): BundleResult {
       cost(int(row, "UpgradeCost"), row.UpgradeResource ?? resourceName, context);
   };
 
-  /** Housing space is stated on level 1 and holds for every level. */
-  const housing = (entry: CsvEntry) => {
+  /**
+   * Housing space is stated on level 1 and holds until a level states another, which that level
+   * and those above it then carry.
+   */
+  const housing = (entry: CsvEntry, levels: UpgradeLevel[]) => {
     const space = int(entry.rows[0], "HousingSpace");
-    return space && space > 0 ? { housingSpace: space } : {};
+    if (!space || space <= 0) return {};
+    let current = space;
+    for (const [i, level] of levels.entries()) {
+      current = int(entry.rows[i], "HousingSpace") || current;
+      if (current !== space) level.housingSpace = current;
+    }
+    return {
+      housingSpace: space,
+      ...(entryValue(entry, "DisableDonate") ? { donatable: false as const } : {}),
+    };
   };
 
   // Super troops are timed boosts of a troop, not upgrades: list their names only.
@@ -525,7 +544,7 @@ export function buildBundle(input: BundleInput): BundleResult {
         ? { building: production, level: unlockLevel }
         : { building: lab, level: int(row, "LaboratoryLevel") },
     );
-    if (levels) push(entry, ID_BASE.characters, "troop", village, levels, housing(entry));
+    if (levels) push(entry, ID_BASE.characters, "troop", village, levels, housing(entry, levels));
   }
 
   for (const entry of tables.spells.entries) {
@@ -571,7 +590,7 @@ export function buildBundle(input: BundleInput): BundleResult {
           ...(buildingPermil ? { buildingPermil } : {}),
         };
       }
-      push(entry, ID_BASE.spells, "spell", village, levels, housing(entry));
+      push(entry, ID_BASE.spells, "spell", village, levels, housing(entry, levels));
     }
   }
 

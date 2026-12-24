@@ -29,7 +29,7 @@
    against a real village export.
 4. **Calculators** (done), filled in from the saved village picked at the top and linked from its
    page: an army builder that counts an army and Clan Castle against a Town
-   Hall's room, with super troops (two kinds boosted at most) and seasonal troops and spells (at the
+   Hall's room, with super troops (two kinds boosted at most), squads (which can't go in a Clan Castle) and seasonal troops and spells (at the
    level the Town Hall gets), and shares them by link; a spell
    calculator for Lightning and Earthquake mixes, with hero equipment that strikes a building
    (Fireball, Giant Arrow, Spiky Ball…); a wall calculator for either village; a loot calculator by the attacker's
